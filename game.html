@@ -394,6 +394,103 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+// ---------- Direct connection (WebRTC): position સીધી friend ના device પર ----------
+const peers = {};   // name -> {pc, channel, id, started, last, seq, rtt}
+let outbox = [];    // Apps Script મારફતે મોકલવાના signal
+let sendSeq = 0;
+const isDirect = name => {
+  const p = peers[name];
+  return !!p && p.channel && p.channel.readyState === "open" && performance.now() - p.last < 3000;
+};
+
+function closePeer(name) {
+  if (peers[name]) { peers[name].pc.close(); delete peers[name]; }
+}
+function newPeer(name, id) {
+  closePeer(name);
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+  return peers[name] = { pc, id, channel: null, started: performance.now(), last: 0, seq: 0, rtt: 0 };
+}
+function useChannel(name, peer, channel) {
+  peer.channel = channel;
+  channel.onmessage = e => {
+    if (peers[name] !== peer) return;
+    const m = JSON.parse(e.data);
+    if (m.ping) return channel.send(JSON.stringify({ pong: m.ping }));
+    if (m.pong) { peer.rtt = Math.round(performance.now() - m.pong); return; }
+    peer.last = performance.now();
+    if (m.n <= peer.seq) return; // જૂનો message
+    peer.seq = m.n;
+    const f = friends[name];
+    if (!f) return;
+    f.tx = m.x; f.tz = m.z; f.ta = m.a; f.v = m.v; f.at = peer.last;
+    f.vx = Math.sin(m.a) * m.s; f.vz = Math.cos(m.a) * m.s;
+  };
+}
+// network ના બધા રસ્તા (ICE) મળે ત્યાં સુધી રાહ, વધુમાં વધુ 2.5 sec
+function gathered(pc) {
+  return new Promise(done => {
+    if (pc.iceGatheringState === "complete") return done();
+    pc.addEventListener("icegatheringstatechange", () => pc.iceGatheringState === "complete" && done());
+    setTimeout(done, 2500);
+  });
+}
+async function sendDescription(name, peer) {
+  await peer.pc.setLocalDescription();
+  await gathered(peer.pc);
+  if (peers[name] !== peer) return;
+  outbox.push({ to: name, data: { id: peer.id, type: peer.pc.localDescription.type, sdp: peer.pc.localDescription.sdp } });
+}
+// નામમાં જે પહેલો આવે તે call કરે, બીજો જવાબ આપે
+function connectTo(name) {
+  if (me.toLowerCase() > name.toLowerCase()) return;
+  const p = peers[name];
+  if (p) {
+    const age = performance.now() - p.started;
+    const dead = ["failed", "closed"].includes(p.pc.connectionState);
+    if (isDirect(name) || (age < 20000 && !dead)) return;
+  }
+  const peer = newPeer(name, Date.now() + "-" + Math.random().toString(36).slice(2, 8));
+  useChannel(name, peer, peer.pc.createDataChannel("pos", { ordered: false, maxRetransmits: 0 }));
+  sendDescription(name, peer).catch(console.error);
+}
+async function onSignal(name, data) {
+  try {
+    if (data.type === "offer") {
+      const peer = newPeer(name, data.id);
+      peer.pc.ondatachannel = e => useChannel(name, peer, e.channel);
+      await peer.pc.setRemoteDescription({ type: "offer", sdp: data.sdp });
+      sendDescription(name, peer).catch(console.error);
+    } else {
+      const peer = peers[name];
+      if (peer && peer.id === data.id && peer.pc.signalingState === "have-local-offer") {
+        await peer.pc.setRemoteDescription({ type: "answer", sdp: data.sdp });
+      }
+    }
+  } catch (err) { console.error("signal error", err); }
+}
+// એક સેકન્ડમાં 20 વાર position મોકલવી
+setInterval(() => {
+  const msg = JSON.stringify({ n: ++sendSeq, x: +player.x.toFixed(2), z: +player.z.toFixed(2), a: +player.a.toFixed(2), s: +player.speed.toFixed(1), v: player.v });
+  for (const p of Object.values(peers)) {
+    if (p.channel && p.channel.readyState === "open") p.channel.send(msg);
+  }
+}, 50);
+let serverPing = 0;
+setInterval(() => {
+  const names = Object.keys(friends);
+  const direct = names.filter(isDirect);
+  direct.forEach(n => {
+    if (peers[n].channel.readyState === "open") peers[n].channel.send(JSON.stringify({ ping: performance.now() }));
+  });
+  if (!serverPing) return;
+  const slow = names.length - direct.length;
+  let text = `🟢 Friends અહીં: ${names.length}`;
+  if (direct.length) text += ` | ⚡ Direct ${direct.length}: ${Math.max(...direct.map(n => peers[n].rtt))} ms`;
+  if (slow || !names.length) text += ` | 🐢 Server: ${serverPing} ms`;
+  document.getElementById("net").textContent = text;
+}, 1000);
+
 // ---------- Multiplayer (Apps Script) ----------
 function request(params) {
   const body = new URLSearchParams(Object.assign({ username: me, token }, params));
@@ -402,8 +499,10 @@ function request(params) {
 async function syncLoop() {
   const net = document.getElementById("net");
   const started = Date.now();
+  const sending = outbox;
+  outbox = [];
   try {
-    const res = await request({ action: "sync", room, x: player.x.toFixed(2), z: player.z.toFixed(2), a: player.a.toFixed(2), v: player.v });
+    const res = await request({ action: "sync", room, x: player.x.toFixed(2), z: player.z.toFixed(2), a: player.a.toFixed(2), v: player.v, sig: sending.length ? JSON.stringify(sending) : "" });
     const data = await res.json();
     if (data.error === "AUTH") { localStorage.removeItem("authToken"); location.href = "Login.html"; return; }
     if (!data.players) throw new Error(data.error || "bad reply");
@@ -414,6 +513,7 @@ async function syncLoop() {
       let f = friends[p.name];
       const now = performance.now();
       if (!f) f = friends[p.name] = { x: p.x, z: p.z, a: p.a, tx: p.x, tz: p.z, vx: 0, vz: 0, at: now, tag: makeTag(p.name) };
+      if (!isDirect(p.name)) { // direct connection હોય તો server ની જૂની position અવગણવી
       if (p.x !== f.tx || p.z !== f.tz) {
         const secs = Math.max((now - f.at) / 1000, 0.2);
         f.vx = (p.x - f.tx) / secs; f.vz = (p.z - f.tz) / secs;
@@ -423,16 +523,23 @@ async function syncLoop() {
         f.vx = f.vz = 0; // friend ઊભો છે
       }
       f.ta = p.a; f.v = p.v;
+      }
+      connectTo(p.name);
     });
+    (data.signals || []).forEach(s => { if (seen.has(s.from)) onSignal(s.from, s.data); });
     for (const name in friends) {
-      if (!seen.has(name)) { friends[name].tag.remove(); delete friends[name]; }
+      if (!seen.has(name) && !isDirect(name)) { friends[name].tag.remove(); delete friends[name]; closePeer(name); }
     }
-    net.textContent = `🟢 Friends અહીં: ${data.players.length} | ping ${Date.now() - started} ms`;
+    serverPing = Date.now() - started;
   } catch (err) {
     console.error(err);
+    outbox = sending.concat(outbox);
+    serverPing = 0;
     net.textContent = "🔴 Server સાથે connection નથી";
   }
-  setTimeout(syncLoop, 100); // એક request પૂરી થાય પછી જ બીજી
+  // બધા friends direct જોડાઈ જાય પછી server ને ઓછું પૂછવું
+  const names = Object.keys(friends);
+  setTimeout(syncLoop, names.length && names.every(isDirect) ? 2000 : 100);
 }
 
 document.getElementById("who").textContent = "👤 " + me + (room ? " | Room " + room : "");
