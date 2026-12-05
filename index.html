@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login & Sign Up</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: radial-gradient(circle at center, #1b2838 0%, #0b0f17 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .box {
+      background: #1e293b;
+      border: 2px solid #00f2fe;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 0 25px rgba(0, 242, 254, 0.3);
+      width: 320px;
+      text-align: center;
+      color: white;
+    }
+    h2 {
+      color: #00f2fe;
+      margin-bottom: 15px;
+    }
+    input {
+      width: 100%;
+      padding: 11px;
+      margin: 8px 0;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: white;
+      border-radius: 6px;
+      box-sizing: border-box;
+      outline: none;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      background: linear-gradient(90deg, #00c6ff, #0072ff);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+    }
+    button:hover {
+      opacity: 0.9;
+    }
+    .toggle {
+      margin-top: 15px;
+      font-size: 14px;
+      color: #00f2fe;
+      cursor: pointer;
+    }
+    #message {
+      margin-top: 12px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h2 id="form-title">Login</h2>
+  <input type="text" id="username" placeholder="Enter Player Name / ID" required>
+  <input type="password" id="password" placeholder="Enter Password" required>
+  <button onclick="submitForm()" id="submit-btn">Login</button>
+  
+  <p id="message"></p>
+  <p class="toggle" onclick="toggleForm()" id="toggle-text">નવું એકાઉન્ટ બનાવવું છે? Sign Up કરો</p>
+</div>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxMIL7JjfG0y9Q9p2ULyMIw-IIbWz3CbtRTVsZkPqmHy-NEGi-BPV3bg8AyQsdyLRxkBQ/exec"; 
+  let isLogin = true;
+
+  function toggleForm() {
+    isLogin = !isLogin;
+    document.getElementById("form-title").innerText = isLogin ? "Login" : "Sign Up";
+    document.getElementById("submit-btn").innerText = isLogin ? "Login" : "Sign Up";
+    document.getElementById("toggle-text").innerText = isLogin 
+      ? "નવું એકાઉન્ટ બનાવવું છે? Sign Up કરો" 
+      : "પહેલેથી એકાઉન્ટ છે? Login કરો";
+    document.getElementById("message").innerText = "";
+  }
+
+  function submitForm() {
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value.trim();
+    const msg = document.getElementById("message");
+    const btn = document.getElementById("submit-btn");
+
+    if (!username || !password) {
+      msg.style.color = "#ff5252";
+      msg.innerText = "મહેરબાની કરીને ID અને Password બંને લખો.";
+      return;
+    }
+
+    msg.style.color = "#00f2fe";
+    msg.innerText = "રાહ જુઓ...";
+    btn.disabled = true;
+
+    const formData = new URLSearchParams();
+    formData.append("action", isLogin ? "login" : "signup");
+    formData.append("username", username);
+    formData.append("password", password);
+
+    fetch(SCRIPT_URL, {
+      method: "POST",
+      body: formData
+    })
+    .then(response => response.text())
+    .then(result => {
+      btn.disabled = false;
+      result = result.trim();
+      let data = {};
+      try { data = JSON.parse(result); } catch (e) {}
+
+      if (result === "SUCCESS") {
+        document.getElementById("password").value = "";
+        toggleForm();
+        msg.style.color = "#00ff88";
+        msg.innerText = "Sign Up સફળ! હવે Login કરો.";
+      } else if (result === "EXISTS") {
+        msg.style.color = "#ff5252";
+        msg.innerText = "આ Player Name પહેલેથી મોજૂદ છે!";
+      } else if (data.status === "VALID") {
+        msg.style.color = "#00ff88";
+        msg.innerText = "Login સફળ! લોબી ખુલી રહી છે...";
+        
+        // Dashboard (Lobby) ma name batavva mate save karvu jaruri chhe
+        localStorage.setItem("loggedInUser", data.username);
+        localStorage.setItem("authToken", data.token);
+
+        setTimeout(() => {
+          window.location.href = "dashboard.html"; 
+        }, 1000);
+      } else if (result === "BAD_INPUT") {
+        msg.style.color = "#ff5252";
+        msg.innerText = "નામ 3-16 અક્ષર (English, અક્ષરથી શરૂ) અને Password ઓછામાં ઓછા 4 રાખો.";
+      } else if (data.status === "INVALID") {
+        msg.style.color = "#ff5252";
+        msg.innerText = "ખોટું ID અથવા Password!";
+      } else {
+        msg.style.color = "#ff5252";
+        msg.innerText = "Server માં ભૂલ છે. Apps Script Deploy ચેક કરો.";
+      }
+    })
+    .catch(error => {
+      btn.disabled = false;
+      msg.style.color = "#ff5252";
+      msg.innerText = "કંઈક ભૂલ થઈ છે! Apps Script Deploy ચેક કરો.";
+      console.error(error);
+    });
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Open World</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',Arial,sans-serif; user-select:none; -webkit-user-select:none; }
+  body { overflow:hidden; background:#87ceeb; color:#fff; touch-action:none; }
+  #view { width:100vw; height:100vh; height:100dvh; display:block; }
+  .panel { position:fixed; background:rgba(0,0,0,.55); border-radius:8px; padding:8px 12px; font-size:14px; }
+  #info { top:10px; left:10px; max-width:55vw; }
+  #exit { margin-top:6px; padding:4px 10px; cursor:pointer; }
+  #map { position:fixed; top:10px; right:10px; width:150px; height:150px; border:2px solid #00f2fe; border-radius:8px; }
+  #hint { left:50%; bottom:150px; transform:translateX(-50%); display:none; white-space:nowrap; }
+  .tag { position:fixed; transform:translate(-50%,-100%); background:rgba(0,0,0,.7); border:1px solid #00f2fe; border-radius:12px; padding:2px 9px; font-size:12px; white-space:nowrap; pointer-events:none; }
+  .pad { position:fixed; bottom:20px; display:grid; gap:6px; }
+  .pad button { width:58px; height:58px; border-radius:50%; border:2px solid #fff; background:rgba(0,0,0,.4); color:#fff; font-size:20px; touch-action:none; }
+  #left { left:14px; grid-template-columns:repeat(3,58px); }
+  #right { right:14px; grid-template-columns:repeat(2,58px); }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<canvas id="map" width="150" height="150"></canvas>
+<div class="panel" id="info">
+  <div id="who"></div>
+  <div id="net">Connecting...</div>
+  <button id="exit">⬅ Lobby</button>
+</div>
+<div class="panel" id="hint"></div>
+<div class="pad" id="left">
+  <span></span><button data-k="w">▲</button><span></span>
+  <button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button>
+</div>
+<div class="pad" id="right">
+  <button data-k="e">🚗</button><button data-k="shift">⚡</button>
+</div>
+
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxMIL7JjfG0y9Q9p2ULyMIw-IIbWz3CbtRTVsZkPqmHy-NEGi-BPV3bg8AyQsdyLRxkBQ/exec";
+const me = localStorage.getItem("loggedInUser");
+const token = localStorage.getItem("authToken");
+const room = localStorage.getItem("roomId") || "";
+if (!me || !token) location.href = "Login.html";
+
+// ---------- WebGL ----------
+const canvas = document.getElementById("view");
+const gl = canvas.getContext("webgl", { antialias: true });
+if (!gl) alert("આ device પર WebGL ચાલતું નથી");
+
+function shader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, shader(gl.VERTEX_SHADER, `
+  attribute vec3 p, n, c;
+  uniform mat4 vp; uniform vec3 pos; uniform float rot;
+  varying vec3 col; varying vec3 world;
+  void main() {
+    float s = sin(rot), k = cos(rot);
+    mat3 r = mat3(k,0.,-s, 0.,1.,0., s,0.,k);
+    vec3 w = r * p + pos;
+    float light = 0.55 + 0.45 * max(dot(r * n, normalize(vec3(0.4,1.0,0.3))), 0.0);
+    col = c * light;
+    world = w;
+    gl_Position = vp * vec4(w, 1.0);
+  }`));
+gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, `
+  precision mediump float; uniform vec3 eye; varying vec3 col; varying vec3 world;
+  void main() { float fog = clamp((distance(world, eye) - 110.0) / 260.0, 0.0, 1.0); gl_FragColor = vec4(mix(col, vec3(0.53,0.81,0.92), fog), 1.0); }`));
+gl.linkProgram(prog); gl.useProgram(prog);
+const loc = {};
+["p","n","c"].forEach(a => { loc[a] = gl.getAttribLocation(prog, a); gl.enableVertexAttribArray(loc[a]); });
+["vp","pos","rot","eye"].forEach(u => loc[u] = gl.getUniformLocation(prog, u));
+
+// ---------- Shapes ----------
+function tri(m, a, b, c, color) {
+  const u = [b[0]-a[0], b[1]-a[1], b[2]-a[2]], v = [c[0]-a[0], c[1]-a[1], c[2]-a[2]];
+  let n = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
+  const l = Math.hypot(...n) || 1; n = n.map(x => x / l);
+  [a, b, c].forEach(p => m.push(...p, ...n, ...color));
+}
+function quad(m, a, b, c, d, col) { tri(m, a, b, c, col); tri(m, a, c, d, col); }
+// x,z = center, y = bottom
+function box(m, x, y, z, w, h, d, col) {
+  const a = x-w/2, b = x+w/2, c = y, e = y+h, f = z-d/2, g = z+d/2;
+  quad(m, [a,c,g],[b,c,g],[b,e,g],[a,e,g], col);
+  quad(m, [b,c,f],[a,c,f],[a,e,f],[b,e,f], col);
+  quad(m, [b,c,g],[b,c,f],[b,e,f],[b,e,g], col);
+  quad(m, [a,c,f],[a,c,g],[a,e,g],[a,e,f], col);
+  quad(m, [a,e,g],[b,e,g],[b,e,f],[a,e,f], col);
+}
+function cone(m, x, y, z, r, h, sides, col, turn = 0) {
+  for (let i = 0; i < sides; i++) {
+    const p = i / sides * Math.PI * 2 + turn, q = (i+1) / sides * Math.PI * 2 + turn;
+    tri(m, [x+Math.sin(p)*r, y, z+Math.cos(p)*r], [x+Math.sin(q)*r, y, z+Math.cos(q)*r], [x, y+h, z], col);
+  }
+}
+function disc(m, x, y, z, r, col) {
+  for (let i = 0; i < 40; i++) {
+    const p = i / 40 * Math.PI * 2, q = (i+1) / 40 * Math.PI * 2;
+    tri(m, [x, y, z], [x+Math.sin(p)*r, y, z+Math.cos(p)*r], [x+Math.sin(q)*r, y, z+Math.cos(q)*r], col);
+  }
+}
+function mesh(data) {
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+  return { buf, count: data.length / 9 };
+}
+function draw(m, x, y, z, rot) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.buf);
+  gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 36, 0);
+  gl.vertexAttribPointer(loc.n, 3, gl.FLOAT, false, 36, 12);
+  gl.vertexAttribPointer(loc.c, 3, gl.FLOAT, false, 36, 24);
+  gl.uniform3f(loc.pos, x, y, z);
+  gl.uniform1f(loc.rot, rot);
+  gl.drawArrays(gl.TRIANGLES, 0, m.count);
+}
+
+// ---------- World (બધાને એક સરખું દેખાય, એટલે fixed seed) ----------
+let seed = 7;
+const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const LIMIT = 200, ROADS = [-80, 0, 80];
+const LAKE = { x: 125, z: 125, r: 34 };
+const walls = [];   // [minX, minZ, maxX, maxZ]
+const trunks = [];  // [x, z]
+const world = [];
+const nearRoad = (v, pad) => ROADS.some(r => Math.abs(v - r) < 6 + pad);
+const solid = (x, z, w, d) => walls.push([x-w/2, z-d/2, x+w/2, z+d/2]);
+
+box(world, 0, -1, 0, 460, 1, 460, [0.32,0.62,0.27]);
+ROADS.forEach(r => {
+  box(world, r, 0, 0, 12, 0.05, 400, [0.22,0.22,0.24]);
+  box(world, 0, 0.01, r, 400, 0.05, 12, [0.22,0.22,0.24]);
+  for (let t = -196; t < 200; t += 10) {
+    if (ROADS.some(o => Math.abs(t - o) < 8)) continue;
+    box(world, r, 0.06, t, 0.4, 0.02, 4, [1,0.9,0.3]);
+    box(world, t, 0.07, r, 4, 0.02, 0.4, [1,0.9,0.3]);
+  }
+});
+
+// Buildings (city)
+[[-62,-62],[-40,-62],[-18,-62],[-62,-40],[-18,-40],[-62,-18],[-40,-18],[-18,-18],[20,-62],[44,-58],[60,-24],[24,-24]].forEach(([x,z]) => {
+  const h = 14 + rand() * 30, w = 12 + rand() * 4;
+  const col = [[0.62,0.66,0.74],[0.75,0.55,0.45],[0.45,0.6,0.7],[0.8,0.76,0.65]][Math.floor(rand()*4)];
+  box(world, x, 0, z, w, h, w, col);
+  for (let y = 3; y < h - 2; y += 4) box(world, x, y, z, w+0.15, 1.6, w+0.15, [0.15,0.28,0.4]);
+  box(world, x, h, z, w*0.5, 1.5, w*0.5, col);
+  solid(x, z, w, w);
+});
+
+// Houses (village)
+[[-62,22],[-40,22],[-18,22],[-62,48],[-40,48],[-18,48],[22,20],[44,20],[22,52],[44,52],[-110,-30],[-110,30]].forEach(([x,z]) => {
+  const wall = [[0.95,0.85,0.65],[0.9,0.7,0.6],[0.75,0.85,0.95]][Math.floor(rand()*3)];
+  box(world, x, 0, z, 10, 5, 8, wall);
+  cone(world, x, 5, z, 8, 4, 4, [0.7,0.2,0.15], Math.PI/4);
+  box(world, x, 0, z+4.05, 2, 3, 0.1, [0.4,0.22,0.1]);
+  [-3,3].forEach(dx => box(world, x+dx, 2, z+4.05, 1.8, 1.4, 0.1, [0.3,0.55,0.8]));
+  solid(x, z, 10, 8);
+});
+
+// Water
+disc(world, LAKE.x, 0.04, LAKE.z, LAKE.r + 4, [0.85,0.76,0.5]);
+disc(world, LAKE.x, 0.08, LAKE.z, LAKE.r, [0.12,0.45,0.8]);
+
+// Trees
+let planted = 0;
+while (planted < 170) {
+  const x = rand()*380 - 190, z = rand()*380 - 190;
+  if (nearRoad(x, 4) || nearRoad(z, 4)) continue;
+  if (Math.hypot(x-LAKE.x, z-LAKE.z) < LAKE.r + 6) continue;
+  if (walls.some(w => x > w[0]-4 && x < w[2]+4 && z > w[1]-4 && z < w[3]+4)) continue;
+  box(world, x, 0, z, 0.9, 3, 0.9, [0.45,0.28,0.12]);
+  cone(world, x, 2.5, z, 3, 4, 7, [0.1,0.45,0.18]);
+  cone(world, x, 4.5, z, 2.2, 3.5, 7, [0.14,0.55,0.22]);
+  trunks.push([x, z]);
+  planted++;
+}
+
+// Mountains (ચારે બાજુ)
+for (let t = -220; t <= 220; t += 44) {
+  [[t,-228],[t,228],[-228,t],[228,t]].forEach(([x,z]) => {
+    const r = 26 + rand()*10, h = 35 + rand()*40;
+    cone(world, x, 0, z, r, h, 8, [0.42,0.38,0.35]);
+    cone(world, x, h*0.68, z, r*0.33, h*0.33, 8, [0.96,0.97,1]);
+  });
+}
+const worldMesh = mesh(world);
+
+// ---------- Models (આગળની દિશા = +z) ----------
+function person(shirt) {
+  const m = [];
+  box(m, -0.3, 0, 0, 0.4, 1.1, 0.45, [0.15,0.18,0.3]);
+  box(m, 0.3, 0, 0, 0.4, 1.1, 0.45, [0.15,0.18,0.3]);
+  box(m, 0, 1.1, 0, 1.15, 1.2, 0.65, shirt);
+  box(m, 0, 2.35, 0, 0.75, 0.75, 0.75, [0.95,0.76,0.6]);
+  box(m, 0, 2.6, 0.39, 0.6, 0.18, 0.04, [0.05,0.05,0.1]);
+  return mesh(m);
+}
+function car(color) {
+  const m = [];
+  box(m, 0, 0.5, 0, 2.6, 0.9, 4.8, color);
+  box(m, 0, 1.4, -0.3, 2.3, 0.85, 2.4, [0.55,0.8,0.95]);
+  box(m, 0, 2.25, -0.3, 2.35, 0.15, 2.45, color);
+  [[-1.3,1.6],[1.3,1.6],[-1.3,-1.6],[1.3,-1.6]].forEach(([x,z]) => box(m, x, 0, z, 0.45, 1, 1, [0.08,0.08,0.08]));
+  [-0.8,0.8].forEach(x => box(m, x, 0.9, 2.42, 0.5, 0.3, 0.05, [1,1,0.7]));
+  return mesh(m);
+}
+function bike(color) {
+  const m = [];
+  [1.05,-1.05].forEach(z => box(m, 0, 0, z, 0.3, 1.1, 1.1, [0.08,0.08,0.08]));
+  box(m, 0, 0.7, 0, 0.5, 0.55, 2, color);
+  box(m, 0, 1.2, 0.9, 1.3, 0.15, 0.15, [0.2,0.2,0.2]);
+  box(m, 0, 1.25, -0.35, 0.5, 0.2, 0.9, [0.1,0.1,0.1]);
+  return mesh(m);
+}
+const myModel = person([0,0.75,0.9]), friendModel = person([1,0.5,0.1]);
+// [type, x, z, angle]
+const vehicles = [
+  ["car",9,14,0],["car",-9,-12,Math.PI],["car",16,9,Math.PI/2],["car",-30,-9,-Math.PI/2],["car",71,40,0],
+  ["bike",9,28,0],["bike",-9,18,0],["bike",28,-9,Math.PI/2],["bike",-71,-30,0],["bike",90,71,Math.PI/2]
+].map(([type,x,z,a], i) => ({
+  type, x, z, a,
+  mesh: (type === "car" ? car : bike)([[0.9,0.15,0.15],[0.1,0.35,0.9],[1,0.75,0.05],[0.1,0.65,0.3],[0.6,0.2,0.7]][i % 5])
+}));
+
+// ---------- Player & controls ----------
+const player = { x: (Math.random()*8 - 4), z: 4 + Math.random()*4, a: 0, speed: 0, v: -1 };
+const keys = {};
+const friends = {}; // name -> {x,z,a,v, tx,tz,ta, tag}
+const map = { arrowup:"w", arrowdown:"s", arrowleft:"a", arrowright:"d" };
+const keyName = e => e.code.startsWith("Key") ? e.code.slice(3).toLowerCase() : (map[e.key.toLowerCase()] || e.key.toLowerCase());
+addEventListener("keydown", e => { const k = keyName(e); if (k === "e" && !e.repeat) toggleVehicle(); keys[k] = true; });
+addEventListener("keyup", e => keys[keyName(e)] = false);
+addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+document.querySelectorAll(".pad button").forEach(b => {
+  const k = b.dataset.k;
+  b.addEventListener("pointerdown", e => { e.preventDefault(); if (k === "e") toggleVehicle(); keys[k] = true; });
+  ["pointerup","pointercancel","pointerleave"].forEach(ev => b.addEventListener(ev, () => keys[k] = false));
+});
+
+const taken = i => Object.values(friends).some(f => f.v === i);
+function nearestVehicle() {
+  let best = -1, dist = 5;
+  vehicles.forEach((v, i) => {
+    const d = Math.hypot(v.x - player.x, v.z - player.z);
+    if (d < dist && !taken(i)) { dist = d; best = i; }
+  });
+  return best;
+}
+function blocked(x, z, radius, driving) {
+  if (Math.abs(x) > LIMIT || Math.abs(z) > LIMIT) return true;
+  if (driving && Math.hypot(x-LAKE.x, z-LAKE.z) < LAKE.r) return true;
+  if (walls.some(w => x > w[0]-radius && x < w[2]+radius && z > w[1]-radius && z < w[3]+radius)) return true;
+  return trunks.some(t => Math.hypot(x-t[0], z-t[1]) < radius + 0.5);
+}
+function toggleVehicle() {
+  if (player.v >= 0) {
+    const v = vehicles[player.v];
+    v.x = player.x; v.z = player.z; v.a = player.a;
+    // બાજુમાં ખાલી જગ્યા પર ઉતરવું
+    for (const turn of [Math.PI/2, -Math.PI/2, Math.PI, 0]) {
+      const x = player.x + Math.sin(player.a + turn) * 3, z = player.z + Math.cos(player.a + turn) * 3;
+      if (!blocked(x, z, 0.7, false)) { player.x = x; player.z = z; break; }
+    }
+    player.v = -1; player.speed = 0;
+  } else {
+    const i = nearestVehicle();
+    if (i < 0) return;
+    const v = vehicles[i];
+    player.v = i; player.x = v.x; player.z = v.z; player.a = v.a; player.speed = 0;
+  }
+}
+
+function update(dt) {
+  const forward = (keys.w ? 1 : 0) - (keys.s ? 1 : 0);
+  const turn = (keys.a ? 1 : 0) - (keys.d ? 1 : 0);
+  const driving = player.v >= 0;
+  if (driving) {
+    const max = vehicles[player.v].type === "car" ? 32 : 38;
+    const target = forward * (forward < 0 ? 10 : max * (keys.shift ? 1.4 : 1));
+    player.speed += (target - player.speed) * Math.min(1, dt * (forward ? 1.2 : 2));
+    player.a += turn * dt * 1.9 * Math.max(-1, Math.min(1, player.speed / 8));
+  } else {
+    const swimming = Math.hypot(player.x-LAKE.x, player.z-LAKE.z) < LAKE.r;
+    player.speed = forward * (swimming ? 4 : keys.shift ? 15 : 8);
+    player.a += turn * dt * 2.8;
+  }
+  const radius = driving ? 1.6 : 0.7;
+  const x = player.x + Math.sin(player.a) * player.speed * dt;
+  const z = player.z + Math.cos(player.a) * player.speed * dt;
+  if (!blocked(x, z, radius, driving)) { player.x = x; player.z = z; }
+  else player.speed = 0;
+
+  // Friends ને smooth ખસેડવા
+  const k = Math.min(1, dt * 3);
+  for (const f of Object.values(friends)) {
+    f.x += (f.tx - f.x) * k; f.z += (f.tz - f.z) * k;
+    f.a += Math.atan2(Math.sin(f.ta - f.a), Math.cos(f.ta - f.a)) * k;
+  }
+}
+
+// ---------- Camera ----------
+function viewProjection(eye, target) {
+  const norm = v => { const l = Math.hypot(...v); return v.map(n => n / l); };
+  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+  const z = norm(eye.map((n, i) => n - target[i])), x = norm(cross([0,1,0], z)), y = cross(z, x);
+  const view = [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,eye),-dot(y,eye),-dot(z,eye),1];
+  const f = 1 / Math.tan(0.55), asp = canvas.width / canvas.height, n = 0.5, far = 700;
+  const proj = [f/asp,0,0,0, 0,f,0,0, 0,0,(far+n)/(n-far),-1, 0,0,2*far*n/(n-far),0];
+  const out = new Array(16).fill(0);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let i = 0; i < 4; i++) out[c*4+r] += proj[i*4+r] * view[c*4+i];
+  return out;
+}
+function placeTag(el, vp, x, y, z) {
+  const w = vp[3]*x + vp[7]*y + vp[11]*z + vp[15];
+  const sx = (vp[0]*x + vp[4]*y + vp[8]*z + vp[12]) / w, sy = (vp[1]*x + vp[5]*y + vp[9]*z + vp[13]) / w;
+  el.style.display = w > 0 && Math.abs(sx) < 1 && Math.abs(sy) < 1 ? "block" : "none";
+  el.style.left = (sx+1)/2 * innerWidth + "px";
+  el.style.top = (1-sy)/2 * innerHeight + "px";
+}
+function makeTag(name) {
+  const el = document.createElement("div");
+  el.className = "tag"; el.textContent = name;
+  document.body.appendChild(el);
+  return el;
+}
+const myTag = makeTag(me || "");
+
+const mapCtx = document.getElementById("map").getContext("2d");
+const toMap = v => (v + LIMIT) / (LIMIT*2) * 150;
+function drawMap() {
+  const c = mapCtx;
+  c.fillStyle = "#4d8f40"; c.fillRect(0, 0, 150, 150);
+  c.fillStyle = "#333";
+  ROADS.forEach(r => { c.fillRect(toMap(r)-2, 0, 4, 150); c.fillRect(0, toMap(r)-2, 150, 4); });
+  c.fillStyle = "#1f73cc"; c.beginPath(); c.arc(toMap(LAKE.x), toMap(LAKE.z), LAKE.r*150/400, 0, 7); c.fill();
+  c.fillStyle = "#bbb";
+  walls.forEach(w => c.fillRect(toMap(w[0]), toMap(w[1]), (w[2]-w[0])*0.375, (w[3]-w[1])*0.375));
+  const dot = (x, z, col) => { c.fillStyle = col; c.beginPath(); c.arc(toMap(x), toMap(z), 4, 0, 7); c.fill(); };
+  Object.values(friends).forEach(f => dot(f.x, f.z, "orange"));
+  dot(player.x, player.z, "#00f2fe");
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  update(dt);
+
+  const ratio = Math.min(devicePixelRatio, 2);
+  const cw = Math.round(canvas.clientWidth * ratio), ch = Math.round(canvas.clientHeight * ratio);
+  if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+  gl.viewport(0, 0, cw, ch);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0.53, 0.81, 0.92, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  const back = player.v >= 0 ? 16 : 11;
+  const eye = [player.x - Math.sin(player.a)*back, player.v >= 0 ? 8 : 6.5, player.z - Math.cos(player.a)*back];
+  const vp = viewProjection(eye, [player.x, 2.5, player.z]);
+  gl.uniformMatrix4fv(loc.vp, false, vp);
+  gl.uniform3fv(loc.eye, eye);
+
+  draw(worldMesh, 0, 0, 0, 0);
+  vehicles.forEach((v, i) => { if (i !== player.v && !taken(i)) draw(v.mesh, v.x, 0, v.z, v.a); });
+
+  const actor = (s, model) => {
+    const v = vehicles[s.v];
+    if (v) draw(v.mesh, s.x, 0, s.z, s.a);
+    if (!v) draw(model, s.x, 0, s.z, s.a);
+    else if (v.type === "bike") draw(model, s.x, 0.4, s.z, s.a);
+  };
+  actor(player, myModel);
+  placeTag(myTag, vp, player.x, 4, player.z);
+  for (const f of Object.values(friends)) {
+    actor(f, friendModel);
+    placeTag(f.tag, vp, f.x, 4, f.z);
+  }
+
+  const hint = document.getElementById("hint");
+  const text = player.v >= 0 ? "E / 🚗 : ઉતરો" : nearestVehicle() >= 0 ? "E / 🚗 : બેસો" : "";
+  hint.textContent = text;
+  hint.style.display = text ? "block" : "none";
+  drawMap();
+  requestAnimationFrame(frame);
+}
+
+// ---------- Multiplayer (Apps Script) ----------
+function request(params) {
+  const body = new URLSearchParams(Object.assign({ username: me, token }, params));
+  return fetch(SCRIPT_URL, { method: "POST", body, keepalive: params.action === "leave" });
+}
+async function syncLoop() {
+  const net = document.getElementById("net");
+  const started = Date.now();
+  try {
+    const res = await request({ action: "sync", room, x: player.x.toFixed(2), z: player.z.toFixed(2), a: player.a.toFixed(2), v: player.v });
+    const data = await res.json();
+    if (data.error === "AUTH") { localStorage.removeItem("authToken"); location.href = "Login.html"; return; }
+    if (!data.players) throw new Error(data.error || "bad reply");
+
+    const seen = new Set();
+    data.players.forEach(p => {
+      seen.add(p.name);
+      let f = friends[p.name];
+      if (!f) f = friends[p.name] = { x: p.x, z: p.z, a: p.a, tag: makeTag(p.name) };
+      f.tx = p.x; f.tz = p.z; f.ta = p.a; f.v = p.v;
+    });
+    for (const name in friends) {
+      if (!seen.has(name)) { friends[name].tag.remove(); delete friends[name]; }
+    }
+    net.textContent = `🟢 Friends અહીં: ${data.players.length} | ping ${Date.now() - started} ms`;
+  } catch (err) {
+    console.error(err);
+    net.textContent = "🔴 Server સાથે connection નથી";
+  }
+  setTimeout(syncLoop, 700); // એક request પૂરી થાય પછી જ બીજી
+}
+
+document.getElementById("who").textContent = "👤 " + me + (room ? " | Room " + room : "");
+document.getElementById("exit").onclick = () => location.href = "dashboard.html";
+addEventListener("pagehide", () => request({ action: "leave" }));
+requestAnimationFrame(frame);
+syncLoop();
+</script>
+</body>
+</html>
