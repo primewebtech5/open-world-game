@@ -12,13 +12,13 @@
   #info { top:10px; left:10px; max-width:55vw; }
   #exit { margin-top:6px; padding:4px 10px; cursor:pointer; }
   #map { position:fixed; top:10px; right:10px; width:150px; height:150px; border:2px solid #00f2fe; border-radius:8px; }
-  #hint { left:50%; bottom:150px; transform:translateX(-50%); display:none; white-space:nowrap; }
+  #hint { left:50%; bottom:150px; transform:translateX(-50%); display:none; width:max-content; max-width:90vw; text-align:center; }
   .tag { position:fixed; transform:translate(-50%,-100%); background:rgba(0,0,0,.7); border:1px solid #00f2fe; border-radius:12px; padding:2px 9px; font-size:12px; white-space:nowrap; pointer-events:none; }
   .pad { position:fixed; bottom:20px; display:grid; gap:6px; }
   .pad button { width:58px; height:58px; border-radius:50%; border:2px solid #fff; background:rgba(0,0,0,.4); color:#fff; font-size:20px; touch-action:none; }
   #left { left:14px; grid-template-columns:repeat(3,58px); }
   #right { right:14px; grid-template-columns:repeat(2,58px); }
-  #chat { position:fixed; left:10px; top:112px; width:min(300px,62vw); font-size:13px; }
+  #chat { position:fixed; left:10px; top:132px; width:min(300px,62vw); font-size:13px; }
   #log { max-height:150px; overflow-y:auto; touch-action:pan-y; }
   #log div { background:rgba(0,0,0,.55); border-radius:6px; padding:3px 8px; margin-top:3px; width:fit-content; max-width:100%; overflow-wrap:anywhere; }
   #log b { color:#00f2fe; }
@@ -35,6 +35,7 @@
 <div class="panel" id="info">
   <div id="who"></div>
   <div id="net">Connecting...</div>
+  <div id="daytime"></div>
   <button id="exit">⬅ Lobby</button> <button id="gfx"></button>
 </div>
 <div class="panel" id="hint"></div>
@@ -50,7 +51,7 @@
   <button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button>
 </div>
 <div class="pad" id="right">
-  <button data-k="e">🚗</button><button data-k="shift">⚡</button>
+  <button data-k="f">💬</button><span></span><button data-k="e">🚗</button><button data-k="shift">⚡</button>
 </div>
 
 <script>
@@ -65,7 +66,6 @@ const canvas = document.getElementById("view");
 const gl = canvas.getContext("webgl", { antialias: true });
 if (!gl) alert("આ device પર WebGL ચાલતું નથી");
 let hd = localStorage.getItem("gfx") !== "lite";
-const SUN = (() => { const v = [0.45, 0.72, 0.38], l = Math.hypot(...v); return v.map(n => n / l); })();
 
 function program(vs, fs) {
   const p = gl.createProgram();
@@ -89,7 +89,7 @@ const PRECISION = `
   #endif
 `;
 const SKY = `
-  uniform vec3 sun;
+  uniform vec3 sun, sunColor, skyTop, skyHorizon; uniform float night;
   float hash(vec2 q) { return fract(sin(dot(q, vec2(127.1,311.7))) * 43758.5453); }
   float noise(vec2 q) {
     vec2 i = floor(q), f = fract(q); f = f*f*(3.0-2.0*f);
@@ -98,9 +98,9 @@ const SKY = `
   float fbm(vec2 q) { return 0.5*noise(q) + 0.25*noise(q*2.1) + 0.125*noise(q*4.3) + 0.0625*noise(q*8.7); }
   vec3 skyColor(vec3 d) {
     float h = max(d.y, 0.0);
-    vec3 c = mix(vec3(0.72,0.82,0.90), vec3(0.20,0.45,0.82), pow(h, 0.55));
+    vec3 c = mix(skyHorizon, skyTop, pow(h, 0.55));
     float s = max(dot(d, sun), 0.0);
-    return c + vec3(1.0,0.85,0.6) * (pow(s, 600.0)*1.5 + pow(s, 12.0)*0.22);
+    return c + sunColor * (pow(s, 600.0)*1.5 + pow(s, 12.0)*0.22*(1.0-night));
   }
 `;
 const main = program(`
@@ -113,7 +113,7 @@ const main = program(`
     col = c; mat = m; lp = lightVP * w;
     gl_Position = vp * w;
   }`, PRECISION + SKY + `
-  uniform vec3 eye; uniform float time, shadows; uniform sampler2D shadowMap;
+  uniform vec3 eye, ambientColor, lampPos[8]; uniform float time, shadows; uniform sampler2D shadowMap, signs;
   varying vec3 col, nor, world; varying vec4 lp; varying float mat;
   float depthAt(vec2 uv) { return dot(texture2D(shadowMap, uv), vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0)); }
   float shadow() {
@@ -144,7 +144,7 @@ const main = program(`
       vec2 f = fract(q);
       if (abs(N.y) < 0.5 && f.x > 0.18 && f.x < 0.82 && f.y > 0.25 && f.y < 0.82) {
         base = vec3(0.10,0.17,0.24); reflectivity = 0.45; spec = 0.9; power = 90.0;
-        glow = step(0.88, hash(floor(q))) * 0.35;
+        glow = step(0.88 - 0.4*night, hash(floor(q))) * night;
       } else base *= 0.9 + 0.15*noise(vec2(along, world.y)*2.0);
     } else if (mat < 4.5) {                // ઈંટ
       float along = abs(N.x) > 0.5 ? world.z : world.x;
@@ -170,15 +170,22 @@ const main = program(`
       base *= 0.75 + 0.45*fbm(vec2(world.x+world.z, world.y*2.5)*0.25);
     } else if (mat < 9.5) {                // પાંદડા
       base *= 0.65 + 0.7*noise((world.xz + world.y)*3.0);
-    } else { glow = 1.0; }                 // light
+    } else if (mat < 10.5) { glow = 0.35 + 0.65*night; }   // light
+    else { base = texture2D(signs, col.xy).rgb; glow = night * 0.7; }  // sign
 
     float sh = shadow();
     float diff = max(dot(N, SUN_DIR), 0.0) * sh;
-    vec3 ambient = mix(vec3(0.28,0.25,0.20), vec3(0.46,0.54,0.68), N.y*0.5+0.5);
-    vec3 c = base * (ambient + vec3(1.05,0.95,0.80)*diff);
-    c = mix(c, skyColor(reflect(-V, N)), reflectivity);
-    c += vec3(1.0,0.92,0.75) * pow(max(dot(N, normalize(SUN_DIR+V)), 0.0), power) * spec * sh;
-    c = mix(c, base*1.2 + vec3(0.15,0.1,0.0), glow);
+    vec3 ambient = mix(ambientColor*0.6, ambientColor, N.y*0.5+0.5);
+    vec3 lamp = vec3(0.0);
+    for (int i = 0; i < 8; i++) {
+      vec3 L = lampPos[i] - world; float d = length(L);
+      lamp += vec3(1.0,0.78,0.45) * max(dot(N, L/d), 0.0) * max(1.0 - d/22.0, 0.0);
+    }
+    vec3 c = base * (ambient + sunColor*diff + lamp*night*1.6);
+    c = mix(c, skyColor(reflect(-V, N)), reflectivity * (1.0 - glow));
+    c += sunColor * pow(max(dot(N, normalize(SUN_DIR+V)), 0.0), power) * spec * sh;
+    vec3 lit = mat < 3.5 && mat > 2.5 ? vec3(1.0,0.82,0.45) : base*1.15;
+    c = mix(c, lit, glow);
     float dist = distance(world, eye);
     vec3 haze = skyColor(normalize(vec3(world.x-eye.x, 0.04*dist, world.z-eye.z)));
     c = mix(c, haze, clamp((dist - 70.0) / 320.0, 0.0, 0.85));
@@ -199,7 +206,8 @@ const skyProg = program(`
     vec3 c = skyColor(d);
     if (d.y > 0.01) {
       float n = fbm(d.xz / (d.y + 0.15) * 1.6 + time*0.008);
-      c = mix(c, vec3(1.0,0.98,0.96), smoothstep(0.45, 0.75, n) * smoothstep(0.01, 0.2, d.y));
+      c += step(0.9975, hash(floor(d.xz/(d.y+0.3)*260.0))) * night * smoothstep(0.05, 0.3, d.y);   // તારા
+      c = mix(c, mix(vec3(1.0,0.98,0.96), skyHorizon*1.15, max(night, 0.25)), smoothstep(0.45, 0.75, n) * smoothstep(0.01, 0.2, d.y));
     }
     gl_FragColor = vec4(c, 1.0);
   }`);
@@ -216,6 +224,7 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFB);
 gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shadowTex, 0);
 gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shadowDepth);
 gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+const signTex = gl.createTexture();
 const skyBuf = gl.createBuffer();
 gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf);
 gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
@@ -238,7 +247,7 @@ const place = (x, y, z, a) => [Math.cos(a),0,-Math.sin(a),0, 0,1,0,0, Math.sin(a
 const pitch = (x, y, z, a) => [1,0,0,0, 0,Math.cos(a),Math.sin(a),0, 0,-Math.sin(a),Math.cos(a),0, x,y,z,1];
 
 // ---------- Shapes (દરેક vertex: position, normal, color, material) ----------
-const PLAIN=0, GRASS=1, ROAD=2, GLASS=3, BRICK=4, ROOF=5, WATER=6, PAINT=7, ROCK=8, LEAF=9, LIGHT=10;
+const PLAIN=0, GRASS=1, ROAD=2, GLASS=3, BRICK=4, ROOF=5, WATER=6, PAINT=7, ROCK=8, LEAF=9, LIGHT=10, SIGN=11;
 function vert(m, p, n, c, k) { m.push(p[0],p[1],p[2], n[0],n[1],n[2], c[0],c[1],c[2], k); }
 // inside = આકારની અંદરનો point, જેથી normal હંમેશા બહાર તરફ રહે
 function tri(m, a, b, c, col, k = PLAIN, inside) {
@@ -291,6 +300,10 @@ function disc(m, x, y, z, r, col, k) {
     [[x,y,z], [x+Math.sin(p)*r, y, z+Math.cos(p)*r], [x+Math.sin(q)*r, y, z+Math.cos(q)*r]].forEach(v => vert(m, v, [0,1,0], col, k));
   }
 }
+function wheel(m, x, y, z, r, w) {
+  cyl(m, x-w/2, y, z, r, r, w, [0.05,0.05,0.055], PLAIN, 16, "x");
+  cyl(m, x-w/2-0.03, y, z, r*0.55, r*0.55, w+0.06, [0.72,0.74,0.78], PAINT, 10, "x");
+}
 function mesh(data) {
   const buf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -307,9 +320,12 @@ const LAKE = { x: 125, z: 125, r: 34 };
 const walls = [];   // [minX, minZ, maxX, maxZ]
 const trunks = [];  // [x, z]
 const world = [];
+const lamps = [];
 const nearRoad = (v, pad) => ROADS.some(r => Math.abs(v - r) < 6 + pad);
 const solid = (x, z, w, d) => walls.push([x-w/2, z-d/2, x+w/2, z+d/2]);
-const free = (x, z, pad) => !nearRoad(x, pad) && !nearRoad(z, pad) &&
+// આ જગ્યાએ ઝાડ-ઘાસ નહીં
+const KEEP = [[-190,92,-92,190],[4,-104,78,-82],[20,-48,60,-14],[101,-44,139,-8]];
+const free = (x, z, pad) => !KEEP.some(k => x > k[0]-pad && x < k[2]+pad && z > k[1]-pad && z < k[3]+pad) && !nearRoad(x, pad) && !nearRoad(z, pad) &&
   Math.hypot(x-LAKE.x, z-LAKE.z) > LAKE.r + pad + 2 &&
   !walls.some(w => x > w[0]-pad && x < w[2]+pad && z > w[1]-pad && z < w[3]+pad);
 
@@ -335,7 +351,7 @@ ROADS.forEach(r => {
 });
 
 // Buildings (city)
-[[-62,-62],[-40,-62],[-18,-62],[-62,-40],[-18,-40],[-62,-18],[-40,-18],[-18,-18],[20,-62],[44,-58],[60,-24],[24,-24]].forEach(([x,z]) => {
+function tower(x, z) {
   const h = 14 + rand() * 30, w = 12 + rand() * 4;
   const col = pick([[0.72,0.70,0.66],[0.68,0.42,0.30],[0.45,0.55,0.66],[0.82,0.74,0.58]]);
   box(world, x, 0, z, w+0.6, 0.8, w+0.6, [0.3,0.3,0.32]);
@@ -346,10 +362,13 @@ ROADS.forEach(r => {
   box(world, x, 0.8, z+w/2+0.1, 3, 3.2, 0.2, [0.1,0.15,0.2], PAINT);
   box(world, x, 4.1, z+w/2+0.8, 5, 0.3, 1.8, [0.75,0.15,0.12]);
   solid(x, z, w, w);
-});
+}
+[[-62,-62],[-40,-62],[-18,-62],[-62,-40],[-18,-40],[-62,-18],[-40,-18],[-18,-18],
+ [-170,-170],[-145,-170],[-120,-170],[-170,-140],[-120,-140],[-170,-112],[-145,-112],[-110,-108],
+ [105,-170],[135,-165],[170,-170],[110,-120],[145,-115],[172,-125]].forEach(([x,z]) => tower(x, z));
 
 // Houses (village)
-[[-62,22],[-40,22],[-18,22],[-62,48],[-40,48],[-18,48],[22,20],[44,20],[22,52],[44,52],[-110,-30],[-110,30]].forEach(([x,z]) => {
+function house(x, z) {
   const wall = pick([[0.72,0.33,0.22],[0.86,0.68,0.45],[0.62,0.28,0.24]]);
   const roof = pick([[0.62,0.20,0.12],[0.24,0.28,0.36],[0.52,0.30,0.16]]);
   box(world, x, 0, z, 10, 5, 8, wall, BRICK);
@@ -373,7 +392,181 @@ ROADS.forEach(r => {
   }
   [-4.4, 4.4].forEach(i => box(world, x+i, 0.8, z+6.5, 4.4, 0.18, 0.12, [0.9,0.88,0.82]));
   solid(x, z, 10, 8);
+}
+[[-62,22],[-40,22],[-18,22],[-62,48],[-40,48],[-18,48],[22,20],[44,20],[22,52],[44,52],[-110,-30],[-110,30]].forEach(([x,z]) => house(x, z));
+
+// ---------- Sign boards ----------
+const signCanvas = document.createElement("canvas");
+signCanvas.width = signCanvas.height = 1024;
+const SIGNS = [["💎 JEWELLERY","#4a1d6e"],["👕 CLOTH SHOP","#a3154f"],["🥤 COLD DRINKS","#0b66a8"],["🍛 FOOD HOTEL","#b4440c"],
+  ["🏋 GYM","#1f2937"],["🏛 TOWN HALL","#6b4e16"],["🚓 POLICE STATION","#123a7a"],["🎖 MILITARY BASE","#3d4a1f"]];
+(() => {
+  const c = signCanvas.getContext("2d");
+  SIGNS.forEach(([text, bg], i) => {
+    c.fillStyle = bg; c.fillRect(0, i*128, 1024, 128);
+    c.strokeStyle = "#ffd76a"; c.lineWidth = 8; c.strokeRect(8, i*128+8, 1008, 112);
+    c.fillStyle = "#fff"; c.font = "bold 76px Segoe UI, Arial, sans-serif";
+    c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(text, 512, i*128+66, 960);
+  });
+})();
+// +z તરફ મોં વાળું બોર્ડ (color માં texture ના u,v)
+function sign(i, x, y, z, w, dir = 1) {   // dir -1 = -z તરફ મોં
+  const h = w / 8, v0 = i/8, v1 = (i+1)/8;
+  const a = x - dir*w/2, b = x + dir*w/2;
+  const q = [[a,y,z,0,v1],[b,y,z,1,v1],[b,y+h,z,1,v0],[a,y+h,z,0,v0]];
+  [0,1,2, 0,2,3].forEach(j => vert(world, q[j], [0,0,dir], [q[j][3], q[j][4], 0], SIGN));
+  box(world, x, y-0.15, z-0.2*dir, w+0.3, h+0.3, 0.3, [0.1,0.1,0.1]);
+}
+
+// ---------- Shops (બજાર) ----------
+function shop(i, x, z, color, awning) {
+  const f = z + 5;
+  box(world, x, 0, z, 11, 7.5, 10, color, BRICK);
+  box(world, x, 7.5, z, 11.6, 0.5, 10.6, [0.3,0.3,0.32]);
+  box(world, x-2, 0.5, f+0.05, 5.6, 3.4, 0.1, [0.2,0.35,0.45], PAINT);
+  box(world, x+3, 0, f+0.05, 2.4, 3.9, 0.1, [0.25,0.14,0.07]);
+  for (let k = 0; k < 11; k++)   // પટ્ટાવાળી છત્રી
+    box(world, x-5+k, 4.3, f+0.9, 1, 0.22, 1.9, k % 2 ? [0.95,0.95,0.92] : awning);
+  sign(i, x, 5.6, f+0.45, 10.4);
+  solid(x, z, 11, 10);
+}
+const MARKET = [14, 28, 42, 56, 69];
+shop(0, 14, -96, [0.55,0.40,0.68], [0.55,0.15,0.7]);
+shop(1, 28, -96, [0.85,0.55,0.62], [0.85,0.1,0.35]);
+shop(2, 42, -96, [0.50,0.68,0.82], [0.05,0.45,0.8]);
+shop(3, 56, -96, [0.90,0.68,0.40], [0.85,0.3,0.05]);
+shop(4, 69, -96, [0.45,0.47,0.52], [0.9,0.75,0.05]);
+// દુકાન બહારનો સામાન
+[-3,-1.5,0].forEach(d => {                       // jewellery
+  box(world, 14+d, 0, -89.6, 0.9, 1.1, 0.7, [0.85,0.85,0.88]);
+  ball(world, 14+d, 1.4, -89.6, 0.28, 0.28, 0.28, [1,0.76,0.15], PAINT);
 });
+solid(12.5, -89.6, 4, 0.8);
+[-3.5,-2.4,-1.3,-0.2].forEach((d, k) => {         // cloth rack
+  box(world, 28+d, 0.9, -89.6, 0.8, 1.4, 0.25, [[0.8,0.1,0.1],[0.1,0.3,0.8],[0.95,0.75,0.1],[0.1,0.6,0.3]][k]);
+  box(world, 28+d, 0, -89.6, 0.08, 2.4, 0.08, [0.2,0.2,0.2]);
+});
+solid(26.1, -89.6, 4.4, 0.6);
+box(world, 39.5, 0, -89.6, 2, 2.8, 1, [0.85,0.08,0.08], PAINT);   // fridge
+for (let k = 0; k < 8; k++) cyl(world, 38.9 + (k%4)*0.4, 1 + Math.floor(k/4)*0.8, -89.05, 0.13, 0.07, 0.55, [0.1,0.7,0.4], PAINT, 7);
+solid(39.5, -89.6, 2, 1);
+[52.5, 59].forEach(x => {                          // hotel ના ટેબલ
+  cyl(world, x, 0, -89.3, 0.12, 0.12, 1.2, [0.2,0.2,0.2]);
+  cyl(world, x, 1.2, -89.3, 1, 1, 0.12, [0.95,0.93,0.88]);
+  cyl(world, x, 1.2, -89.3, 0.06, 0.06, 2, [0.2,0.2,0.2]);
+  cyl(world, x, 3.1, -89.3, 1.7, 0, 0.8, [0.9,0.25,0.1]);
+  [-1.3,1.3].forEach(d => box(world, x+d, 0, -89.3, 0.7, 0.7, 0.7, [0.45,0.28,0.12]));
+  trunks.push([x, -89.3]);
+});
+[-3,-0.5].forEach(d => {                           // gym ના dumbbell
+  cyl(world, 69+d-0.8, 0.5, -89.5, 0.08, 0.08, 1.6, [0.6,0.62,0.65], PAINT, 8, "x");
+  [-0.8,0.6].forEach(s => cyl(world, 69+d+s, 0.5, -89.5, 0.5, 0.5, 0.25, [0.08,0.08,0.09], PAINT, 12, "x"));
+});
+
+// ---------- Town Hall ----------
+(() => {
+  const x = 40, z = -36, cream = [0.88,0.82,0.68];
+  box(world, x, 0, z+3, 36, 0.4, 24, [0.6,0.58,0.54], ROAD);
+  box(world, x, 0.4, z, 30, 11, 14, cream, GLASS);
+  box(world, x, 11.4, z, 31, 0.8, 15, [0.72,0.66,0.54]);
+  for (let d = -10.5; d <= 10.5; d += 3.5) cyl(world, x+d, 0.4, z+9, 0.6, 0.5, 8.6, [0.94,0.92,0.86], PLAIN, 12);
+  box(world, x, 9, z+8.2, 24, 1, 3.4, cream);
+  const o = [x, 10.5, z+9];
+  tri(world, [x-12,10,z+9.9],[x+12,10,z+9.9],[x,14,z+9.9], cream, PLAIN, o);
+  quad(world, [x-12,10,z+9.9],[x,14,z+9.9],[x,14,z+6],[x-12,10,z+6], [0.55,0.25,0.18], ROOF, o);
+  quad(world, [x+12,10,z+9.9],[x,14,z+9.9],[x,14,z+6],[x+12,10,z+6], [0.55,0.25,0.18], ROOF, o);
+  cyl(world, x, 12.2, z-1, 5, 5, 3, cream);
+  ball(world, x, 15.2, z-1, 5, 4.4, 5, [0.75,0.55,0.2], PAINT, 0, 10, 16);
+  cyl(world, x, 19.4, z-1, 0.15, 0.1, 4.5, [0.3,0.3,0.3]);
+  [[0,[1,0.55,0.1]],[0.55,[0.97,0.97,0.97]],[1.1,[0.05,0.55,0.15]]].forEach(([d,c]) => box(world, x+1.6, 23-d, z-1, 3, 0.55, 0.1, c));
+  box(world, x, 0.4, z+7.05, 4, 5, 0.1, [0.28,0.16,0.08]);
+  sign(5, x, 9.0, z+10, 14);
+  solid(x, z, 30, 14);
+  for (let d = -10.5; d <= 10.5; d += 3.5) trunks.push([x+d, z+9]);
+})();
+
+// ---------- Police Station ----------
+(() => {
+  const x = 120, z = -30;
+  box(world, x, 0, z+4, 34, 0.1, 24, [0.45,0.45,0.47], ROAD);
+  box(world, x, 0, z, 22, 9, 12, [0.86,0.86,0.82], GLASS);
+  box(world, x, 3.9, z+6.1, 22.2, 0.9, 0.2, [0.08,0.2,0.55]);
+  box(world, x, 9, z, 23, 0.7, 13, [0.08,0.2,0.55]);
+  box(world, x-1.5, 9.7, z, 2, 0.8, 1.2, [1,0.1,0.05], LIGHT);
+  box(world, x+1.5, 9.7, z, 2, 0.8, 1.2, [0.1,0.3,1], LIGHT);
+  box(world, x, 0, z+6.1, 3, 3.6, 0.2, [0.1,0.15,0.2], PAINT);
+  sign(6, x, 5.8, z+6.4, 16);
+  solid(x, z, 22, 12);
+  [-9, 9].forEach(d => {   // પોલીસ ગાડી
+    const px = x+d, pz = z+12;
+    box(world, px, 0.55, pz, 2.4, 0.8, 4.6, [0.95,0.95,0.97], PAINT);
+    box(world, px, 0.8, pz, 2.45, 0.35, 4.65, [0.08,0.2,0.6], PAINT);
+    box(world, px, 1.35, pz-0.3, 2.1, 0.8, 2.2, [0.1,0.16,0.24], PAINT);
+    box(world, px-0.4, 2.15, pz-0.3, 0.7, 0.28, 0.5, [1,0.1,0.05], LIGHT);
+    box(world, px+0.4, 2.15, pz-0.3, 0.7, 0.28, 0.5, [0.1,0.3,1], LIGHT);
+    [[-1.2,1.5],[1.2,1.5],[-1.2,-1.5],[1.2,-1.5]].forEach(([a,b]) => wheel(world, px+a, 0.55, pz+b, 0.55, 0.4));
+    solid(px, pz, 2.6, 4.8);
+  });
+})();
+
+// ---------- Military Base ----------
+const BASE = [-186, 96, -96, 186];
+(() => {
+  const [x1, z1, x2, z2] = BASE, olive = [0.29,0.33,0.17], dark = [0.17,0.2,0.1];
+  box(world, (x1+x2)/2, 0, (z1+z2)/2, x2-x1, 0.06, z2-z1, [0.50,0.42,0.28], ROAD);
+  const wall = (ax, az, bx, bz) => {
+    const w = Math.max(bx-ax, 1), d = Math.max(bz-az, 1), cx = (ax+bx)/2, cz = (az+bz)/2;
+    box(world, cx, 0, cz, w, 3.2, d, [0.55,0.54,0.48], BRICK);
+    box(world, cx, 3.2, cz, w, 0.35, d, dark);
+    solid(cx, cz, w, d);
+  };
+  wall(x1, z1, -149, z1); wall(-133, z1, x2, z1);   // વચ્ચે ગેટ
+  wall(x1, z2, x2, z2); wall(x1, z1, x1, z2); wall(x2, z1, x2, z2);
+  [-149.5,-132.5].forEach(x => { box(world, x, 0, z1, 1.6, 7, 1.6, olive); solid(x, z1, 1.6, 1.6); });
+  box(world, -141, 7, z1, 18.6, 0.4, 1, dark);
+  sign(7, -141, 7.4, z1-0.7, 16, -1);
+  [[x1+4,z1+4],[x2-4,z1+4],[x1+4,z2-4],[x2-4,z2-4]].forEach(([x,z]) => {   // watch tower
+    [[-1.6,-1.6],[1.6,-1.6],[-1.6,1.6],[1.6,1.6]].forEach(([a,b]) => box(world, x+a, 0, z+b, 0.35, 9, 0.35, dark));
+    box(world, x, 9, z, 4.6, 0.3, 4.6, olive);
+    box(world, x, 9.3, z, 4.2, 1.1, 4.2, olive);
+    cyl(world, x, 11.8, z, 3.6, 0, 1.8, dark, PLAIN, 4);
+    solid(x, z, 3.6, 3.6);
+  });
+  [-170,-150,-130].forEach(x => {   // barracks
+    box(world, x, 0, 172, 14, 4.5, 10, olive);
+    cyl(world, x-7, 4.5, 172, 5, 5, 14, dark, PLAIN, 14, "x");
+    box(world, x, 0, 166.9, 2.4, 3, 0.2, [0.1,0.1,0.08]);
+    solid(x, 172, 14, 10);
+  });
+  [[-172,120],[-172,134],[-172,148]].forEach(([x,z]) => {   // tank
+    [-1.7,1.7].forEach(d => box(world, x+d, 0, z, 0.9, 1.1, 6.4, [0.08,0.08,0.07]));
+    box(world, x, 0.7, z, 3, 1.1, 5.8, olive);
+    ball(world, x, 2.1, z-0.4, 1.5, 0.8, 1.8, olive);
+    box(world, x, 2.1, z+2.6, 0.35, 0.35, 4, dark);
+    solid(x, z, 4.4, 6.6);
+  });
+  [[-112,122],[-112,138],[-112,154]].forEach(([x,z]) => {   // tent
+    cyl(world, x, 0, z, 5.5, 0, 4.2, [0.38,0.40,0.22], PLAIN, 4);
+    solid(x, z, 6, 6);
+  });
+  cyl(world, -141, 0.07, 134, 11, 11, 0.04, [0.2,0.2,0.2], ROAD, 32);   // helipad
+  [-2.5,2.5].forEach(d => box(world, -141+d, 0.12, 134, 0.9, 0.03, 8, [0.95,0.95,0.9]));
+  box(world, -141, 0.125, 134, 5, 0.03, 0.9, [0.95,0.95,0.9]);
+  ball(world, -141, 2.3, 134, 1.7, 1.5, 3, olive, PLAIN, 0, 8, 14);   // helicopter
+  box(world, -141, 2.4, 129.5, 0.6, 0.6, 5, olive);
+  box(world, -141, 2.4, 127.2, 0.2, 2.2, 0.8, dark);
+  box(world, -141, 3.7, 134, 0.3, 0.7, 0.3, dark);
+  box(world, -141, 4.4, 134, 14, 0.1, 0.55, dark); box(world, -141, 4.4, 134, 0.55, 0.1, 14, dark);
+  [-1.5,1.5].forEach(d => box(world, -141+d, 0.1, 134, 0.2, 0.3, 4.5, dark));
+  solid(-141, 133, 4, 9);
+})();
+
+// વધારે ઘર
+[[-175,-62],[-150,-62],[-125,-62],[-102,-55],[-175,-30],[-150,-30],[-130,-22],[-175,22],[-150,22],[-130,40],[-102,55],[-175,52],[-150,52],
+ [-60,100],[-35,100],[-12,100],[-60,128],[-35,128],[-12,128],[-48,158],[-20,158],
+ [20,104],[45,104],[68,104],[20,135],[45,135],[30,165],
+ [-60,-130],[-35,-130],[-12,-130],[-48,-165],[-20,-165],[22,-135],[48,-135],[30,-168],[62,-165],
+ [104,24],[130,24],[158,24],[110,56],[140,56],[170,56]].forEach(([x,z]) => house(x, z));
 
 // Water
 disc(world, LAKE.x, 0.04, LAKE.z, LAKE.r + 5, [0.74,0.62,0.38], ROAD);
@@ -387,18 +580,19 @@ for (let i = 0; i < 60; i++) {
 ROADS.forEach(r => {
   for (let t = -180; t <= 180; t += 40) {
     [[r+7.2, t+12], [t+12, r-7.2]].forEach(([x,z]) => {
-      if (Math.hypot(x-LAKE.x, z-LAKE.z) < LAKE.r+6 || (nearRoad(x, 1) && nearRoad(z, 1))) return;
+      if (walls.some(w => x > w[0]-1 && x < w[2]+1 && z > w[1]-1 && z < w[3]+1) || Math.hypot(x-LAKE.x, z-LAKE.z) < LAKE.r+6 || (nearRoad(x, 1) && nearRoad(z, 1))) return;
       cyl(world, x, 0, z, 0.2, 0.13, 6.5, [0.18,0.2,0.22], PAINT, 7);
       box(world, x, 6.5, z, 1, 0.35, 1, [0.18,0.2,0.22], PAINT);
       box(world, x, 6.3, z, 0.7, 0.2, 0.7, [1,0.88,0.55], LIGHT);
       trunks.push([x, z]);
+      lamps.push([x, z]);
     });
   }
 });
 
 // Trees
 let planted = 0;
-while (planted < 190) {
+while (planted < 230) {
   const x = rand()*384 - 192, z = rand()*384 - 192;
   if (!free(x, z, 4)) continue;
   const s = 0.8 + rand()*0.6;
@@ -408,7 +602,7 @@ while (planted < 190) {
     for (let i = 0; i < 4; i++) cyl(world, x, (2+i*1.35)*s, z, (3-i*0.6)*s, 0, 2.6*s, green, LEAF, 11);
   } else {
     [[0,4.8,0,2.4],[1.4,4.1,0.5,1.6],[-1.3,4.3,-0.4,1.7],[0.2,6.2,-0.5,1.6],[-0.4,4,1.4,1.4]].forEach(([dx,y,dz,r]) =>
-      ball(world, x+dx*s, y*s, z+dz*s, r*s, r*s*0.85, r*s, green, LEAF, 0.18));
+      ball(world, x+dx*s, y*s, z+dz*s, r*s, r*s*0.85, r*s, green, LEAF, 0.18, 4, 7));
   }
   trunks.push([x, z]);
   planted++;
@@ -445,7 +639,28 @@ function mountain(x, z, r, h) {
 for (let t = -230; t <= 230; t += 46) {
   [[t,-240],[t,240],[-240,t],[240,t]].forEach(([x,z]) => mountain(x, z, 34 + rand()*14, 38 + rand()*44));
 }
-const worldMesh = mesh(world);
+const chunks = (() => {
+  const cells = {};
+  for (let i = 0; i < world.length; i += 30) {
+    const x = (world[i] + world[i+10] + world[i+20]) / 3, z = (world[i+2] + world[i+12] + world[i+22]) / 3;
+    const big = [[0,10],[10,20],[20,0]].some(([a,b]) => Math.hypot(world[i+a]-world[i+b], world[i+a+2]-world[i+b+2]) > 40);   // જમીન, રસ્તા
+    const far = big || Math.abs(x) > 196 || Math.abs(z) > 196;   // પહાડ અને જમીન હંમેશા દેખાય
+    const key = far ? "far" : Math.floor((x+200)/50) + "," + Math.floor((z+200)/50);
+    const cell = cells[key] || (cells[key] = { data: [], x: Math.floor((x+200)/50)*50 - 175, z: Math.floor((z+200)/50)*50 - 175, far });
+    for (let j = 0; j < 30; j++) cell.data.push(world[i+j]);
+  }
+  return Object.values(cells).map(c => ({ mesh: mesh(c.data), x: c.x, z: c.z, far: c.far }));
+})();
+const worldChunks = (px, pz, reach, fx, fz) => chunks.filter(c => {
+  if (c.far) return true;
+  const dx = c.x - px, dz = c.z - pz, d = Math.hypot(dx, dz);
+  return d < reach && (d < 70 || fx === undefined || (dx*fx + dz*fz) / d > 0.1);
+}).map(c => [c.mesh, place(0,0,0,0)]);
+gl.activeTexture(gl.TEXTURE1);
+gl.bindTexture(gl.TEXTURE_2D, signTex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, signCanvas);
+gl.generateMipmap(gl.TEXTURE_2D);
+gl.activeTexture(gl.TEXTURE0);
 
 // ---------- Models (આગળની દિશા = +z) ----------
 function person(shirt) {
@@ -472,10 +687,6 @@ function profile(m, points, half, col, k) {
     quad(m, [-half,y,z],[half,y,z],[half,y2,z2],[-half,y2,z2], col, k, o);
     [-half, half].forEach(x => tri(m, [x,o[1],o[2]], [x,y,z], [x,y2,z2], col, k, [0,o[1],o[2]]));
   });
-}
-function wheel(m, x, y, z, r, w) {
-  cyl(m, x-w/2, y, z, r, r, w, [0.05,0.05,0.055], PLAIN, 16, "x");
-  cyl(m, x-w/2-0.03, y, z, r*0.55, r*0.55, w+0.06, [0.72,0.74,0.78], PAINT, 10, "x");
 }
 function car(color) {
   const m = [];
@@ -524,12 +735,12 @@ const keyName = e => e.code.startsWith("Key") ? e.code.slice(3).toLowerCase() : 
 addEventListener("keydown", e => {
   if (e.target.id === "chatInput") { if (e.key === "Escape") e.target.blur(); return; } // type કરતી વખતે ગાડી ન ચાલે
   if (e.key === "Enter") { e.preventDefault(); document.getElementById("chatInput").focus(); return; }
-  const k = keyName(e); if (k === "e" && !e.repeat) toggleVehicle(); keys[k] = true; });
+  const k = keyName(e); if (k === "e" && !e.repeat) toggleVehicle(); if (k === "f" && !e.repeat) talk(); keys[k] = true; });
 addEventListener("keyup", e => keys[keyName(e)] = false);
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
 document.querySelectorAll(".pad button").forEach(b => {
   const k = b.dataset.k;
-  b.addEventListener("pointerdown", e => { e.preventDefault(); if (k === "e") toggleVehicle(); keys[k] = true; });
+  b.addEventListener("pointerdown", e => { e.preventDefault(); if (k === "e") toggleVehicle(); if (k === "f") talk(); keys[k] = true; });
   ["pointerup","pointercancel","pointerleave"].forEach(ev => b.addEventListener(ev, () => keys[k] = false));
 });
 
@@ -597,6 +808,85 @@ function update(dt) {
   }
 }
 
+// ---------- દિવસ-રાત (ઘડિયાળ પરથી, એટલે બધા friends ને એક સરખો સમય) ----------
+const PHASE_SECONDS = 120; // દરેક સમય 2 minute
+const TIMES = [
+  { name:"🌅 Morning",   sun:[0.80,0.38,0.35], light:[1.00,0.74,0.50], amb:[0.46,0.46,0.58], top:[0.30,0.48,0.80], hor:[0.98,0.74,0.58], night:0.08 },
+  { name:"☀️ Afternoon", sun:[0.35,0.85,0.30], light:[1.05,0.97,0.84], amb:[0.46,0.54,0.68], top:[0.20,0.45,0.82], hor:[0.72,0.82,0.90], night:0 },
+  { name:"🌇 Evening",   sun:[-0.82,0.28,0.30], light:[1.05,0.52,0.25], amb:[0.40,0.34,0.46], top:[0.22,0.22,0.48], hor:[0.99,0.48,0.24], night:0.35 },
+  { name:"🌙 Night",     sun:[-0.30,0.72,0.45], light:[0.16,0.22,0.40], amb:[0.13,0.16,0.28], top:[0.01,0.02,0.07], hor:[0.06,0.09,0.18], night:1 }
+];
+let timeOverride = null;
+function timeOfDay() {
+  const t = timeOverride ?? (Date.now() / 1000 / PHASE_SECONDS) % 4;
+  const i = Math.floor(t), a = TIMES[i], b = TIMES[(i+1) % 4];
+  const k = Math.max(0, (t - i - 0.7) / 0.3); // છેલ્લા ભાગમાં ધીમે ધીમે બદલાય
+  const mix = key => a[key].map((v, j) => v + (b[key][j] - v) * k);
+  return { name: a.name, sun: norm(mix("sun")), light: mix("light"), amb: mix("amb"), top: mix("top"), hor: mix("hor"), night: a.night + (b.night - a.night) * k };
+}
+function setSky(prog, day) {
+  gl.uniform3fv(prog.u("sun"), day.sun);
+  gl.uniform3fv(prog.u("sunColor"), day.light);
+  gl.uniform3fv(prog.u("skyTop"), day.top);
+  gl.uniform3fv(prog.u("skyHorizon"), day.hor);
+  gl.uniform1f(prog.u("night"), day.night);
+}
+// નજીકની 8 street light નો પ્રકાશ
+function nearLamps() {
+  const near = lamps.map(l => [Math.hypot(l[0]-player.x, l[1]-player.z), l]).sort((a, b) => a[0]-b[0]).slice(0, 8);
+  return new Float32Array(near.flatMap(([, l]) => [l[0], 6.2, l[1]]));
+}
+
+// ---------- NPC ----------
+const SKIN_SHIRTS = [[0.75,0.1,0.15],[0.1,0.55,0.25],[0.9,0.75,0.2],[0.55,0.2,0.6],[0.9,0.9,0.88],[0.9,0.4,0.55]];
+const npcModels = SKIN_SHIRTS.map(c => person(c));
+const police = person([0.5,0.4,0.2]), soldier = person([0.24,0.3,0.13]);
+const npcs = [];
+function standing(name, model, x, z, a, line) { npcs.push({ name, model, x, z, a, line, v: -1 }); }
+function walker(name, model, path, speed, offset, line) {
+  const lengths = path.map((p, i) => { const q = path[(i+1) % path.length]; return Math.hypot(q[0]-p[0], q[1]-p[1]); });
+  npcs.push({ name, model, path, lengths, total: lengths.reduce((a, b) => a+b), speed, offset, line, x: path[0][0], z: path[0][1], a: 0, v: -1 });
+}
+const loop = (x1, z1, x2, z2) => [[x1,z1],[x2,z1],[x2,z2],[x1,z2]];
+const CHAT_LINES = ["કેમ છો? મજામાં ને!", "બજાર north વાળા road પર છે.", "સાંજે તળાવ પર ફરવા જવાની મજા આવે.", "Town Hall ની ઉપર ઝંડો જોયો?", "Military base બહુ મોટો છે.", "રાત્રે ધીમે ગાડી ચલાવજો."];
+[loop(-73.4,-73.4,-6.6,-6.6), loop(6.6,-73.4,73.4,-6.6), loop(-73.4,6.6,-6.6,73.4), loop(6.6,6.6,73.4,73.4), loop(6.6,-86.6,73.4,-86.6).slice(0,2)].forEach((path, k) => {
+  for (let i = 0; i < 5; i++) {
+    const n = k*5 + i;
+    walker(["Raj","Priya","Amit","Neha","Kiran","Meena","Jay","Pooja"][n % 8], npcModels[n % 6], path, 2 + (n % 3)*0.4, i*53 + k*17, CHAT_LINES[n % CHAT_LINES.length]);
+  }
+});
+[["Soni bhai","સોના-ચાંદીના નવા દાગીના આવ્યા છે!"],["Darji ben","નવા કપડાં જોઈએ છે? આવો અંદર."],["Cold drink wala","ઠંડું પીશો? લીંબુ શરબત તૈયાર છે."],
+ ["Hotel owner","ગરમ ગરમ થાળી તૈયાર છે!"],["Gym trainer","આજે કસરત કરી કે નહીં?"]].forEach(([name, line], i) =>
+  standing(name, npcModels[(i+2) % 6], MARKET[i] + 2.2, -89.8, 0, line));
+standing("Police Inspector", police, 123, -22.5, 0, "કોઈ મદદ જોઈએ તો Police Station આવો.");
+walker("Constable", police, loop(104,-12,136,-12).slice(0,2), 1.8, 0, "Road પર સાવચેતી રાખજો.");
+standing("Mayor", npcModels[4], 44, -23, 0, "Town Hall માં તમારું સ્વાગત છે!");
+standing("Gate guard", soldier, -147, 93.5, Math.PI, "આ Military area છે. સ્વાગત છે, જવાન!");
+standing("Gate guard", soldier, -135, 93.5, Math.PI, "અંદર helicopter અને tank જોઈ લો.");
+for (let i = 0; i < 6; i++) walker("Soldier", soldier, loop(-162,108,-122,160), 3, i*3, "જય હિન્દ!");
+standing("Commander", soldier, -141, 150, Math.PI, "Training રોજ સવારે થાય છે.");
+
+function updateNpcs(dt) {
+  const clock = Date.now() / 1000;
+  npcs.forEach(n => {
+    if (n.path) { // ઘડિયાળ પરથી જગ્યા, એટલે બન્ને friends ને NPC એક જ જગ્યાએ દેખાય
+      let d = (clock * n.speed + n.offset) % n.total, i = 0;
+      while (d > n.lengths[i]) d -= n.lengths[i++];
+      const p = n.path[i], q = n.path[(i+1) % n.path.length], k = d / n.lengths[i];
+      n.x = p[0] + (q[0]-p[0])*k; n.z = p[1] + (q[1]-p[1])*k;
+      n.a = Math.atan2(q[0]-p[0], q[1]-p[1]);
+    }
+    stride(n, dt);
+  });
+}
+const nearNpc = () => player.v >= 0 ? null : npcs.find(n => Math.hypot(n.x-player.x, n.z-player.z) < 3.5) || null;
+let talking = null;
+function talk() {
+  const n = nearNpc();
+  if (!n) return;
+  talking = { text: n.name + ": " + n.line, until: performance.now() + 4000 };
+}
+
 // ---------- Camera ----------
 function placeTag(el, vp, x, y, z) {
   const w = vp[3]*x + vp[7]*y + vp[11]*z + vp[15];
@@ -625,6 +915,8 @@ function drawMap() {
   walls.forEach(w => c.fillRect(toMap(w[0]), toMap(w[1]), (w[2]-w[0])*0.375, (w[3]-w[1])*0.375));
   const dot = (x, z, col) => { c.fillStyle = col; c.beginPath(); c.arc(toMap(x), toMap(z), 4, 0, 7); c.fill(); };
   Object.values(friends).forEach(f => dot(f.x, f.z, "orange"));
+  c.font = "13px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+  [["🛒",42,-96],["🏛",40,-36],["🚓",120,-30],["🎖",-141,140]].forEach(([icon,x,z]) => c.fillText(icon, toMap(x), toMap(z)));
   dot(player.x, player.z, "#00f2fe");
 }
 
@@ -649,7 +941,7 @@ function stride(s, dt) {
   s.swing = (s.swing || 0) + (target - (s.swing || 0)) * Math.min(1, dt * 8);
 }
 function sceneList() {
-  const list = [[worldMesh, place(0,0,0,0)]];
+  const list = [];
   vehicles.forEach((v, i) => { if (i !== player.v && !taken(i)) list.push([v.mesh, place(v.x, 0, v.z, v.a)]); });
   const actor = (s, model) => {
     const v = vehicles[s.v];
@@ -665,6 +957,7 @@ function sceneList() {
   };
   actor(player, myModel);
   for (const f of Object.values(friends)) actor(f, friendModel);
+  npcs.forEach(n => { if (Math.hypot(n.x-player.x, n.z-player.z) < (hd ? 90 : 60)) actor(n, n.model); });
   return list;
 }
 function drawList(prog, list, attributes) {
@@ -683,6 +976,8 @@ function frame(now) {
   update(dt);
   stride(player, dt);
   Object.values(friends).forEach(f => stride(f, dt));
+  updateNpcs(dt);
+  const day = timeOfDay();
 
   const ratio = Math.min(devicePixelRatio, hd ? 1.75 : 1);
   const cw = Math.round(canvas.clientWidth * ratio), ch = Math.round(canvas.clientHeight * ratio);
@@ -693,7 +988,7 @@ function frame(now) {
   const centre = [Math.round(player.x), 0, Math.round(player.z)];
   const span = 70, near = 1, far = 260;
   const ortho = [1/span,0,0,0, 0,1/span,0,0, 0,0,-2/(far-near),0, 0,0,-(far+near)/(far-near),1];
-  const lightVP = mul(ortho, lookAt(centre.map((n, i) => n + SUN[i]*120), centre));
+  const lightVP = mul(ortho, lookAt(centre.map((n, i) => n + day.sun[i]*120), centre));
   gl.enable(gl.DEPTH_TEST);
   if (hd) {
     gl.bindTexture(gl.TEXTURE_2D, null);
@@ -703,7 +998,7 @@ function frame(now) {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     useProgram(depthProg);
     gl.uniformMatrix4fv(depthProg.u("lightVP"), false, lightVP);
-    drawList(depthProg, list, [["p",3,0]]);
+    drawList(depthProg, worldChunks(player.x, player.z, 110).concat(list), [["p",3,0]]);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
@@ -722,7 +1017,7 @@ function frame(now) {
   gl.uniform3fv(skyProg.u("fwd"), fwd);
   gl.uniform3fv(skyProg.u("right"), right.map(n => n*tan*asp));
   gl.uniform3fv(skyProg.u("up"), up.map(n => n*tan));
-  gl.uniform3fv(skyProg.u("sun"), SUN);
+  setSky(skyProg, day);
   gl.uniform1f(skyProg.u("time"), now / 1000);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -734,20 +1029,27 @@ function frame(now) {
   gl.uniformMatrix4fv(main.u("vp"), false, vp);
   gl.uniformMatrix4fv(main.u("lightVP"), false, lightVP);
   gl.uniform3fv(main.u("eye"), eye);
-  gl.uniform3fv(main.u("sun"), SUN);
+  setSky(main, day);
+  gl.uniform3fv(main.u("ambientColor"), day.amb);
+  gl.uniform3fv(main.u("lampPos[0]"), nearLamps());
+  gl.uniform1i(main.u("signs"), 1);
   gl.uniform1f(main.u("time"), now / 1000);
   gl.uniform1f(main.u("shadows"), hd ? 1 : 0);
   gl.bindTexture(gl.TEXTURE_2D, shadowTex);
   gl.uniform1i(main.u("shadowMap"), 0);
-  drawList(main, list, [["p",3,0],["n",3,12],["c",3,24],["m",1,36]]);
+  drawList(main, worldChunks(player.x, player.z, hd ? 260 : 150, Math.sin(player.a), Math.cos(player.a)).concat(list), [["p",3,0],["n",3,12],["c",3,24],["m",1,36]]);
 
   placeTag(myTag, vp, player.x, 4.2, player.z);
   for (const fr of Object.values(friends)) placeTag(fr.tag, vp, fr.x, 4.2, fr.z);
 
   const hint = document.getElementById("hint");
-  const text = player.v >= 0 ? "E / 🚗 : ઉતરો" : nearestVehicle() >= 0 ? "E / 🚗 : બેસો" : "";
+  const npc = nearNpc();
+  let text = player.v >= 0 ? "E / 🚗 : ઉતરો" : nearestVehicle() >= 0 ? "E / 🚗 : બેસો" : npc ? "F / 💬 : " + npc.name + " સાથે વાત કરો" : "";
+  if (talking && performance.now() < talking.until) text = talking.text;
   hint.textContent = text;
   hint.style.display = text ? "block" : "none";
+  const clockEl = document.getElementById("daytime");
+  if (clockEl.textContent !== day.name) clockEl.textContent = day.name;
   drawMap();
   requestAnimationFrame(frame);
 }
