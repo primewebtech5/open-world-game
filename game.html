@@ -298,9 +298,12 @@ function update(dt) {
   else player.speed = 0;
 
   // Friends ને smooth ખસેડવા
-  const k = Math.min(1, dt * 3);
+  const k = Math.min(1, dt * 5);
+  const now = performance.now();
   for (const f of Object.values(friends)) {
-    f.x += (f.tx - f.x) * k; f.z += (f.tz - f.z) * k;
+    // Lag છુપાવવા: friend આગળ ક્યાં પહોંચ્યો હશે તેનો અંદાજ (વધુમાં વધુ 1.5 sec)
+    const ahead = Math.min((now - f.at) / 1000, 1.5);
+    f.x += (f.tx + f.vx * ahead - f.x) * k; f.z += (f.tz + f.vz * ahead - f.z) * k;
     f.a += Math.atan2(Math.sin(f.ta - f.a), Math.cos(f.ta - f.a)) * k;
   }
 }
@@ -409,8 +412,17 @@ async function syncLoop() {
     data.players.forEach(p => {
       seen.add(p.name);
       let f = friends[p.name];
-      if (!f) f = friends[p.name] = { x: p.x, z: p.z, a: p.a, tag: makeTag(p.name) };
-      f.tx = p.x; f.tz = p.z; f.ta = p.a; f.v = p.v;
+      const now = performance.now();
+      if (!f) f = friends[p.name] = { x: p.x, z: p.z, a: p.a, tx: p.x, tz: p.z, vx: 0, vz: 0, at: now, tag: makeTag(p.name) };
+      if (p.x !== f.tx || p.z !== f.tz) {
+        const secs = Math.max((now - f.at) / 1000, 0.2);
+        f.vx = (p.x - f.tx) / secs; f.vz = (p.z - f.tz) / secs;
+        if (Math.hypot(f.vx, f.vz) > 60) f.vx = f.vz = 0; // અચાનક કૂદકો (teleport)
+        f.tx = p.x; f.tz = p.z; f.at = now;
+      } else if (now - f.at > 1500) {
+        f.vx = f.vz = 0; // friend ઊભો છે
+      }
+      f.ta = p.a; f.v = p.v;
     });
     for (const name in friends) {
       if (!seen.has(name)) { friends[name].tag.remove(); delete friends[name]; }
@@ -420,7 +432,7 @@ async function syncLoop() {
     console.error(err);
     net.textContent = "🔴 Server સાથે connection નથી";
   }
-  setTimeout(syncLoop, 700); // એક request પૂરી થાય પછી જ બીજી
+  setTimeout(syncLoop, 100); // એક request પૂરી થાય પછી જ બીજી
 }
 
 document.getElementById("who").textContent = "👤 " + me + (room ? " | Room " + room : "");
