@@ -95,7 +95,7 @@
 </div>
 <div id="stickBase"><div id="stickKnob"></div></div>
 <div class="pad" id="right">
-  <button data-k="f">💬</button><button id="chatBtn">✉</button><button data-k="e">🚗</button><button data-k="shift">⚡</button>
+  <button data-k="f">💬</button><button id="chatBtn">✉</button><button data-k="e">🚗</button><button data-k="h">🏠</button><button data-k="shift">⚡</button>
 </div>
 
 <script>
@@ -423,7 +423,7 @@ function mesh(data) {
 let seed = 7;
 const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const pick = list => list[Math.floor(rand() * list.length)];
-const LIMIT = 410, ROADS = [-200, -80, 0, 80, 200];
+const LIMIT = 410, XMAX = 1500, ROADS = [-200, -80, 0, 80, 200];
 const rooms = [], houses = [];
 const LAKE = { x: 125, z: 125, r: 34 };
 const walls = [];   // [minX, minZ, maxX, maxZ]
@@ -433,7 +433,7 @@ const lamps = [];
 const nearRoad = (v, pad) => ROADS.some(r => Math.abs(v - r) < 8 + pad);
 const solid = (x, z, w, d) => walls.push([x-w/2, z-d/2, x+w/2, z+d/2]);
 // આ જગ્યાએ ઝાડ-ઘાસ નહીં
-const KEEP = [[-190,92,-92,190],[4,-104,78,-82],[20,-48,60,-14],[101,-44,139,-8]];
+const KEEP = [[-22,-106,-6,-78],[-190,92,-92,190],[4,-104,78,-82],[20,-48,60,-14],[101,-44,139,-8]];
 const free = (x, z, pad) => !KEEP.some(k => x > k[0]-pad && x < k[2]+pad && z > k[1]-pad && z < k[3]+pad) && !nearRoad(x, pad) && !nearRoad(z, pad) &&
   Math.hypot(x-LAKE.x, z-LAKE.z) > LAKE.r + pad + 2 &&
   !walls.some(w => x > w[0]-pad && x < w[2]+pad && z > w[1]-pad && z < w[3]+pad) &&
@@ -556,7 +556,8 @@ signCanvas.width = 1024; signCanvas.height = 4096;
 const SIGNS = [["💎 JEWELLERY","#4a1d6e"],["👕 CLOTH SHOP","#a3154f"],["🥤 COLD DRINKS","#0b66a8"],["🍛 FOOD HOTEL","#b4440c"],
   ["🏋 GYM","#1f2937"],["🏛 TOWN HALL","#6b4e16"],["🚓 POLICE STATION","#123a7a"],["🎖 MILITARY BASE","#3d4a1f"],
   ["🏫 SCHOOL","#9a5b06"],["🚌 BUS STAND","#0d5b8c"],["✈ AIRPORT","#1e3a5f"],["🚆 AIRPORT STATION","#7a1f1f"],["🚆 SCHOOL STATION","#7a1f1f"],["🚆 BEACH STATION","#7a1f1f"],["🚆 DESERT STATION","#7a1f1f"],
-  ["🏏 MELBOURNE CRICKET GROUND","#0b2a5b"],["🚏 TOWN HALL BUS STOP","#0d5b8c"],["🅿 PARKING","#1f2937"],["✈ DEPARTURES","#1e3a5f"],["🚌 BUS TERMINAL","#0d5b8c"],["🚉 PLATFORM","#7a1f1f"],["🏟 MCG  ·  GATE","#0b2a5b"]];
+  ["🏏 MELBOURNE CRICKET GROUND","#0b2a5b"],["🚏 TOWN HALL BUS STOP","#0d5b8c"],["🅿 PARKING","#1f2937"],["✈ DEPARTURES","#1e3a5f"],["🚌 BUS TERMINAL","#0d5b8c"],["🚉 PLATFORM","#7a1f1f"],["🏟 MCG  ·  GATE","#0b2a5b"],
+  ["🛡 ARMOR SHOP","#2a3a55"],["🏠 MY HOME","#14532d"],["🛂 STATE BORDER  ·  CHECKPOINT","#7a1f1f"],["🎖 BORDER BASE","#3d4a1f"],["🌆 NEO CITY  →","#5b21b6"],["🏙 OLD TOWN  ←","#9a3412"],["🎰 CASINO","#7f1d1d"],["🏨 GRAND HOTEL","#6b4e16"],["🏦 NEO BANK","#1e3a5f"],["🏥 HOSPITAL","#0f766e"]];
 (() => {
   const c = signCanvas.getContext("2d");
   SIGNS.forEach(([text, bg], i) => {
@@ -1129,7 +1130,7 @@ ROADS.forEach(r => {
 const TL_CYCLE = 28;
 const tlLit = [[[],[],[]], [[],[],[]]];     // [group][red,yellow,green]
 const TL_COL = [[1,0.1,0.08],[1,0.75,0.05],[0.1,1,0.3]];
-ROADS.forEach(rx => ROADS.forEach(rz => [-1,1].forEach(sx => [-1,1].forEach(sz => {
+const addSignal = (rx, rz, sx, sz) => {
   if (rx === 80 && rz === -80 && sx < 0 && sz < 0) return;   // dukan no raasto
   const px = rx + sx*7.4, pz = rz + sz*7.4;
   cyl(world, px, 0, pz, 0.14, 0.1, 4.6, [0.2,0.22,0.25], PAINT, 7); trunks.push([px, pz]);
@@ -1141,8 +1142,9 @@ ROADS.forEach(rx => ROADS.forEach(rz => [-1,1].forEach(sx => [-1,1].forEach(sz =
       box(tlLit[g][c], lx + nx*0.02, y-0.2, lz + nz*0.02, g ? 0.32 : 0.08, 0.42, g ? 0.08 : 0.32, TL_COL[c], LIGHT);
     });
   });
-}))));
-const tlMesh = tlLit.map(g => g.map(mesh));
+};
+ROADS.forEach(rx => ROADS.forEach(rz => [-1,1].forEach(sx => [-1,1].forEach(sz => addSignal(rx, rz, sx, sz)))));
+let tlMesh = null;
 function tlPhase() {   // [group0 colour, group1 colour] (0 laal, 1 peelo, 2 lilo)
   const t = (Date.now()/1000) % TL_CYCLE;
   return [t < 11 ? 2 : t < 13 ? 1 : 0, t >= 14 && t < 25 ? 2 : t >= 25 && t < 27 ? 1 : 0];
@@ -1151,7 +1153,7 @@ function tlPhase() {   // [group0 colour, group1 colour] (0 laal, 1 peelo, 2 lil
 // ---------- Vadhu detail ----------
 // street furniture: bench, kachro-peti, mail-box, hydrant
 ROADS.forEach(r => { for (let t = -176; t <= 176; t += 40) [[r+8.4, t], [t, r-8.4]].forEach(([x, z], k) => {
-  if ((nearRoad(x, 2) && nearRoad(z, 2)) || walls.some(w => x > w[0]-2 && x < w[2]+2 && z > w[1]-2 && z < w[3]+2) || Math.hypot(x-LAKE.x, z-LAKE.z) < LAKE.r+6) return;
+  if ((nearRoad(x, 2) && nearRoad(z, 2)) || (x > -26 && x < -2 && z > -108 && z < -78) || walls.some(w => x > w[0]-2 && x < w[2]+2 && z > w[1]-2 && z < w[3]+2) || Math.hypot(x-LAKE.x, z-LAKE.z) < LAKE.r+6) return;
   const alongX = k === 1;
   box(world, x, 0.5, z, alongX ? 2.2 : 0.6, 0.15, alongX ? 0.6 : 2.2, [0.5,0.32,0.14]); box(world, x + (alongX ? 0 : 0.3), 0.85, z + (alongX ? 0.3 : 0), alongX ? 2.2 : 0.12, 0.6, alongX ? 0.12 : 2.2, [0.5,0.32,0.14]);
   [-0.9,0.9].forEach(d => box(world, x + (alongX ? d : 0), 0, z + (alongX ? 0 : d), 0.15, 0.5, 0.15, [0.15,0.15,0.17]));
@@ -1196,6 +1198,465 @@ for (let i = 0; i < 12; i++) { const x = -150 + i*28 + rand()*8, z = 290 + rand(
 // military / police area: sandbag, barrel
 for (let i = 0; i < 6; i++) { box(world, -150 + i*1.2, 0, 96.8, 1.1, 0.5, 0.6, [0.62,0.55,0.38], PAINT); }
 for (let i = 0; i < 3; i++) cyl(world, 112 + i*1.1, 0, -4.2, 0.45, 0.45, 1, [0.1,0.3,0.55], PAINT, 9);
+
+// ======================================================================
+// ---------- VISTAR: Highway, Border military base, City 2 (Neo City) ----------
+// ======================================================================
+const C2 = { x: 1150, z: 0 };
+const OFF2 = [-240,-160,-80,0,80,160,240];
+const R2X = OFF2.map(o => C2.x + o), R2Z = OFF2.slice();
+const BX = 620;                       // border no x
+const concrete2 = [0.62,0.62,0.6], asphalt2 = [0.15,0.15,0.17], olive2 = [0.29,0.33,0.17], dark2 = [0.17,0.2,0.1];
+const flat = (x, y, z, w, d, col, k = ROAD) => quad(world, [x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2], col, k, [x, y-1, z]);
+const wallBox = (ax, az, bx, bz, h, col, k = BRICK, th = 1) => {
+  const w = Math.max(Math.abs(bx-ax), th), d = Math.max(Math.abs(bz-az), th), cx = (ax+bx)/2, cz = (az+bz)/2;
+  box(world, cx, 0, cz, w, h, d, col, k); solid(cx, cz, w, d);
+};
+// zameen, dariyo, pahad (east)
+box(world, 1020, -1, 0, 1080, 1, 960, [0.27,0.47,0.17], GRASS);
+box(world, 1020, 0, 312, 1080, 0.07, 86, [0.86,0.72,0.45], ROAD);
+box(world, 1020, 0, 420, 1080, 0.12, 132, [0,0.2,0.3], WATER);
+for (let t = 500; t <= 1500; t += 52) { mountain(t, -465, 38 + rand()*16, 45 + rand()*55); if (t > 560) mountain(t, 465, 38 + rand()*16, 45 + rand()*55); }
+for (let t = -440; t <= 300; t += 52) mountain(1535, t, 38 + rand()*16, 45 + rand()*55);
+
+// ----- Highway: Old Town -> Border -> Neo City -----
+flat(607, 0.012, 0, 606, 17, [0.52,0.5,0.46]);
+flat(607, 0.026, 0, 606, 13, asphalt2);
+[-0.3,0.3].forEach(d => flat(607, 0.04, d, 606, 0.22, [0.95,0.75,0.12]));
+[-6.1,6.1].forEach(d => flat(607, 0.04, d, 606, 0.28, [0.92,0.92,0.9]));
+for (let x = 312; x < 906; x += 14) [-3.1,3.1].forEach(d => flat(x, 0.04, d, 6, 0.22, [0.92,0.92,0.9]));
+for (let x = 330; x < 900; x += 24) [-8.9,8.9].forEach(d => { box(world, x, 0, d, 0.14, 0.9, 0.14, [0.85,0.85,0.88]); box(world, x, 0.7, d, 0.18, 0.1, 0.05, [1,0.5,0.1], LIGHT); });
+for (let x = 340; x < 900; x += 60) { const z = (x/60 % 2) ? -10.5 : 10.5;
+  cyl(world, x, 0, z, 0.2, 0.14, 8, [0.22,0.24,0.27], PAINT, 7); box(world, x, 8, z + (z > 0 ? -1.2 : 1.2), 0.8, 0.3, 2.6, [1,0.88,0.55], LIGHT); lamps.push([x, z]); trunks.push([x, z]); }
+// vachhe vachhe ghaas na nana jhaad
+for (let x = 360; x < 560; x += 17) [-1,1].forEach(sd => { const z = sd*(14 + rand()*20); cyl(world, x, 0, z, 0.4, 0.3, 2.6, [0.34,0.22,0.12], PLAIN, 7); ball(world, x, 3.5, z, 2, 2, 2, [0.16,0.4,0.12], LEAF, 0.18, 4, 7); trunks.push([x, z]); });
+for (let x = 700; x < 890; x += 17) [-1,1].forEach(sd => { const z = sd*(14 + rand()*20); cyl(world, x, 0, z, 0.4, 0.3, 2.6, [0.34,0.22,0.12], PLAIN, 7); ball(world, x, 3.5, z, 2, 2, 2, [0.16,0.4,0.12], LEAF, 0.18, 4, 7); trunks.push([x, z]); });
+// highway boards
+[[880,-15,-1,26],[345,15,1,27]].forEach(([x, z, nx, i]) => { [-5,5].forEach(d => box(world, x, 0, z + d, 0.35, 6.5, 0.35, [0.25,0.27,0.3])); signAt(i, x, 6.6, z, 12, nx, 0); trunks.push([x, z-5], [x, z+5]); });
+
+// ----- Border checkpoint -----
+flat(BX, 0.05, 0, 134, 46, [0.2,0.2,0.22]);
+for (let x = BX-62; x < BX+62; x += 10) [-16,-8,8,16].forEach(z => flat(x, 0.06, z, 4, 0.2, [0.92,0.92,0.9]));
+flat(BX, 0.06, 0, 134, 0.3, [0.95,0.75,0.12]);
+[BX-14, BX+14].forEach(x => {
+  box(world, x, 0, 0, 12, 0.35, 2.4, concrete2, ROAD);
+  box(world, x, 0.35, 0, 3, 3.2, 2, [0.35,0.4,0.3], PAINT); box(world, x, 1.6, 1.01, 2.6, 1.3, 0.05, [0.15,0.3,0.4], GLASS); box(world, x, 1.6, -1.01, 2.6, 1.3, 0.05, [0.15,0.3,0.4], GLASS);
+  box(world, x, 3.55, 0, 3.8, 0.25, 2.8, dark2); solid(x, 0, 12, 2.4);
+});
+[-9.5, 9.5].forEach((z, k) => { const x = BX + (k ? 24 : -24); box(world, x, 0, z, 2.2, 3.4, 2.2, [0.35,0.4,0.3], PAINT); box(world, x, 3.4, z, 2.8, 0.25, 2.8, dark2); solid(x, z, 2.4, 2.4); });
+[[BX-22,-6.5],[BX-22,6.5],[BX+22,-6.5],[BX+22,6.5]].forEach(([x, z]) => {   // barrier arm (upar uthelo)
+  box(world, x, 0, z, 0.9, 1.3, 0.9, [0.85,0.1,0.1], PAINT);
+  for (let i = 0; i < 6; i++) box(world, x, 1.3 + i*0.9, z + (z > 0 ? 0.6 : -0.6), 0.22, 0.9, 0.22, i % 2 ? [0.95,0.95,0.95] : [0.9,0.1,0.1], PAINT);
+});
+[-24, 24].forEach(z => box(world, BX, 0, z, 1.4, 11, 1.4, [0.45,0.47,0.42]));
+box(world, BX, 10.3, 0, 1.6, 1.4, 50, [0.3,0.34,0.26]);
+signAt(24, BX-0.9, 10.4, 0, 30, -1, 0); signAt(24, BX+0.9, 10.4, 0, 30, 1, 0);
+[-24, 24].forEach(z => { solid(BX, z, 1.6, 1.6); trunks.push([BX, z]); });
+[[BX-4, -28, [1,0.55,0.1], [0.05,0.55,0.15]], [BX+4, 28, [0.1,0.3,0.8], [0.95,0.8,0.1]]].forEach(([x, z, c1, c2]) => {   // dono desh na jhanda
+  cyl(world, x, 0, z, 0.16, 0.11, 12, [0.8,0.8,0.82], PAINT, 6); trunks.push([x, z]);
+  box(world, x + 1.7, 10.5, z, 3.4, 0.9, 0.08, c1); box(world, x + 1.7, 9.6, z, 3.4, 0.9, 0.08, [0.97,0.97,0.97]); box(world, x + 1.7, 8.7, z, 3.4, 0.9, 0.08, c2);
+});
+// border fence (sirf checkpoint thi nikli shakay)
+[[-410,-36],[36,410]].forEach(([a, b]) => {
+  const mid = (a+b)/2, len = b-a;
+  box(world, BX, 0, mid, 0.5, 3.2, len, [0.45,0.46,0.44], PAINT); solid(BX, mid, 0.8, len);
+  box(world, BX, 3.2, mid, 0.2, 0.6, len, [0.1,0.1,0.1], PAINT);
+  for (let z = a + 5; z < b; z += 12) { box(world, BX, 0, z, 1, 3.6, 1, [0.35,0.36,0.34]); if (Math.abs(z) < 150) box(world, BX, 3.6, z, 0.3, 0.3, 0.3, [1,0.1,0.1], LIGHT); }
+});
+// compound
+function baseCompound(sz) {
+  const x1 = BX - 62, x2 = BX + 62, zn = sz*28, zf = sz*118, f = sz < 0 ? "s" : "n", ya = sz < 0 ? 0 : Math.PI;
+  const Z = lz => sz*(28 + lz);
+  flat((x1+x2)/2, 0.03, (zn+zf)/2, x2-x1, Math.abs(zf-zn), [0.5,0.42,0.28]);
+  const W = (ax, az, bx, bz) => wallBox(ax, az, bx, bz, 3.4, [0.55,0.54,0.48], BRICK, 1);
+  W(x1, zn, BX-10, zn); W(BX+10, zn, x2, zn); W(x1, zf, x2, zf); W(x1, Math.min(zn,zf), x1, Math.max(zn,zf)); W(x2, Math.min(zn,zf), x2, Math.max(zn,zf));
+  [BX-10.6, BX+10.6].forEach(x => { box(world, x, 0, zn, 1.8, 7.5, 1.8, olive2); solid(x, zn, 1.8, 1.8); });
+  box(world, BX, 7.5, zn, 22, 0.5, 1, dark2); signAt(25, BX, 8.2, zn - sz*0.6, 18, 0, -sz);
+  // tower
+  [[x1+4,zn+sz*4],[x2-4,zn+sz*4],[x1+4,zf-sz*4],[x2-4,zf-sz*4]].forEach(([x, z]) => {
+    [[-1.6,-1.6],[1.6,-1.6],[-1.6,1.6],[1.6,1.6]].forEach(([a, b]) => box(world, x+a, 0, z+b, 0.35, 9, 0.35, dark2));
+    box(world, x, 9, z, 4.6, 0.3, 4.6, olive2); box(world, x, 9.3, z, 4.2, 1.1, 4.2, olive2); cyl(world, x, 11.8, z, 3.6, 0, 1.8, dark2, PLAIN, 4);
+    box(world, x, 10.1, z + sz*-2.15, 1.4, 0.5, 0.2, [1,0.97,0.8], LIGHT); solid(x, z, 3.6, 3.6);
+  });
+  // HQ
+  const hz = sz*(28 + 58);
+  buildRoom(BX, hz, 32, 16, 8, [0.42,0.46,0.3], BRICK, 4.4, [0.45,0.42,0.36], f);
+  box(world, BX, 8.15, hz, 33, 0.6, 17, dark2, ROOF); box(world, BX, 8.75, hz, 12, 3, 8, olive2);
+  table(BX, hz, 3); box(world, BX, 1.3, hz, 2.6, 0.04, 2.6, [0.15,0.5,0.6], LIGHT);
+  [-1,1].forEach(a => [-1.4,1.4].forEach(b => chair(BX+b, hz + a*2.2, [0.25,0.3,0.18])));
+  for (let i = 0; i < 4; i++) { box(world, BX - 12 + i*2.2, 0.09, hz - sz*6.4, 1.8, 1.3, 0.8, [0.2,0.22,0.18]); box(world, BX - 12 + i*2.2, 1.5, hz - sz*6.4, 1.4, 0.6, 0.1, [0.4,0.9,0.5], LIGHT); }
+  solid(BX - 9.6, hz - sz*6.4, 9, 1);
+  signAt(25, BX, 5.7, hz - sz*8.6, 14, 0, -sz);
+  // barracks x2
+  [BX-42, BX+42].forEach((bx, k) => {
+    const bz = sz*(28 + 92);
+    buildRoom(bx, bz, 24, 11, 5, olive2, PLAIN, 3.6, [0.4,0.36,0.3], f);
+    box(world, bx, 5.1, bz, 25, 0.5, 12, dark2, ROOF); cyl(world, bx-12.5, 5.1, bz, 5.4, 5.4, 25, dark2, PLAIN, 3, "x");
+    [-8,-3,3,8].forEach(a => { box(world, bx+a, 0.09, bz - sz*3.5, 1.6, 0.6, 3.4, [0.3,0.34,0.22]); box(world, bx+a, 0.7, bz - sz*3.5, 1.6, 0.2, 1, [0.9,0.9,0.85]); solid(bx+a, bz - sz*3.5, 1.6, 3.4); });
+  });
+  // motor pool
+  for (let i = 0; i < 5; i++) tank(BX - 48 + i*12, sz*(28 + 22), ya);
+  for (let i = 0; i < 3; i++) truck(BX + 18 + i*11, sz*(28 + 38), ya);
+  for (let i = 0; i < 3; i++) jeep(BX - 40 + i*7, sz*(28 + 40), ya + 0.3);
+  // helipad
+  const px = BX + 46, pz = sz*(28 + 62);
+  cyl(world, px, 0.05, pz, 11, 11, 0.04, [0.2,0.2,0.2], ROAD, 32); box(world, px, 0.1, pz, 0.9, 0.03, 8, [0.95,0.95,0.9]); box(world, px, 0.1, pz, 5, 0.03, 0.9, [0.95,0.95,0.9]);
+  heli(px, pz, ya);
+  // radar
+  const rx = BX - 54, rz = sz*(28 + 72);
+  cyl(world, rx, 0, rz, 1.4, 0.9, 12, [0.7,0.7,0.72], PAINT, 8); trunks.push([rx, rz]);
+  ball(world, rx, 13.5, rz, 3.6, 0.8, 3.6, [0.88,0.88,0.9], PAINT, 0, 5, 14); box(world, rx, 14.4, rz, 0.2, 2.4, 0.2, [0.3,0.3,0.3]);
+  // fuel
+  [0,1,2].forEach(i => { cyl(world, BX + 56 - 0*i, 0, sz*(28 + 100 - i*9), 3.4, 3.4, 4, i % 2 ? [0.85,0.85,0.8] : [0.6,0.2,0.12], PAINT, 14); solid(BX + 56, sz*(28 + 100 - i*9), 7, 7); });
+  // sandbag + searchlight
+  for (let i = 0; i < 5; i++) { box(world, BX - 22 + i*1.3, 0, sz*(28 + 4.5), 1.2, 0.6, 0.7, [0.62,0.55,0.38], PAINT); box(world, BX + 22 - i*1.3, 0, sz*(28 + 4.5), 1.2, 0.6, 0.7, [0.62,0.55,0.38], PAINT); }
+  box(world, BX - 14, 0, sz*(28 + 6), 1.4, 0.8, 1, [0.62,0.55,0.38], PAINT);
+  // flagpole
+  cyl(world, BX, 0, sz*(28 + 14), 0.16, 0.11, 12, [0.8,0.8,0.82], PAINT, 6); trunks.push([BX, sz*(28 + 14)]);
+  box(world, BX + 1.8, 11, sz*(28 + 14), 3.6, 0.9, 0.08, [1,0.55,0.1]); box(world, BX + 1.8, 10.1, sz*(28 + 14), 3.6, 0.9, 0.08, [0.97,0.97,0.97]); box(world, BX + 1.8, 9.2, sz*(28 + 14), 3.6, 0.9, 0.08, [0.05,0.55,0.15]);
+  // firing range / obstacle (south), targets
+  if (sz > 0) { for (let i = 0; i < 6; i++) { box(world, BX - 40 + i*8, 0, 112, 0.2, 2.2, 0.2, [0.4,0.3,0.2]); box(world, BX - 40 + i*8, 2.2, 112, 1.6, 1.8, 0.1, [0.95,0.95,0.9]); box(world, BX - 40 + i*8, 3.0, 111.9, 0.7, 0.7, 0.05, [0.9,0.1,0.1]); } }
+  else { for (let i = 0; i < 5; i++) { box(world, BX - 40 + i*9, 0, -90, 5, 0.9, 0.5, [0.45,0.34,0.2]); solid(BX - 40 + i*9, -90, 5, 0.5); } }
+}
+function tank(x, z, a) {
+  const t = [];
+  [-1.7,1.7].forEach(d => { box(t, d, 0, 0, 0.9, 1.1, 6.4, [0.08,0.08,0.07]); [-2.4,-1.2,0,1.2,2.4].forEach(w => wheel(t, d, 0.55, w, 0.5, 0.9)); });
+  box(t, 0, 0.7, 0, 3, 1.1, 5.8, olive2); box(t, 0, 1.8, 0.2, 2.2, 0.35, 3, [0.25,0.29,0.14]);
+  ball(t, 0, 2.2, -0.4, 1.5, 0.8, 1.8, olive2, PLAIN, 0, 6, 10); box(t, 0, 2.3, 3, 0.35, 0.35, 4, dark2);
+  box(t, 0.7, 3.0, -0.6, 0.6, 0.3, 0.6, dark2);
+  bake(world, t, x, 0, z, a); solid(x, z, 4.4, 6.6);
+}
+function truck(x, z, a) {
+  const t = [];
+  box(t, 0, 0.9, 2.4, 2.6, 2, 2.4, olive2); box(t, 0, 1.9, 3.2, 2.4, 0.9, 0.1, [0.1,0.2,0.28], GLASS);
+  box(t, 0, 1.0, -1.4, 2.8, 2.6, 5.4, [0.33,0.36,0.2]); box(t, 0, 3.6, -1.4, 3, 0.15, 5.6, [0.2,0.23,0.12]);
+  [[-1.3,2.4],[1.3,2.4],[-1.3,-0.5],[1.3,-0.5],[-1.3,-2.6],[1.3,-2.6]].forEach(([p, q]) => wheel(t, p, 0.6, q, 0.65, 0.5));
+  bake(world, t, x, 0, z, a); solid(x, z, 3.2, 8);
+}
+function jeep(x, z, a) {
+  const t = [];
+  box(t, 0, 0.6, 0, 2, 0.9, 3.6, olive2); box(t, 0, 1.5, -0.3, 1.9, 0.12, 1.6, dark2); box(t, 0, 1.2, 0.9, 1.9, 0.7, 0.1, [0.1,0.2,0.28], GLASS);
+  [[-1.0,1.2],[1.0,1.2],[-1.0,-1.2],[1.0,-1.2]].forEach(([p, q]) => wheel(t, p, 0.45, q, 0.45, 0.35));
+  bake(world, t, x, 0, z, a); solid(x, z, 2.4, 4);
+}
+function heli(x, z, a) {
+  const t = [];
+  ball(t, 0, 2.3, 0, 1.7, 1.5, 3, olive2, PLAIN, 0, 8, 14); box(t, 0, 2.4, -4.5, 0.6, 0.6, 5, olive2); box(t, 0, 2.4, -7, 0.2, 2.2, 0.8, dark2);
+  box(t, 0, 3.7, 0, 0.3, 0.7, 0.3, dark2); box(t, 0, 4.4, 0, 14, 0.1, 0.55, dark2); box(t, 0, 4.4, 0, 0.55, 0.1, 14, dark2);
+  [-1.5,1.5].forEach(d => box(t, d, 0.1, 0, 0.2, 0.3, 4.5, dark2)); box(t, 0, 2.4, 2.2, 1.7, 0.7, 0.1, [0.1,0.2,0.28], GLASS);
+  bake(world, t, x, 0, z, a); solid(x, z, 4, 9);
+}
+baseCompound(-1); baseCompound(1);
+
+// ----- City 2 : Neo City roads -----
+(() => {
+  const x1 = C2.x - 252, x2 = C2.x + 252, w = x2 - x1;
+  R2X.forEach(r => { flat(r, 0.006, 0, 17, 510, [0.55,0.53,0.5]); flat(r, 0.03, 0, 11.4, 510, asphalt2); });
+  R2Z.forEach(r => { flat(C2.x, 0.007, r, 510, 17, [0.55,0.53,0.5]); flat(C2.x, 0.031, r, 510, 11.4, asphalt2); });
+  R2X.forEach(r => R2Z.forEach(o => {   // chowk: ek-sarkho asphalt
+    flat(r, 0.034, o, 12, 12, asphalt2);
+    for (let i = -4.5; i <= 4.5; i += 1.8) [-8.6, 8.6].forEach(s => { flat(r+i, 0.045, o+s, 0.9, 3.2, [0.9,0.9,0.9]); flat(r+s, 0.046, o+i, 3.2, 0.9, [0.9,0.9,0.9]); });
+  }));
+  R2X.forEach(r => { for (let t = -246; t < 246; t += 12) { if (R2Z.some(o => Math.abs(t - o) < 11)) continue; flat(r, 0.05, t, 0.3, 4.5, [0.95,0.75,0.15]); } [-5.3,5.3].forEach(s => { for (let k = 0; k < R2Z.length-1; k++) flat(r+s, 0.05, (R2Z[k]+R2Z[k+1])/2, 0.22, 80-13, [0.9,0.9,0.88]); }); });
+  R2Z.forEach(r => { for (let t = x1 + 6; t < x2; t += 12) { if (R2X.some(o => Math.abs(t - o) < 11)) continue; flat(t, 0.051, r, 4.5, 0.3, [0.95,0.75,0.15]); } [-5.3,5.3].forEach(s => { for (let k = 0; k < R2X.length-1; k++) flat((R2X[k]+R2X[k+1])/2, 0.051, r+s, 80-13, 0.22, [0.9,0.9,0.88]); }); });
+})();
+
+// ---------- Dense buildings (dono city) ----------
+const PAL1 = [[0.72,0.70,0.66],[0.68,0.42,0.30],[0.45,0.55,0.66],[0.82,0.74,0.58],[0.62,0.50,0.42],[0.74,0.62,0.52]];
+const PAL2 = [[0.38,0.46,0.56],[0.3,0.38,0.5],[0.5,0.55,0.6],[0.28,0.3,0.36],[0.55,0.45,0.5],[0.22,0.42,0.48],[0.6,0.62,0.66]];
+const NEONS = [[1,0.2,0.6],[0.1,0.9,1],[1,0.8,0.1],[0.5,1,0.3],[0.8,0.3,1],[1,0.4,0.15]];
+const AWN = [[0.8,0.15,0.15],[0.15,0.35,0.7],[0.9,0.6,0.1],[0.2,0.55,0.3],[0.55,0.2,0.6]];
+const lotOK = (x, z, h, rx, rz, ex) => rx.every(r => Math.abs(x - r) > h + 9.5) && rz.every(r => Math.abs(z - r) > h + 9.5) &&
+  !walls.some(w => x > w[0]-h-1.2 && x < w[2]+h+1.2 && z > w[1]-h-1.2 && z < w[3]+h+1.2) &&
+  !KEEP.some(k => x > k[0]-h && x < k[2]+h && z > k[1]-h && z < k[3]+h) &&
+  !rooms.some(r => x > r.x1-h-1.5 && x < r.x2+h+1.5 && z > r.z1-h-1.5 && z < r.z2+h+1.5) &&
+  !houses.some(([hx, hz]) => Math.abs(x-hx) < h+11 && Math.abs(z-hz-2) < h+11) &&
+  Math.hypot(x-LAKE.x, z-LAKE.z) > LAKE.r + h + 8 && (!ex || ex(x, z, h));
+function bldg(x, z, w, d, h, o) {
+  const col = pick(o.pal);
+  let face = 0, best = 1e9;
+  o.rx.forEach(r => { const dd = Math.abs(x - r); if (dd < best) { best = dd; face = x > r ? -Math.PI/2 : Math.PI/2; } });
+  o.rz.forEach(r => { const dd = Math.abs(z - r); if (dd < best) { best = dd; face = z > r ? Math.PI : 0; } });
+  const alongX = Math.abs(Math.sin(face)) > 0.5, fw = alongX ? d : w, fd = alongX ? w : d;
+  box(world, x, 0, z, w+0.8, 0.6, d+0.8, [0.27,0.27,0.29]);
+  box(world, x, 0.6, z, w, h, d, col, GLASS);
+  let top = 0.6 + h, tw = w, td = d;
+  if (h > 34) { tw = w*0.7; td = d*0.7; const th = Math.min(h*0.3, 22); box(world, x, top, z, tw, th, td, col.map(v => v*0.92), GLASS); box(world, x, top, z, w+0.5, 0.3, d+0.5, [0.5,0.5,0.52]); top += th; }
+  for (let y = 7.2; y < 0.6 + h - 3; y += 7.2) box(world, x, y, z, w+0.5, 0.22, d+0.5, [0.52,0.51,0.5]);
+  box(world, x, top, z, tw+0.8, 0.7, td+0.8, [0.46,0.45,0.43]);
+  const r1 = rand(), ry = top + 0.7;
+  if (r1 < 0.3) { for (let i = 0; i < 3; i++) box(world, x - tw*0.25 + i*tw*0.25, ry, z - td*0.15, 1.8, 1.1, 1.6, [0.62,0.63,0.66], PAINT); }
+  else if (r1 < 0.52) { cyl(world, x + tw*0.2, ry+1.2, z - td*0.2, 1.7, 1.7, 2.2, [0.45,0.32,0.2], PLAIN, 10); [-1,1].forEach(a => [-1,1].forEach(b => box(world, x+tw*0.2+a*1.1, ry, z-td*0.2+b*1.1, 0.2, 1.3, 0.2, [0.25,0.25,0.27]))); }
+  else if (r1 < 0.72) { const hh = 7 + rand()*6; cyl(world, x, ry, z, 0.12, 0.08, hh, [0.3,0.3,0.33], PAINT, 5); box(world, x, ry + hh, z, 0.4, 0.4, 0.4, [1,0.1,0.1], LIGHT); }
+  else if (r1 < 0.84 && h > 22) { const r = Math.min(tw, td)*0.38; cyl(world, x, ry, z, r, r, 0.12, [0.2,0.2,0.22], ROAD, 16); box(world, x, ry+0.13, z, 0.9, 0.02, r*1.2, [0.95,0.95,0.9]); box(world, x, ry+0.14, z, r*0.9, 0.02, 0.9, [0.95,0.95,0.9]); }
+  else if (o.neonRoof && r1 < 0.95) { const nc = pick(NEONS); box(world, x, ry, z - td*0.3, tw*0.8, 3.2, 0.3, [0.1,0.1,0.12]); box(world, x, ry+0.2, z - td*0.3 + (face === Math.PI ? 0.2 : -0.2), tw*0.7, 2.7, 0.1, nc, LIGHT); }
+  else box(world, x, ry, z, tw*0.5, 2.4, td*0.4, [0.5,0.5,0.52]);
+  const t = [], neon = pick(NEONS);
+  box(t, 0, 0.6, fd/2 + 0.07, fw - 2, 3.4, 0.1, [0.1,0.18,0.26], PAINT);
+  box(t, 0, 0.6, fd/2 + 0.1, 2.2, 2.9, 0.12, [0.4,0.24,0.12], PAINT);
+  box(t, 0, 3.9, fd/2 + 0.9, fw - 0.8, 0.22, 1.8, pick(AWN), PAINT);
+  box(t, 0, 4.5, fd/2 + 0.12, Math.min(fw*0.6, 9), 0.6, 0.1, neon, LIGHT);
+  if (o.neonRoof && h > 18 && rand() < 0.5) box(t, fw/2 - 0.5, 8, fd/2 + 0.2, 0.25, Math.min(h*0.5, 14), 0.25, pick(NEONS), LIGHT);
+  bake(world, t, x, 0, z, face);
+  solid(x, z, w+0.8, d+0.8);
+}
+function fillCity(rx, rz, o, heightFn, skip) {
+  let n = 0;
+  for (let i = 0; i < rx.length-1; i++) for (let j = 0; j < rz.length-1; j++) {
+    const cx = (rx[i]+rx[i+1])/2, cz = (rz[j]+rz[j+1])/2;
+    [[-20,-20],[0,-20],[20,-20],[-20,0],[0,0],[20,0],[-20,20],[0,20],[20,20]].forEach(([ox, oz]) => {
+      const x = cx + ox + (rand()-0.5)*3, z = cz + oz + (rand()-0.5)*3, w = 11 + rand()*5, d = 11 + rand()*5, half = Math.max(w, d)/2 + 0.5;
+      if (skip && skip(x, z, i, j)) return;
+      if (!lotOK(x, z, half, rx, rz, null)) return;
+      bldg(x, z, w, d, heightFn(x, z), o); n++;
+    });
+  }
+  return n;
+}
+// ---------- Neo City: khaas imaarato ----------
+const NEO = { x: C2.x, z: C2.z };
+// Neo Tower (landmark)
+(() => {
+  const x = C2.x + 40, z = C2.z + 40;
+  box(world, x, 0, z, 26, 1, 26, [0.3,0.3,0.34]); box(world, x, 1, z, 22, 14, 22, [0.2,0.3,0.42], GLASS); box(world, x, 15, z, 24, 0.6, 24, [0.55,0.55,0.6]);
+  cyl(world, x, 15.6, z, 6.5, 3.2, 100, [0.7,0.74,0.8], PAINT, 12);
+  for (let y = 30; y < 110; y += 14) cyl(world, x, y, z, 5.2 - (y-30)*0.02, 5.2 - (y-30)*0.02, 0.5, [0.1,0.9,1], LIGHT, 12);
+  cyl(world, x, 114, z, 9, 9, 3, [0.25,0.27,0.32], PAINT, 14); cyl(world, x, 117, z, 9.5, 8, 4.5, [0.15,0.3,0.45], GLASS, 14); cyl(world, x, 121.5, z, 8, 2, 1.4, [0.25,0.27,0.32], PAINT, 14);
+  cyl(world, x, 123, z, 0.5, 0.15, 34, [0.8,0.8,0.82], PAINT, 6); box(world, x, 157, z, 1.2, 1.2, 1.2, [1,0.1,0.1], LIGHT);
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a, b]) => { box(world, x+a*9, 0, z+b*9, 2, 18, 2, [0.5,0.52,0.56], PAINT); });
+  solid(x, z, 24, 24);
+})();
+// Casino
+(() => {
+  const x = C2.x + 40, z = C2.z - 40;
+  buildRoom(x, z, 34, 26, 11, [0.45,0.08,0.18], BRICK, 6, [0.5,0.1,0.14], "s");
+  box(world, x, 11.2, z, 35, 0.5, 27, [0.12,0.12,0.16], PAINT);
+  box(world, x, 11.7, z, 28, 8, 20, [0.3,0.06,0.14], GLASS); box(world, x, 19.7, z, 29, 0.8, 21, [1,0.8,0.15], LIGHT);
+  [-1,1].forEach(a => box(world, x + a*16, 11.7, z + 12.8, 0.6, 9, 0.6, pick(NEONS), LIGHT));
+  signAt(28, x, 8.6, z + 13.4, 22, 0, 1);
+  for (let i = -3; i <= 3; i++) cyl(world, x + i*4.2 + (i > 0 ? 3 : -3)*0 , 0, z + 14.6, 0.5, 0.5, 8.4, [0.9,0.85,0.7], PAINT, 10);
+  box(world, x, 8.4, z + 14.6, 31, 0.6, 2.6, [0.9,0.85,0.7], PAINT);
+  flat(x, 0.08, z + 21, 6, 14, [0.7,0.05,0.1]);
+  for (let i = 0; i < 4; i++) { const a = x - 12 + i*8; box(world, a, 0.09, z - 7, 5.5, 1.1, 3, [0.05,0.38,0.2], PAINT); box(world, a, 1.2, z - 7, 5.7, 0.12, 3.2, [0.35,0.2,0.1]); solid(a, z - 7, 5.7, 3.2); [-1,1].forEach(s => chair(a + s*1.8, z - 4.6, [0.12,0.12,0.14])); }
+  for (let i = 0; i < 6; i++) { const a = x - 13 + i*5.2; box(world, a, 0, z - 11.4, 1.3, 2.2, 1.0, [0.1,0.1,0.14], PAINT); box(world, a, 1.2, z - 10.88, 1.0, 0.8, 0.05, pick(NEONS), LIGHT); solid(a, z - 11.4, 1.4, 1.2); }
+  cyl(world, x + 10, 0.09, z + 3, 1.7, 1.7, 1.1, [0.05,0.3,0.15], PAINT, 12); cyl(world, x + 10, 1.2, z + 3, 0.3, 0.3, 0.3, [1,0.8,0.1], PAINT, 8); trunks.push([x + 10, z + 3]);
+  box(world, x - 13, 0.09, z + 7, 6, 1.4, 1.2, [0.3,0.18,0.1]); solid(x - 13, z + 7, 6, 1.2);
+  box(world, x, 9.7, z, 10, 0.4, 10, [1,0.9,0.5], LIGHT);
+  cyl(world, x, 0, z + 24, 3.8, 3.8, 0.9, [0.72,0.72,0.74], PAINT, 18); cyl(world, x, 0.9, z + 24, 3.2, 3.2, 0.12, [0.1,0.45,0.8], WATER, 18); cyl(world, x, 0.9, z + 24, 0.5, 0.3, 2.6, [0.85,0.85,0.88], PAINT, 8); trunks.push([x, z + 24]);
+})();
+// Grand Hotel
+(() => {
+  const x = C2.x - 40, z = C2.z + 44;
+  buildRoom(x, z, 30, 22, 8, [0.78,0.7,0.58], BRICK, 6, [0.78,0.74,0.68], "s");
+  box(world, x, 8.2, z, 31, 0.5, 23, [0.35,0.3,0.25], PAINT);
+  box(world, x, 8.7, z, 26, 46, 18, [0.62,0.5,0.4], GLASS); box(world, x, 54.7, z, 27, 0.8, 19, [0.4,0.3,0.22], PAINT);
+  for (let y = 16; y < 54; y += 7.5) box(world, x, y, z, 27, 0.25, 19, [0.5,0.45,0.4]);
+  box(world, x, 55.5, z, 8, 3, 6, [0.5,0.5,0.54]); cyl(world, x, 58.5, z, 0.2, 0.1, 10, [0.8,0.8,0.8], PAINT, 5);
+  signAt(29, x, 8.6, z + 11.3, 18, 0, 1);
+  [-6,6].forEach(a => cyl(world, x + a, 0, z + 12.6, 0.5, 0.5, 5.2, [0.92,0.88,0.78], PAINT, 10));
+  box(world, x, 5.2, z + 12.4, 15, 0.4, 3, [0.7,0.1,0.1], PAINT);
+  box(world, x - 9, 0.09, z + 4, 6, 1.1, 1.4, [0.35,0.22,0.12]); solid(x - 9, z + 4, 6, 1.4); box(world, x - 9, 1.2, z + 3.4, 5.6, 0.7, 0.1, [0.9,0.8,0.4], LIGHT);
+  [[-7,-4],[0,-4],[7,-4],[-7,-8],[7,-8]].forEach(([a, b]) => { table(x + a, z + b); chair(x + a - 1.1, z + b); chair(x + a + 1.1, z + b); });
+  [[-11,0],[11,0]].forEach(([a, b]) => { box(world, x + a, 0.09, z + b + 4, 2, 0.8, 4, [0.15,0.3,0.55]); solid(x + a, z + b + 4, 2, 4); });
+  for (let i = 0; i < 3; i++) { cyl(world, x - 12 + i*12, 0, z + 17, 0.4, 0.3, 2, [0.35,0.22,0.12], PLAIN, 7); ball(world, x - 12 + i*12, 2.8, z + 17, 1.7, 1.7, 1.7, [0.15,0.45,0.15], LEAF, 0.2, 4, 7); trunks.push([x - 12 + i*12, z + 17]); }
+})();
+// Bank
+(() => {
+  const x = C2.x - 40, z = C2.z - 44;
+  buildRoom(x, z, 24, 18, 9, [0.82,0.8,0.74], BRICK, 5, [0.7,0.68,0.64], "s");
+  box(world, x, 9.2, z, 25, 0.7, 19, [0.3,0.3,0.34], PAINT);
+  for (let i = -2; i <= 2; i++) cyl(world, x + i*4.4, 0, z + 10.4, 0.6, 0.55, 8.4, [0.95,0.93,0.88], PAINT, 12);
+  box(world, x, 8.4, z + 10.4, 21, 0.8, 2.4, [0.95,0.93,0.88], PAINT);
+  const o = [x, 11, z + 10];
+  tri(world, [x-11,9.9,z+10.8],[x+11,9.9,z+10.8],[x,13.4,z+10.8], [0.9,0.88,0.82], PLAIN, o);
+  signAt(30, x, 6.2, z + 9.5, 14, 0, 1);
+  box(world, x, 0.09, z - 5, 14, 1.2, 1, [0.3,0.2,0.12]); solid(x, z - 5, 14, 1); box(world, x, 1.3, z - 5, 14, 1.6, 0.06, [0.4,0.6,0.7], GLASS);
+  cyl(world, x + 8, 0.09, z - 6, 2.2, 2.2, 0.4, [0.45,0.46,0.5], PAINT, 14); box(world, x + 8, 0.5, z - 6, 2.6, 2.6, 0.3, [0.35,0.36,0.4], PAINT); solid(x + 8, z - 6, 4.4, 4.4);   // vault
+  [-6,0,6].forEach(a => chair(x + a, z + 2, [0.1,0.2,0.4]));
+  box(world, x + 10.4, 0, z + 12.5, 0.8, 2.2, 0.6, [0.1,0.3,0.55], PAINT); box(world, x + 10.4, 1.4, z + 12.18, 0.5, 0.5, 0.05, [0.4,1,0.6], LIGHT);   // ATM
+})();
+// Hospital
+(() => {
+  const x = C2.x + 120, z = C2.z + 40;
+  buildRoom(x, z, 38, 20, 7, [0.93,0.94,0.95], BRICK, 6, [0.82,0.9,0.92], "s");
+  box(world, x, 7.15, z, 39, 0.5, 21, [0.7,0.72,0.76], PAINT); box(world, x - 8, 7.65, z, 22, 13, 18, [0.9,0.92,0.94], GLASS); box(world, x - 8, 20.65, z, 23, 0.5, 19, [0.7,0.72,0.76], PAINT);
+  box(world, x + 12, 7.65, z, 12, 8, 14, [0.9,0.92,0.94], GLASS);
+  box(world, x, 5.8, z + 10.2, 8, 0.8, 0.2, [0.85,0.1,0.1], LIGHT); box(world, x, 4.7, z + 10.2, 0.8, 3, 0.2, [0.85,0.1,0.1], LIGHT);
+  signAt(31, x, 7.8, z + 10.7, 14, 0, 1);
+  box(world, x - 2, 12, z + 9.2, 3, 3, 0.15, [1,1,1], LIGHT); box(world, x - 2, 12.9, z + 9.3, 2.2, 0.5, 0.1, [0.85,0.1,0.1], LIGHT); box(world, x - 2.35, 12.1, z + 9.3, 0.5, 2.2, 0.1, [0.85,0.1,0.1], LIGHT);
+  [-12,-6,6,12].forEach((a, k) => { box(world, x + a, 0.09, z - 4, 2, 0.6, 3.6, [0.9,0.9,0.95]); box(world, x + a, 0.69, z - 4, 2, 0.3, 1, [0.4,0.6,0.8]); solid(x + a, z - 4, 2, 3.6); });
+  [-14,14].forEach(a => { box(world, x + a, 0.09, z + 2, 1.6, 0.4, 0.4, [0.8,0.8,0.85]); });
+  [-3,3].forEach(a => chair(x + a, z + 5, [0.2,0.5,0.6]));
+  // ambulance
+  const t = []; box(t, 0, 0.6, 0, 2.4, 2.6, 5.6, [0.96,0.96,0.97], PAINT); box(t, 0, 1.7, 2.5, 2.2, 1, 0.1, [0.1,0.2,0.3], GLASS); box(t, 0, 3.2, 1, 1.4, 0.3, 0.6, [0.9,0.1,0.1], LIGHT); box(t, 1.25, 1.5, -0.5, 0.05, 1.3, 1.3, [0.85,0.1,0.1], LIGHT);
+  [[-1.1,1.8],[1.1,1.8],[-1.1,-1.8],[1.1,-1.8]].forEach(([p, q]) => wheel(t, p, 0.5, q, 0.5, 0.4)); bake(world, t, x + 22, 0, z + 16, 0); solid(x + 22, z + 16, 2.6, 5.8);
+})();
+// Park
+(() => {
+  const x = C2.x + 120, z = C2.z - 40;
+  flat(x, 0.05, z, 64, 64, [0.22,0.5,0.16], GRASS);
+  flat(x, 0.07, z, 3.2, 64, [0.7,0.65,0.55]); flat(x, 0.071, z, 64, 3.2, [0.7,0.65,0.55]);
+  cyl(world, x, 0.06, z, 9, 9, 0.6, [0.72,0.72,0.74], PAINT, 20); cyl(world, x, 0.6, z, 8.2, 8.2, 0.1, [0.1,0.4,0.75], WATER, 20);
+  cyl(world, x, 0.6, z, 1.1, 0.7, 3.4, [0.8,0.8,0.82], PAINT, 12); cyl(world, x, 4, z, 3, 0.6, 0.5, [0.8,0.8,0.82], PAINT, 14); solid(x, z, 18, 18);
+  for (let i = 0; i < 10; i++) { const a = i/10*Math.PI*2, px = x + Math.sin(a)*(i%2 ? 22 : 15), pz = z + Math.cos(a)*(i%2 ? 22 : 15); if (Math.abs(px-x) < 3 || Math.abs(pz-z) < 3) continue; cyl(world, px, 0, pz, 0.5, 0.35, 3.4, [0.34,0.22,0.12], PLAIN, 7); ball(world, px, 5, pz, 2.6, 2.6, 2.6, [0.16,0.45,0.14], LEAF, 0.2, 5, 8); trunks.push([px, pz]); }
+  [[-20,-20],[20,-20],[-20,20],[20,20]].forEach(([a, b]) => { box(world, x + a, 0.09, z + b, 2.4, 0.15, 0.7, [0.5,0.32,0.14]); box(world, x + a, 0.5, z + b - 0.3, 2.4, 0.6, 0.12, [0.5,0.32,0.14]); });
+  [[-24,-8],[24,8],[8,-24],[-8,24]].forEach(([a, b]) => { box(world, x + a, 0, z + b, 3.6, 0.5, 3.6, [0.62,0.6,0.56]); box(world, x + a, 0.5, z + b, 1.2, 3.6, 1.2, [0.72,0.7,0.65], PAINT); ball(world, x + a, 4.4, z + b, 0.8, 0.8, 0.8, [0.72,0.7,0.65]); trunks.push([x + a, z + b]); });
+})();
+
+// ---------- Armor Shop (Old Town) ----------
+const ARMOR_SHOP = { x: -14, z: -96 };
+KEEP.push([-22, -104, -6, -84]);
+(() => {
+  const { x, z } = ARMOR_SHOP, steel = [0.7,0.74,0.8], gold = [0.9,0.7,0.2];
+  box(world, x, 0, z + 1, 16, 0.07, 14, [0.62,0.6,0.56], ROAD);
+  buildRoom(x, z, 14, 10, 7, [0.38,0.42,0.5], BRICK, 3.8, [0.3,0.28,0.26], "s");
+  box(world, x, 7.15, z, 14.6, 0.5, 10.6, [0.2,0.22,0.28], PAINT);
+  for (let k = 0; k < 14; k++) box(world, x - 6.5 + k, 4.5, z + 5.9, 1, 0.22, 1.8, k % 2 ? [0.9,0.9,0.92] : [0.15,0.3,0.6]);
+  signAt(22, x, 5.8, z + 5.6, 11, 0, 1);
+  [-1,1].forEach(a => { cyl(world, x + a*5.3, 0, z + 6.2, 0.9, 0.9, 0.5, [0.5,0.5,0.54], PAINT, 12); });
+  // armor stand: dhad + helmet + khabha
+  const stand = (px, pz, lvl) => {
+    cyl(world, px, 0, pz, 0.5, 0.5, 0.15, [0.25,0.25,0.28], PAINT, 10); cyl(world, px, 0.15, pz, 0.08, 0.08, 1.2, [0.3,0.3,0.32], PAINT, 6);
+    cyl(world, px, 1.3, pz, 0.45, 0.38, 1.3, lvl === 2 ? gold : steel, PAINT, 12); [-1,1].forEach(a => ball(world, px + a*0.62, 2.4, pz, 0.34, 0.2, 0.34, lvl === 2 ? gold : steel, PAINT));
+    ball(world, px, 2.95, pz, 0.34, 0.38, 0.34, steel, PAINT, 0, 6, 10); box(world, px, 2.95, pz + 0.3, 0.4, 0.07, 0.05, [0.05,0.05,0.06]);
+    box(world, px, 3.35, pz, 0.06, 0.4, 0.5, lvl ? [0.85,0.1,0.1] : [0.1,0.2,0.7]);
+    trunks.push([px, pz]);
+  };
+  [-5, -2.5, 0, 2.5, 5].forEach((a, i) => stand(x + a, z - 3.4, i % 3));
+  [[-6.5,-1],[6.5,-1]].forEach(([a, b], i) => { stand(x + a, z + b, 1 + i); });
+  for (let i = 0; i < 4; i++) { cyl(world, x - 6.6, 2 + i*0.4 - 0.2, z + 1.6 + i*0.4, 0.9, 0.9, 0.12, i % 2 ? [0.7,0.15,0.1] : [0.15,0.3,0.7], PAINT, 14, "x"); }
+  box(world, x + 6.7, 3.2, z - 1, 0.2, 1.6, 2, [0.15,0.15,0.17]);
+  [-4.5, 4.5].forEach(a => { box(world, x + a, 0, z - 4.7, 3, 1.4, 0.7, [0.3,0.2,0.12]); [0,1,2].forEach(k => ball(world, x + a - 0.9 + k*0.9, 1.7, z - 4.7, 0.3, 0.3, 0.3, steel, PAINT, 0, 5, 8)); solid(x + a, z - 4.7, 3, 0.7); });
+  box(world, x + 3, 0.09, z + 2.2, 4.2, 1.1, 1.0, [0.32,0.2,0.1]); box(world, x + 3, 1.2, z + 2.2, 4.4, 0.12, 1.2, [0.2,0.12,0.06]); solid(x + 3, z + 2.2, 4.4, 1.2);
+  box(world, x, 6.2, z - 4.8, 3, 0.7, 0.1, [1,0.95,0.7], LIGHT);
+  box(world, x + 7.8, 0, z + 4.2, 1.2, 1, 1.2, [0.4,0.3,0.2], PAINT);
+  for (let k = 0; k < 3; k++) cyl(world, x - 9 + k*1.6, 0, z + 4.5, 0.6, 0.6, 1.8, steel, PAINT, 10);
+  solid(x - 7.8, z + 4.5, 5, 1.4);
+})();
+// ---------- My Home (maaru ghar) ----------
+const HOME = (() => {
+  const spots = [[172,172],[170,112],[182,150],[112,186],[185,110],[60,185]];
+  const ok = spots.find(([x, z]) => lotOK(x, z, 16, ROADS, ROADS, null)) || [172,172];
+  return { x: ok[0], z: ok[1] };
+})();
+(() => {
+  const { x, z } = HOME, cream = [0.93,0.9,0.82], wood = [0.55,0.38,0.2];
+  KEEP.push([x - 20, z - 16, x + 20, z + 22]);
+  flat(x, 0.04, z + 2, 42, 40, [0.2,0.48,0.15], GRASS);
+  flat(x, 0.05, z + 15, 4, 10, [0.7,0.66,0.58]);
+  buildRoom(x, z, 24, 16, 5.6, cream, BRICK, 4.2, [0.6,0.42,0.26], "s");
+  box(world, x, 5.75, z, 24.8, 0.45, 16.8, [0.25,0.27,0.32], PAINT);
+  box(world, x - 2, 6.2, z - 1, 18, 5.4, 12, [0.88,0.82,0.7], GLASS);                   // upar no floor
+  box(world, x - 2, 11.6, z - 1, 19, 0.6, 13, [0.55,0.2,0.14], ROOF);
+  const o = [x - 2, 9, z - 1]; [[-9.5], [9.5]].forEach(([a]) => tri(world, [x - 2 + a, 11.6, z - 7.4], [x - 2 + a, 11.6, z + 5.4], [x - 2 + a, 11.6, z - 1], [0.88,0.82,0.7], PLAIN, o));
+  box(world, x + 8, 5.8, z + 3, 7, 0.15, 7.4, [0.6,0.45,0.28]); [[-3.4,3.4],[3.4,3.4],[-3.4,-3.4],[3.4,-3.4]].forEach(([a, b]) => box(world, x + 8 + a, 5.9, z + 3 + b, 0.1, 1.1, 0.1, [0.9,0.9,0.9])); // terrace railing
+  signAt(23, x, 7.2, z + 8.9, 8, 0, 1);
+  [-8.5,8.5].forEach(a => { box(world, x + a, 1.8, z + 8.07, 2.6, 2.2, 0.12, [0.25,0.4,0.55], PAINT); });
+  [[-4,-3],[3,-3]].forEach(([a, b]) => { box(world, x + a, 1.9, z - 7.8, 2.4, 1.9, 0.1, [0.25,0.4,0.55], PAINT); });
+  // ghar ni andar
+  box(world, x - 8.5, 0.09, z - 4.5, 4, 0.7, 5, [0.18,0.28,0.55]); box(world, x - 8.5, 0.8, z - 6.5, 4, 0.9, 0.5, [0.95,0.95,0.9]); solid(x - 8.5, z - 4.5, 4, 5);    // bed
+  box(world, x - 11.4, 0.09, z - 4.5, 0.8, 1.4, 1.2, wood); solid(x - 11.4, z - 4.5, 0.8, 1.2);
+  box(world, x - 8.5, 0, z - 7.5, 3.6, 3.2, 0.9, wood, PAINT); solid(x - 8.5, z - 7.5, 3.6, 0.9);                                                                  // wardrobe
+  box(world, x + 3, 0.09, z - 3, 5.6, 0.8, 2, [0.6,0.2,0.18]); box(world, x + 3, 0.9, z - 3.9, 5.6, 0.9, 0.4, [0.6,0.2,0.18]); solid(x + 3, z - 3, 5.6, 2);
+  box(world, x + 3, 1.6, z - 7.5, 4.2, 2.2, 0.15, [0.05,0.07,0.1], PAINT); box(world, x + 3, 1.7, z - 7.42, 3.8, 1.9, 0.05, [0.15,0.35,0.55], LIGHT);
+  box(world, x + 9.4, 0.09, z - 3, 2.2, 1.1, 8, wood); box(world, x + 9.4, 1.2, z - 3, 2.4, 0.1, 8.2, [0.85,0.85,0.88]); solid(x + 9.4, z - 3, 2.2, 8);                  // kitchen
+  table(x + 3, z + 3, 2.4); [-1.6,1.6].forEach(a => chair(x + 3 + a, z + 3, [0.45,0.28,0.12]));
+  box(world, x - 3, 0.09, z + 3, 2, 0.4, 3, [0.75,0.7,0.6]); 
+  box(world, x - 1, 5.4, z, 6, 0.1, 6, [1,0.95,0.8], LIGHT);
+  // bagicho, pool, gate
+  const px = x - 10, pz = z + 18;
+  box(world, px, 0, pz, 12, 0.4, 7, [0.75,0.75,0.78], PAINT); box(world, px, 0.38, pz, 10.4, 0.05, 5.4, [0.1,0.55,0.85], WATER);
+  [-3,3].forEach(a => box(world, px + a, 0.4, pz - 3.8, 0.1, 0.8, 0.1, [0.8,0.8,0.82]));
+  [[px + 7, pz - 1],[px + 7, pz + 1.6]].forEach(([a, b], k) => { box(world, a, 0, b, 1.6, 0.4, 0.8, [0.95,0.95,0.9]); });
+  for (let i = -9; i <= 9; i += 1.5) { if (Math.abs(i) < 3) continue; box(world, x + i*1.05, 0, z + 21.5, 0.3, 1.6, 0.3, [0.92,0.9,0.86]); }
+  box(world, x - 6.5, 0.8, z + 21.5, 10, 0.18, 0.14, [0.92,0.9,0.86]); box(world, x + 6.5, 0.8, z + 21.5, 10, 0.18, 0.14, [0.92,0.9,0.86]);
+  [[-3,0],[3,0]].forEach(([a]) => { box(world, x + a, 0, z + 21.5, 0.9, 3.2, 0.9, [0.7,0.65,0.55]); trunks.push([x + a, z + 21.5]); });
+  box(world, x, 3.2, z + 21.5, 7, 0.3, 0.5, wood);
+  [[-17,6],[-17,-6],[17,-6],[17,10],[0,-12],[-16,18]].forEach(([a, b]) => { cyl(world, x + a, 0, z + b, 0.5, 0.35, 3.2, [0.34,0.22,0.12], PLAIN, 7); ball(world, x + a, 4.7, z + b, 2.5, 2.5, 2.5, [0.18,0.45,0.14], LEAF, 0.2, 5, 8); trunks.push([x + a, z + b]); });
+  [-7,-5,-3,3,5,7].forEach(a => { ball(world, x + a, 0.5, z + 9.8, 0.9, 0.6, 0.8, [0.14,0.4,0.12], LEAF, 0.15, 4, 7); [0,1].forEach(k => box(world, x + a - 0.3 + k*0.6, 1.0, z + 10, 0.18, 0.18, 0.18, pick([[0.95,0.2,0.3],[0.98,0.8,0.1],[0.9,0.4,0.8]]))); });
+  // car-port
+  [[14,12],[14,19],[22,12],[22,19]].forEach(([a, b]) => box(world, x + a - 3, 0, z + b - 6, 0.3, 3.2, 0.3, [0.3,0.3,0.34]));
+  box(world, x + 14, 3.2, z + 9.5, 9, 0.3, 8.5, [0.4,0.42,0.46], PAINT);
+  box(world, x - 14, 0.06, z + 1, 0.4, 2, 0.4, [0.3,0.3,0.34]);
+  box(world, x + 15, 0.15, z + 20.6, 1.6, 0.4, 0.8, [0.3,0.3,0.33]);    // BBQ
+  cyl(world, x + 17, 0, z + 5, 0.1, 0.08, 4, [0.25,0.25,0.28], PAINT, 6); box(world, x + 17, 4, z + 5, 0.8, 0.3, 0.8, [1,0.88,0.55], LIGHT); lamps.push([x + 17, z + 5]);
+  solid(x - 10, z + 18, 12, 7);
+})();
+const HOME_CAR = { x: HOME.x + 11, z: HOME.z + 13 };
+
+// ---------- Mafia ----------
+const MAFIA = { x: C2.x + 200, z: C2.z - 200 };
+(() => {
+  const { x, z } = MAFIA, blk = [0.07,0.07,0.09];
+  flat(x, 0.05, z, 70, 70, [0.18,0.4,0.14], GRASS);
+  const W = (ax, az, bx, bz) => { wallBox(ax, az, bx, bz, 2.6, [0.12,0.12,0.14], PAINT, 0.5); };
+  W(x - 32, z - 33, x + 32, z - 33); W(x - 32, z - 33, x - 32, z + 33); W(x + 32, z - 33, x + 32, z + 33); W(x - 32, z + 33, x - 5, z + 33); W(x + 5, z + 33, x + 32, z + 33);
+  for (let a = -32; a <= 32; a += 6) [z - 33, z + 33].forEach(zz => { if (zz > z && Math.abs(a) < 6) return; box(world, x + a, 2.6, zz, 0.18, 1.2, 0.18, [0.8,0.7,0.2], PAINT); });
+  [-5, 5].forEach(a => { box(world, x + a, 0, z + 33, 1.8, 6, 1.8, [0.45,0.42,0.4], PAINT); ball(world, x + a, 6.5, z + 33, 0.9, 0.9, 0.9, [0.9,0.7,0.2], PAINT); solid(x + a, z + 33, 1.8, 1.8); });
+  box(world, x, 5.4, z + 33, 9.6, 0.4, 0.5, [0.1,0.1,0.12], PAINT);
+  flat(x, 0.08, z + 22, 6, 22, [0.35,0.33,0.3]);
+  // mansion
+  buildRoom(x, z - 12, 36, 20, 9, [0.32,0.1,0.1], BRICK, 5, [0.78,0.76,0.72], "s");
+  box(world, x, 9.15, z - 12, 37, 0.7, 21, [0.12,0.12,0.14], PAINT); box(world, x, 9.85, z - 12, 24, 5, 12, [0.28,0.09,0.09], BRICK); box(world, x, 14.85, z - 12, 25, 0.7, 13, [0.12,0.12,0.14], PAINT);
+  for (let i = -3; i <= 3; i++) cyl(world, x + i*4.6, 0, z - 0.6, 0.55, 0.5, 9, [0.9,0.88,0.82], PAINT, 12);
+  box(world, x, 9, z - 0.6, 30, 0.7, 2.4, [0.9,0.88,0.82], PAINT);
+  [[-8,-4],[8,-4]].forEach(([a, b]) => box(world, x + a, 1.8, z - 2.2, 2.6, 3, 0.15, [0.9,0.7,0.2], LIGHT));
+  for (let i = -3; i <= 3; i++) box(world, x + i*4.6, 9.7, z - 0.6, 0.3, 0.9, 0.3, [0.9,0.88,0.82], PAINT);
+  // andar
+  table(x, z - 12, 2); box(world, x, 1.25, z - 12, 12, 0.12, 2.4, [0.3,0.15,0.08]); solid(x, z - 12, 12, 2.4); [-5,-2.5,0,2.5,5].forEach(a => { chair(x + a, z - 10.2, [0.1,0.1,0.12]); chair(x + a, z - 13.8, [0.1,0.1,0.12]); });
+  box(world, x - 14, 0.09, z - 18, 6, 1.2, 1.3, [0.25,0.14,0.08]); solid(x - 14, z - 18, 6, 1.3); box(world, x - 14, 1.3, z - 18.7, 6, 1.8, 0.1, [0.9,0.7,0.2], LIGHT);   // bar
+  box(world, x + 14, 0.09, z - 18, 4, 1.1, 2.4, [0.55,0.12,0.12]); solid(x + 14, z - 18, 4, 2.4);                                                                                  // couch
+  box(world, x + 14, 0.09, z - 7, 2.4, 3.2, 1, [0.12,0.12,0.14], PAINT); box(world, x + 14, 1.8, z - 6.45, 1.6, 1.6, 0.05, [1,0.8,0.1], LIGHT); solid(x + 14, z - 7, 2.4, 1);       // safe
+  box(world, x - 1, 0.09, z - 18.2, 5, 1.2, 2.2, [0.2,0.1,0.06]); solid(x - 1, z - 18.2, 5, 2.2);   // boss desk
+  box(world, x - 16, 0.09, z - 11, 0.2, 3.8, 6, [0.2,0.1,0.06]);
+  [-8,8].forEach(a => box(world, x + a, 8.4, z - 12, 3, 0.5, 3, [1,0.9,0.5], LIGHT));
+  // chowk: fountain, hedge, cars
+  cyl(world, x, 0, z + 13, 3.6, 3.6, 0.8, [0.7,0.7,0.72], PAINT, 16); cyl(world, x, 0.8, z + 13, 3, 3, 0.1, [0.1,0.45,0.8], WATER, 16); cyl(world, x, 0.8, z + 13, 0.4, 0.3, 2.4, [0.85,0.85,0.88], PAINT, 8); solid(x, z + 13, 7.4, 7.4);
+  [[-18,12],[18,12],[-18,26],[18,26]].forEach(([a, b]) => { box(world, x + a, 0, z + b, 7, 1.6, 1.4, [0.1,0.3,0.1], LEAF); solid(x + a, z + b, 7, 1.4); });
+  [[-24,26],[24,26]].forEach(([a, b]) => { cyl(world, x + a, 0, z + b, 0.4, 0.3, 3, [0.34,0.22,0.12], PLAIN, 7); ball(world, x + a, 4.2, z + b, 2.2, 2.2, 2.2, [0.16,0.4,0.12], LEAF, 0.2, 5, 8); trunks.push([x + a, z + b]); });
+  // black cars
+  [[-22, 3, 0.4], [22, 3, -0.4]].forEach(([a, b, r]) => { const t = carData([0.03,0.03,0.04]); bake(world, t, x + a, 0, z + b, r); solid(x + a, z + b, 2.6, 4.8); });
+  // garage + second house
+  buildRoom(x + 20, z - 24, 14, 10, 4.5, [0.2,0.2,0.22], PAINT, 6, [0.3,0.3,0.32], "s"); box(world, x + 20, 4.6, z - 24, 15, 0.5, 11, [0.1,0.1,0.12], PAINT);
+  [[-14,-24,0],[-14,-17,0]].forEach(([a, b]) => { box(world, x + a, 0, z + b, 2.4, 1.2, 0.8, [0.45,0.3,0.15], PAINT); });
+})();
+// ---------- Mafia warehouse (2nd house) ----------
+(() => {
+  const x = C2.x + 200, z = C2.z - 120;
+  flat(x, 0.05, z, 70, 66, [0.3,0.3,0.32], ROAD);
+  buildRoom(x, z - 6, 40, 24, 9, [0.3,0.3,0.34], PAINT, 12, [0.4,0.4,0.42], "s"); box(world, x, 9.15, z - 6, 41, 0.6, 25, [0.15,0.15,0.18], PAINT);
+  for (let i = 0; i < 9; i++) { const a = -14 + (i % 3)*4.5, b = -14 + Math.floor(i/3)*4; box(world, x + a, 0.09, z + b, 3.2, 2.6, 3.2, pick([[0.45,0.3,0.15],[0.35,0.38,0.42],[0.5,0.12,0.1]]), PAINT); solid(x + a, z + b, 3.2, 3.2); }
+  for (let i = 0; i < 4; i++) cyl(world, x + 10 + (i%2)*1.5, 0, z - 14 + Math.floor(i/2)*1.6, 0.5, 0.5, 1.2, [0.1,0.3,0.5], PAINT, 9);
+  box(world, x + 6, 0.09, z - 10, 3, 2, 1.6, [0.9,0.7,0.1], PAINT);
+  [[-18, 12],[-8, 14],[4, 14],[14, 12]].forEach(([a, b], k) => { const t = carData(k % 2 ? [0.03,0.03,0.04] : [0.15,0.02,0.04]); bake(world, t, x + a, 0, z + b, k*0.15); solid(x + a, z + b, 2.6, 4.8); });
+  W2(x - 34, z - 30, x + 34, z - 30);
+  function W2(ax, az, bx, bz) { wallBox(ax, az, bx, bz, 2.4, [0.2,0.2,0.22], PAINT, 0.5); }
+  W2(x - 34, z - 30, x - 34, z + 30); W2(x + 34, z - 30, x + 34, z + 30);
+  for (let i = -30; i <= 30; i += 4) box(world, x + 34, 2.4, z + i, 0.15, 0.9, 0.15, [0.8,0.8,0.82], PAINT);
+  box(world, x, 8, z + 6, 12, 1.4, 0.2, [1,0.1,0.2], LIGHT);
+})();
+// ---------- Neo City: sabko bharo ----------
+const NEO_O = { pal: PAL2, rx: R2X, rz: R2Z, neonRoof: true };
+const nHeight = (x, z) => { const d = Math.hypot(x - C2.x, z - C2.z); return d < 130 ? 28 + rand()*56 : d < 230 ? 14 + rand()*30 : 9 + rand()*17; };
+const oldHeight = (x, z) => 9 + rand()*14 + (Math.hypot(x, z) < 140 && rand() < 0.3 ? 12 + rand()*20 : 0);
+const infillNeo = fillCity(R2X, R2Z, NEO_O, nHeight, (x, z) => Math.abs(x - MAFIA.x) < 40 && Math.abs(z - MAFIA.z) < 40 ? true : (Math.abs(x - MAFIA.x) < 40 && Math.abs(z - (C2.z - 120)) < 40));
+const infillOld = fillCity(ROADS, ROADS, { pal: PAL1, rx: ROADS, rz: ROADS, neonRoof: false }, oldHeight, null);
+// Neo City: street lamps, jhaad, bench
+R2X.forEach(r => { for (let t = -230; t <= 230; t += 40) [[r + 9, t + 20],[r - 9, t - 20]].forEach(([x, z]) => {
+  if (R2Z.some(o => Math.abs(z - o) < 12)) return;
+  cyl(world, x, 0, z, 0.2, 0.14, 7.2, [0.2,0.22,0.26], PAINT, 7); box(world, x + (x > r ? -0.9 : 0.9), 7.2, z, 2, 0.28, 0.6, [0.9,0.95,1], LIGHT); lamps.push([x, z]); trunks.push([x, z]);
+}); });
+R2Z.forEach(r => { for (let t = C2.x - 230; t <= C2.x + 230; t += 40) [[t + 20, r + 9],[t - 20, r - 9]].forEach(([x, z]) => {
+  if (R2X.some(o => Math.abs(x - o) < 12)) return;
+  cyl(world, x, 0, z, 0.2, 0.14, 7.2, [0.2,0.22,0.26], PAINT, 7); box(world, x, 7.2, z + (z > r ? -0.9 : 0.9), 0.6, 0.28, 2, [0.9,0.95,1], LIGHT); lamps.push([x, z]); trunks.push([x, z]);
+}); });
+R2X.forEach(r => { for (let t = -220; t <= 220; t += 40) { const z = t + 3, x = r + 10.5; if (R2Z.some(o => Math.abs(z - o) < 13)) continue; if (!lotOK(x + 3, z, 1, [], [], null)) continue; cyl(world, x, 0, z, 0.35, 0.25, 2.6, [0.34,0.22,0.12], PLAIN, 6); ball(world, x, 3.6, z, 1.6, 1.6, 1.6, [0.14,0.42,0.18], LEAF, 0.18, 4, 7); trunks.push([x, z]); box(world, r - 10.5, 0.5, z + 12, 0.6, 0.15, 2.2, [0.5,0.32,0.14]); } });
+// Neo City ke eentrance board
+[[C2.x - 258, -1, 26],[C2.x + 258, 1, 27]].forEach(([x, nx, i]) => { });
+
+// Neo City signals
+R2X.forEach(rx => R2Z.forEach(rz => [[1,1],[-1,-1]].forEach(([sx, sz]) => addSignal(rx, rz, sx, sz))));
+tlMesh = tlLit.map(g => g.map(mesh));
 
 // Trees
 let planted = 0;
@@ -1245,7 +1706,7 @@ function mountain(x, z, r, h) {
 }
 for (let t = -440; t <= 440; t += 52) {
   mountain(t, -465, 38 + rand()*16, 45 + rand()*55);
-  if (t < 270) [-465, 465].forEach(x => mountain(x, t, 38 + rand()*16, 45 + rand()*55));
+  if (t < 270) [-465, 465].forEach(x => { if (x > 0 && Math.abs(t) < 110) return; mountain(x, t, 38 + rand()*16, 45 + rand()*55); });
 }
 // ring road અને track વચ્ચે ઝાડ
 for (let t = -225; t <= 225; t += 13) [[t,-218],[218,t],[-218,t],[t,220]].forEach(([x,z]) => {
@@ -1259,7 +1720,7 @@ const chunks = (() => {
   for (let i = 0; i < world.length; i += 30) {
     const x = (world[i] + world[i+10] + world[i+20]) / 3, z = (world[i+2] + world[i+12] + world[i+22]) / 3;
     const big = [[0,10],[10,20],[20,0]].some(([a,b]) => Math.hypot(world[i+a]-world[i+b], world[i+a+2]-world[i+b+2]) > 40);   // જમીન, રસ્તા
-    const far = big || Math.abs(x) > 430 || Math.abs(z) > 430;   // પહાડ અને જમીન હંમેશા દેખાય
+    const far = big || Math.abs(z) > 430 || x < -430 || (x > 430 && x < 540) || x > 1450;   // પહાડ અને જમીન હંમેશા દેખાય
     const key = far ? "far" : Math.floor((x+200)/50) + "," + Math.floor((z+200)/50);
     const cell = cells[key] || (cells[key] = { data: [], x: Math.floor((x+200)/50)*50 - 175, z: Math.floor((z+200)/50)*50 - 175, far });
     for (let j = 0; j < 30; j++) cell.data.push(world[i+j]);
@@ -1340,16 +1801,32 @@ function person(shirt, o = {}) {
     cyl(arm, 0, -1.05, 0, 0.1, 0.12, 0.52, skin);
     ball(arm, 0, -1.1, 0, 0.12, 0.14, 0.12, skin);
   }
+  const lvl = o.armor || 0;
+  if (lvl) {
+    const steel = [0.66,0.7,0.76], gold = [0.9,0.7,0.2], plate = lvl === 3 ? gold : steel;
+    box(body, 0, 1.3, 0, female ? 0.95 : 1.14, 1.0, 0.68, steel, PAINT);
+    box(body, 0, 1.55, 0.36, female ? 0.6 : 0.8, 0.55, 0.05, plate, PAINT);
+    box(body, 0, 0.92, 0, female ? 0.98 : 1.18, 0.14, 0.7, [0.2,0.14,0.08], PAINT);
+    [-1, 1].forEach(sd => ball(body, sd*(female ? 0.58 : 0.68), 2.3, 0, 0.3, 0.2, 0.32, plate, PAINT));
+    if (lvl >= 2) {
+      ball(body, 0, 2.9, 0, 0.45, 0.42, 0.46, steel, PAINT, 0, 7, 12); box(body, 0, 2.82, 0.4, 0.5, 0.1, 0.08, [0.05,0.05,0.06], PAINT);
+      box(body, 0, 3.4, 0, 0.1, 0.18, 0.7, [0.85,0.1,0.1], PAINT);
+    }
+    if (lvl >= 3) {
+      cyl(arm, 0, female ? -0.95 : -1.0, 0, 0.14, 0.16, 0.42, plate, PAINT, 8);
+      cyl(leg, 0, female ? -1.0 : -1.05, 0, female ? 0.15 : 0.21, female ? 0.17 : 0.25, 0.5, plate, PAINT, 8);
+    }
+  }
   return { body: mesh(body), leg: mesh(leg), arm: mesh(arm), sh: female ? 0.54 : 0.65, hip: female ? 0.19 : 0.23, scale: female ? 0.95 : 1 };
 }
-const decodeAvatar = code => ({ h: code % 4, c: Math.floor(code/4) % 6, s: Math.floor(code/24) % 3, g: Math.floor(code/72) % 2 });
-const encodeAvatar = a => ((a.g*3 + a.s)*6 + a.c)*4 + a.h;
+const decodeAvatar = code => { const b = code % 144, r = Math.floor(code / 144); return { h: b % 4, c: Math.floor(b/4) % 6, s: Math.floor(b/24) % 3, g: Math.floor(b/72) % 2, armor: r }; };
+const encodeAvatar = a => ((a.g*3 + a.s)*6 + a.c)*4 + a.h + 144*(a.armor || 0);
 const avatarCache = {};
 function avatarModel(code) {
-  code = Number.isFinite(code) && code >= 0 && code < 144 ? code : 0;
+  code = Number.isFinite(code) && code >= 0 && code < 576 ? code : 0;
   if (!avatarCache[code]) {
     const a = decodeAvatar(code);
-    avatarCache[code] = person(OUTFIT[a.c], { female: !!a.g, skin: SKIN[a.s], hair: HAIR[a.h] });
+    avatarCache[code] = person(OUTFIT[a.c], { female: !!a.g, skin: SKIN[a.s], hair: HAIR[a.h], armor: a.armor });
   }
   return avatarCache[code];
 }
@@ -1419,16 +1896,34 @@ ROADS.forEach((r, i) => {   // દરેક street માં road ની બા�
   }
 });
 parking.push(["car",296,10,Math.PI/2],["bike",-286,5,-Math.PI/2],["car",6,296,0],["bike",20,-300,Math.PI/2]);
+R2X.forEach((r, i) => {
+  for (let t = -200, n = 0; t <= 200; t += 47, n++) {
+    if (R2Z.some(o => Math.abs(t - o) < 14)) continue;
+    const side = (n + i) % 2 ? 4.8 : -4.8, type = (n + i) % 3 ? "car" : "bike";
+    parking.push([type, r+side, t, side > 0 ? 0 : Math.PI]);
+  }
+});
+R2Z.forEach((r, i) => {
+  for (let t = C2.x - 200, n = 0; t <= C2.x + 200; t += 53, n++) {
+    if (R2X.some(o => Math.abs(t - o) < 14)) continue;
+    const side = (n + i) % 2 ? 4.8 : -4.8;
+    parking.push([(n + i) % 3 ? "car" : "bike", t, r+side, side > 0 ? -Math.PI/2 : Math.PI/2]);
+  }
+});
+parking.push(["car", 330, 14, Math.PI/2], ["bike", 700, -14, Math.PI/2]);
+const HOME_CAR_I = parking.length; parking.push(["car", HOME_CAR.x, HOME_CAR.z, Math.PI]);
 const vehicles = parking.map(([type,x,z,a], i) => ({ type, x, z, a, mesh: (type === "car" ? carMeshes : bikeMeshes)[i % 5] }));
 
+vehicles[HOME_CAR_I].mesh = car([0.95,0.75,0.12]);
+
 // ---------- Player & controls ----------
-const player = { x: (Math.random()*8 - 4), z: 4 + Math.random()*4, a: 0, speed: 0, v: -1 };
+const player = { x: HOME.x + (Math.random()*6 - 3), z: HOME.z + 15 + Math.random()*3, a: Math.PI, speed: 0, v: -1 };
 const keys = {};
 player.y = 0;
 const angDiff = (a, b) => Math.atan2(Math.sin(a-b), Math.cos(a-b));
 const view = { yaw: 0, lift: 0.15 };
 const touch = { mode: touchDevice, id: null, ox: 0, oy: 0, jx: 0, jy: 0, lookId: null, lx: 0, ly: 0 };
-const chooser = { open: false, draft: { g: 0, s: 1, c: 0, h: 0 } };
+const chooser = { open: false, draft: { g: 0, s: 1, c: 0, h: 0, armor: 0 } };
 const friends = {}; // name -> {x,z,a,v, tx,tz,ta, tag}
 const map = { arrowup:"w", arrowdown:"s", arrowleft:"a", arrowright:"d" };
 const keyName = e => e.code.startsWith("Key") ? e.code.slice(3).toLowerCase() : (map[e.key.toLowerCase()] || e.key.toLowerCase());
@@ -1437,12 +1932,12 @@ addEventListener("keydown", e => {
   if (e.key === "Enter") { e.preventDefault(); document.getElementById("chatInput").focus(); return; }
   if (chooser.open) return;
   touch.mode = false;
-  const k = keyName(e); if (k === "e" && !e.repeat) toggleVehicle(); if (k === "f" && !e.repeat) talk(); keys[k] = true; });
+  const k = keyName(e); if (k === "e" && !e.repeat) toggleVehicle(); if (k === "f" && !e.repeat) talk(); if (k === "h" && !e.repeat) goHome(); keys[k] = true; });
 addEventListener("keyup", e => keys[keyName(e)] = false);
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
 document.querySelectorAll(".pad button").forEach(b => {
   const k = b.dataset.k;
-  b.addEventListener("pointerdown", e => { e.preventDefault(); if (k === "e") toggleVehicle(); if (k === "f") talk(); keys[k] = true; });
+  b.addEventListener("pointerdown", e => { e.preventDefault(); if (k === "e") toggleVehicle(); if (k === "f") talk(); if (k === "h") goHome(); keys[k] = true; });
   ["pointerup","pointercancel","pointerleave"].forEach(ev => b.addEventListener(ev, () => keys[k] = false));
 });
 
@@ -1505,10 +2000,15 @@ function nearestVehicle() {
   return best;
 }
 function blocked(x, z, radius, driving) {
-  if (Math.abs(x) > LIMIT || Math.abs(z) > LIMIT) return true;
+  if (x < -LIMIT || x > XMAX || Math.abs(z) > LIMIT) return true;
   if (driving && inWater(x, z)) return true;
   if (walls.some(w => x > w[0]-radius && x < w[2]+radius && z > w[1]-radius && z < w[3]+radius)) return true;
   return trunks.some(t => Math.hypot(x-t[0], z-t[1]) < radius + 0.5);
+}
+function goHome() {
+  if (riding) { if (!canLeave()) return; leaveRide(); }
+  if (player.v >= 0) { const v = vehicles[player.v]; if (v) { v.x = player.x; v.z = player.z; } player.v = -1; }
+  player.x = HOME.x + (Math.random()*4 - 2); player.z = HOME.z + 15; player.a = Math.PI; player.speed = 0; player.y = 0; view.yaw = Math.PI;
 }
 function toggleVehicle() {
   if (riding) { leaveRide(); return; }
@@ -1669,6 +2169,11 @@ let talking = null;
 function talk() {
   const n = nearNpc();
   if (!n) return;
+  if (n.armor && Number.isFinite(myCode)) {
+    const a = decodeAvatar(myCode); a.armor = (a.armor + 1) % 4; myCode = encodeAvatar(a); chooser.draft.armor = a.armor;
+    try { localStorage.setItem("avatar", String(myCode)); } catch (e) {}
+    n.line = ["Armor utari gayu. Pachhu khareedvu hoy to F dabavo!", "Steel vest + khabha na plate — free try! 🛡", "Vest + Helmet — ek dum soldier!", "Full golden armor! Raja jevu lage chhe 👑"][a.armor];
+  }
   talking = { text: n.name + ": " + n.line, until: performance.now() + 4000 };
 }
 
@@ -1862,7 +2367,23 @@ const traffic = [];
     }
   });
 });
-[[-80,-80,80,80,2,0],[-200,-200,200,200,-2,150],[0,-200,200,0,2,90]].forEach(([x1,z1,x2,z2,lane,off]) => {
+[[R2X[0],R2Z[0],R2X[6],R2Z[6]],[R2X[2],R2Z[2],R2X[4],R2Z[4]],[R2X[0],R2Z[2],R2X[3],R2Z[5]],[R2X[3],R2Z[0],R2X[6],R2Z[3]],[R2X[1],R2Z[1],R2X[5],R2Z[5]],[R2X[2],R2Z[0],R2X[5],R2Z[6]]].forEach(([x1,z1,x2,z2], k) => {
+  [2, -2].forEach(lane => {
+    let path = loop(x1-lane, z1-lane, x2+lane, z2+lane);
+    if (lane < 0) path = path.reverse();
+    const lengths = path.map((p, i) => Math.hypot(path[(i+1)%4][0]-p[0], path[(i+1)%4][1]-p[1]));
+    const total = lengths.reduce((a, b) => a+b), count = Math.max(2, Math.round(total / 300));
+    for (let i = 0; i < count; i++) {
+      const n = k + i + 2, m = n % 7 === 0 ? busModel : n % 3 === 0 ? bikeMeshes[n % 5] : carMeshes[n % 5];
+      traffic.push({ path, lengths, total, offset: i*total/count + k*37 + (lane > 0 ? 0 : 71), speed: 13 + (k % 3)*2, mesh: m, x: 0, z: 0, a: 0, bike: m !== busModel && n % 3 === 0 });
+    }
+  });
+});
+(() => {   // highway: Old Town <-> Neo City
+  const path = loop(322, -3, 900, 3), lengths = path.map((p, i) => Math.hypot(path[(i+1)%4][0]-p[0], path[(i+1)%4][1]-p[1])), total = lengths.reduce((a, b) => a+b);
+  for (let i = 0; i < 9; i++) traffic.push({ path, lengths, total, offset: i*total/9, speed: 22 + (i % 3)*3, mesh: i % 4 === 3 ? busModel : carMeshes[i % 5], x: 0, z: 0, a: 0, bike: false });
+})();
+[[-80,-80,80,80,2,0],[-200,-200,200,200,-2,150],[0,-200,200,0,2,90],[R2X[2],R2Z[2],R2X[4],R2Z[4],2,30],[R2X[0],R2Z[0],R2X[6],R2Z[6],-2,200]].forEach(([x1,z1,x2,z2,lane,off]) => {
   let path = loop(x1-lane, z1-lane, x2+lane, z2+lane);
   if (lane < 0) path = path.reverse();
   const lengths = path.map((p, i) => Math.hypot(path[(i+1)%4][0]-p[0], path[(i+1)%4][1]-p[1]));
@@ -1921,6 +2442,57 @@ standing("Batsman", npcModels[2], MCG.x + 0.8, MCG.z + 10.6, Math.PI, "Six મ�
 standing("Umpire", police, MCG.x + 2.4, MCG.z - 11.8, 0, "Play! ... Over!");
 standing("Gate keeper", police, MCG.x - 80, MCG.z + 3, Math.PI/2, "MCG માં સ્વાગત છે!");
 
+// ---------- Navi jagya na NPC ----------
+const NEW_NPC_START = npcs.length;
+const mafiaM = person([0.06,0.06,0.08], { pants: [0.05,0.05,0.07], accent: [0.7,0.1,0.1], skin: SKIN[0], hair: HAIR[0] });
+const mafiaM2 = person([0.14,0.1,0.1], { pants: [0.05,0.05,0.07], accent: [0.9,0.7,0.2], skin: SKIN[1], hair: HAIR[1] });
+const medicF = person([0.95,0.95,0.97], { female: true, pants: [0.3,0.6,0.65], skin: SKIN[0], hair: HAIR[2] });
+const doctorM = person([0.95,0.95,0.97], { pants: [0.3,0.6,0.65], skin: SKIN[1], hair: HAIR[0] });
+const suitM = person([0.12,0.14,0.2], { pants: [0.1,0.12,0.18], accent: [0.8,0.1,0.1] });
+const smithM = person([0.35,0.38,0.45], { pants: [0.2,0.2,0.24], accent: [0.9,0.7,0.2], skin: SKIN[2], hair: HAIR[0] });
+standing("Armor wala", smithM, ARMOR_SHOP.x + 3, ARMOR_SHOP.z + 0.5, 0, "Armor pehro! Vest, helmet, full gold — F dabavo.");
+npcs[npcs.length-1].armor = true;
+standing("Border guard", soldier, BX - 14, 4.2, Math.PI/2, "State Border! Aagal Neo City chhe, safar sambhaline.");
+standing("Border guard", soldier, BX + 14, -4.2, -Math.PI/2, "Old Town ma pachha aavo to kharid ni yaad rakho.");
+standing("Border officer", soldier, BX - 24, -7.5, 0, "Passport batavo... are, game ma jarur nathi. Jao!");
+standing("Gate guard", soldier, BX - 8, -31, Math.PI, "Border base. Aage javu nahi.");
+standing("Gate guard", soldier, BX + 8, 31, 0, "Border base. Aage javu nahi.");
+standing("Commander", soldier, BX - 9, -91.2, Math.PI, "Border ni suraksha amaru kaam chhe.");
+standing("Commander", soldier, BX - 9, 91.2, 0, "Training roj savare thay chhe.");
+for (let i = 0; i < 4; i++) walker("Soldier", soldier, loop(BX - 56, -39, BX - 8, -33), 3, i*40, "Jay Hind!");
+for (let i = 0; i < 4; i++) walker("Soldier", soldier, loop(BX - 50, 40, BX - 8, 46), 3, i*40 + 20, "Jay Hind!");
+// Neo City
+standing("Casino dealer", suitM, C2.x + 28, C2.z - 49.2, 0, "Place your bets! 🎰");
+standing("Casino dealer", suitM, C2.x + 36, C2.z - 49.2, 0, "Lucky number 7!");
+standing("Doorman", suitM, C2.x + 40 - 3.5, C2.z - 24, 0, "Casino ma swagat chhe.");
+standing("Banker", suitM, C2.x - 46, C2.z - 51.2, 0, "Account kholavu chhe? Vault ma gold chhe!");
+standing("Receptionist", medicF, C2.x - 49, C2.z + 40.4, 0, "Grand Hotel ma swagat chhe. Room joiye?");
+standing("Doctor", doctorM, C2.x + 124, C2.z + 38.5, 0, "Tabiyat kevi chhe?");
+standing("Nurse", medicF, C2.x + 116, C2.z + 38.5, 0, "Aaram karo, badhu theek thai jase.");
+// Mafia
+standing("Don", mafiaM2, MAFIA.x - 1, MAFIA.z - 20.2, 0, "Hu chhu Don. Respect karo, ane kaam ni vaat karo.");
+standing("Mafia guard", mafiaM, MAFIA.x - 4, MAFIA.z + 31, Math.PI, "Aa private jagya chhe. Kon chho tame?");
+standing("Mafia guard", mafiaM, MAFIA.x + 4, MAFIA.z + 31, Math.PI, "Boss ne malvu hoy to line ma raho.");
+standing("Mafia goon", mafiaM, MAFIA.x + 11, MAFIA.z - 8, Math.PI, "...");
+standing("Mafia goon", mafiaM2, MAFIA.x - 13, MAFIA.z - 14, Math.PI/2, "Bar ma drink ready chhe.");
+standing("Goon", mafiaM, C2.x + 200 - 6, C2.z - 120 + 14, Math.PI, "Warehouse ma kai nathi... kai nahi!");
+standing("Goon", mafiaM2, C2.x + 200 + 10, C2.z - 120 + 14, Math.PI, "Aagal vadho nahi.");
+for (let i = 0; i < 3; i++) walker("Mafia guard", mafiaM, loop(MAFIA.x - 26, MAFIA.z + 19, MAFIA.x + 26, MAFIA.z + 23), 2.4, i*55, "Nazar rakho!");
+const NEO_LINES = ["Neo City ma badhu 24 kalak chalu rehe chhe!", "Casino jaao to savdhan raheje.", "Aa shehar ma tower sauthi ooncho chhe.", "Park ma fountain joyo?", "Old Town thi highway par aavyo?", "Hospital aage chhe.", "Mafia area thi door raheje bhai!"];
+for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+  const path = loop(R2X[i] + 6, R2Z[j] + 6, R2X[i+1] - 6, R2Z[j+1] - 6), n = i*6 + j;
+  walker(["Arjun","Diya","Rohan","Sara","Vikram","Ira","Kabir","Tara"][n % 8], npcModels[n % 6], path, 1.8 + (n % 4)*0.4, (n * 37) % 200, NEO_LINES[n % NEO_LINES.length]);
+  if (Math.hypot(i - 2.5, j - 2.5) < 2) walker("Citizen", npcModels[(n+3) % 6], path, 2.2, 120 + (n * 53) % 150, NEO_LINES[(n+2) % NEO_LINES.length]);
+}
+// jena rasta/jagya ma jhad-diwal aave tene kadhi nakho
+for (let i = npcs.length - 1; i >= NEW_NPC_START; i--) {
+  const n = npcs[i], pts = n.path ? n.path : [[n.x, n.z]];
+  let bad = false;
+  for (let a = 0; a < pts.length && !bad; a++) { const A = pts[a], B = pts[(a+1) % pts.length]; for (let k = 0; k <= 16; k++) if (blocked(A[0] + (B[0]-A[0])*k/16, A[1] + (B[1]-A[1])*k/16, 0.4, false)) { bad = true; break; } }
+  if (bad) npcs.splice(i, 1);
+}
+
+
 // ---------- Camera ----------
 function placeTag(el, vp, x, y, z) {
   const w = vp[3]*x + vp[7]*y + vp[11]*z + vp[15];
@@ -1942,15 +2514,21 @@ mapCanvas.onclick = () => mapCanvas.classList.toggle("big");
 const mapCtx = mapCanvas.getContext("2d");
 const MAP = 300, scale = MAP / (LIMIT*2);
 const toMap = v => (v + LIMIT) * scale;
-function drawMap() {
-  const c = mapCtx;
+const mapStatic = document.createElement("canvas");
+mapStatic.width = Math.ceil((XMAX + LIMIT) * scale); mapStatic.height = MAP;
+let mapReady = false;
+function paintMapStatic() {
+  const c = mapStatic.getContext("2d");
   const rect = (x1, z1, x2, z2, col) => { c.fillStyle = col; c.fillRect(toMap(x1), toMap(z1), (x2-x1)*scale, (z2-z1)*scale); };
-  rect(-LIMIT, -LIMIT, LIMIT, LIMIT, "#4d8f40");
+  rect(-LIMIT, -LIMIT, XMAX, LIMIT, "#4d8f40");
   rect(-LIMIT, -LIMIT, -265, 270, "#d6aa58");
-  rect(-LIMIT, 270, LIMIT, 355, "#e3c27a");
-  rect(-LIMIT, 355, LIMIT, LIMIT, "#1f73cc");
+  rect(-LIMIT, 270, XMAX, 355, "#e3c27a");
+  rect(-LIMIT, 355, XMAX, LIMIT, "#1f73cc");
   ROADS.forEach(r => { rect(r-5, -205, r+5, 205, "#333"); rect(-205, r-5, 205, r+5, "#333"); });
   rect(-300, -5, 300, 5, "#333"); rect(-5, -300, 5, 300, "#333"); rect(200, 95, 352, 105, "#333"); rect(274, 47, 370, 109, "#444");
+  rect(300, -6, 906, 6, "#444");
+  R2X.forEach(r => rect(r-5, -250, r+5, 250, "#333")); R2Z.forEach(r => rect(C2.x-250, r-5, C2.x+250, r+5, "#333"));
+  rect(BX-62, -118, BX+62, -28, "#6b6a3a"); rect(BX-62, 28, BX+62, 118, "#6b6a3a"); rect(BX-0.5, -410, BX+0.5, -36, "#a22"); rect(BX-0.5, 36, BX+0.5, 410, "#a22");
   rect(-220, -403, 290, -367, "#222"); rect(-180, -359, 140, -345, "#333"); rect(-20, -352, 180, -290, "#555");
   c.fillStyle = "#8a8a88"; c.beginPath(); c.ellipse(toMap(MCG.x), toMap(MCG.z), (MCG.A2+2)*scale, (MCG.B2+2)*scale, 0, 0, 7); c.fill(); c.fillStyle = "#3a9a2a"; c.beginPath(); c.ellipse(toMap(MCG.x), toMap(MCG.z), MCG.A0*scale, MCG.B0*scale, 0, 0, 7); c.fill();
   c.fillStyle = "#1f73cc"; c.beginPath(); c.arc(toMap(LAKE.x), toMap(LAKE.z), LAKE.r*scale, 0, 7); c.fill();
@@ -1959,8 +2537,19 @@ function drawMap() {
   track.pts.forEach(([x,z], i) => c[i ? "lineTo" : "moveTo"](toMap(x), toMap(z)));
   c.closePath(); c.stroke(); c.setLineDash([]);
   c.font = "16px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
-  [["🛒",42,-96],["🏛",40,-36],["🚓",120,-30],["🎖",-141,140],["🏫",300,-70],["🚌",300,55],["✈️",80,-300],["🏏",MCG.x,MCG.z],["🏖",-60,315],["🐪",-330,60]].forEach(([icon,x,z]) => c.fillText(icon, toMap(x), toMap(z)));
+  [["🛒",42,-96],["🛡",ARMOR_SHOP.x,ARMOR_SHOP.z],["🏠",HOME.x,HOME.z],["🏛",40,-36],["🚓",120,-30],["🎖",-141,140],["🏫",300,-70],["🚌",300,55],["✈️",80,-300],["🏏",MCG.x,MCG.z],["🏖",-60,315],["🐪",-330,60],
+   ["🛂",BX,0],["🎖",BX,-70],["🎖",BX,70],["🌆",C2.x,C2.z],["🎰",C2.x+40,C2.z-40],["🏨",C2.x-40,C2.z+44],["🏦",C2.x-40,C2.z-44],["🏥",C2.x+120,C2.z+40],["🎩",MAFIA.x,MAFIA.z],["🎩",MAFIA.x,C2.z-120]].forEach(([icon,x,z]) => c.fillText(icon, toMap(x), toMap(z)));
   STATIONS.forEach(st => c.fillText("🚉", toMap(st.x), toMap(st.z)));
+  c.font = "bold 13px sans-serif"; c.fillStyle = "#fff"; c.strokeStyle = "#000"; c.lineWidth = 3;
+  [["OLD TOWN",0,-212],["NEO CITY",C2.x,-262]].forEach(([t, x, z]) => { c.strokeText(t, toMap(x), toMap(z)); c.fillText(t, toMap(x), toMap(z)); });
+}
+function drawMap() {
+  if (!mapReady) { paintMapStatic(); mapReady = true; }
+  const c = mapCtx, ox = Math.max(0, Math.min(mapStatic.width - MAP, toMap(player.x) - MAP/2));
+  c.clearRect(0, 0, MAP, MAP);
+  c.drawImage(mapStatic, ox, 0, MAP, MAP, 0, 0, MAP, MAP);
+  c.save(); c.translate(-ox, 0);
+  c.font = "16px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
   train.cars.forEach(t => { c.fillStyle = "#e22"; c.fillRect(toMap(t.x)-3, toMap(t.z)-3, 6, 6); });
   c.fillStyle = "#0fc"; c.fillRect(toMap(bus.x)-3, toMap(bus.z)-3, 6, 6);
   traffic.forEach(t => { if (t.police) { c.fillStyle = (Math.floor(performance.now()/300) % 2) ? "#f33" : "#39f"; c.fillRect(toMap(t.x)-2, toMap(t.z)-2, 4, 4); } });
@@ -1968,6 +2557,7 @@ function drawMap() {
   const dot = (x, z, col) => { c.fillStyle = col; c.beginPath(); c.arc(toMap(x), toMap(z), 5, 0, 7); c.fill(); };
   Object.values(friends).forEach(f => dot(f.x, f.z, "orange"));
   dot(player.x, player.z, "#00f2fe");
+  c.restore();
 }
 
 function bind(prog, stride, list) {
@@ -2461,7 +3051,7 @@ document.getElementById("chOk").onclick = () => {
   document.getElementById("chooser").style.display = "none";
 };
 document.getElementById("me").onclick = openChooser;
-if (!(myCode >= 0 && myCode < 144)) { myCode = NaN; openChooser(); }
+if (!(myCode >= 0 && myCode < 576)) { myCode = NaN; openChooser(); }
 
 requestAnimationFrame(frame);
 syncLoop();
