@@ -2072,7 +2072,7 @@ const map = { arrowup:"w", arrowdown:"s", arrowleft:"a", arrowright:"d" };
 const keyName = e => e.code.startsWith("Key") ? e.code.slice(3).toLowerCase() : (map[e.key.toLowerCase()] || e.key.toLowerCase());
 addEventListener("keydown", e => {
   if (e.target.id === "chatInput") { if (e.key === "Escape") e.target.blur(); return; } // type કરતી વખતે ગાડી ન ચાલે
-  if (e.key === "Enter") { e.preventDefault(); document.getElementById("chatInput").focus(); return; }
+  if (e.key === "Enter") { e.preventDefault(); if (document.pointerLockElement) document.exitPointerLock(); document.getElementById("chatInput").focus(); return; }
   if (chooser.open) return;
   touch.mode = false;
   const k = keyName(e); if (k === "e" && !e.repeat) toggleVehicle(); if (k === "f" && !e.repeat) talk(); if (k === "h" && !e.repeat) goHome(); keys[k] = true; });
@@ -2117,6 +2117,25 @@ canvas.addEventListener("pointermove", e => {
   if (e.pointerId === touch.id) resetStick();
   if (e.pointerId === touch.lookId) touch.lookId = null;
 }));
+// ----- Mouse look (BGMI/FF jevu): click karo = mouse lock, mouse fervo = camera fare, Esc = chhodo -----
+const mouseLook = () => document.pointerLockElement === canvas;
+const lockHint = document.createElement("div");
+lockHint.style.cssText = "position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;padding:6px 12px;border-radius:14px;font:13px sans-serif;z-index:6;pointer-events:none;display:none";
+lockHint.textContent = "🖱 Screen par click karo — mouse thi camera fervo · click = 👊 · Esc = mouse chhodo";
+document.body.appendChild(lockHint);
+const syncLockHint = () => { lockHint.style.display = (!touchDevice && !touch.mode && !chooser.open && !mouseLook()) ? "block" : "none"; };
+setInterval(syncLockHint, 500);
+canvas.addEventListener("mousedown", e => {
+  if (e.button !== 0 || chooser.open || touch.mode) return;
+  if (!mouseLook()) { try { canvas.requestPointerLock(); } catch (err) {} }
+  else punch();
+});
+document.addEventListener("mousemove", e => {
+  if (!mouseLook()) return;
+  if (player.v === -1 && !riding) view.yaw -= e.movementX * 0.0032;
+  view.lift = Math.max(0, Math.min(1, view.lift + e.movementY * 0.003));
+});
+document.addEventListener("pointerlockchange", () => { if (!mouseLook()) for (const k in keys) keys[k] = false; syncLockHint(); });
 document.addEventListener("gesturestart", e => e.preventDefault());
 document.addEventListener("contextmenu", e => e.preventDefault());
 document.getElementById("chatBtn").addEventListener("click", () => {
@@ -2201,6 +2220,12 @@ function update(dt) {
         player.a += angDiff(view.yaw + Math.atan2(-touch.jx, -touch.jy), player.a) * Math.min(1, dt * 12);
         player.speed = (swimming ? 4 : (mag > 0.92 || keys.shift) ? 15 : 8) * Math.min(1, mag * 1.2);
       } else player.speed = keys.shift && !stickOn ? 0 : 0;
+    } else if (mouseLook()) {   // camera pramane chalvu (W/A/S/D)
+      const jx = (keys.d ? 1 : 0) - (keys.a ? 1 : 0), jy = (keys.s ? 1 : 0) - (keys.w ? 1 : 0);
+      if (jx || jy) {
+        player.a += angDiff(view.yaw + Math.atan2(-jx, -jy), player.a) * Math.min(1, dt * 12);
+        player.speed = swimming ? 4 : keys.shift ? 15 : 8;
+      } else player.speed = 0;
     } else {
       player.speed = forward * (swimming ? 4 : keys.shift ? 15 : 8);
       player.a += turn * dt * 2.8;
@@ -2216,7 +2241,7 @@ function update(dt) {
 
   // કેમેરા ની દિશા
   const onFoot = !riding && player.v === -1;
-  if (touch.mode && onFoot) { /* હાથથી ફેરવેલી દિશા */ }
+  if ((touch.mode || mouseLook()) && onFoot) { /* hathi fervel disha */ }
   else { const d = angDiff(player.a, view.yaw); view.yaw += onFoot ? d : d * Math.min(1, dt * 5); }
 
   // Friends ને smooth ખસેડવા
