@@ -61,6 +61,18 @@
   #mic.on { background:#00ff88; font-weight:bold; }
   .tag.talking { border-color:#00ff88; box-shadow:0 0 10px 3px #00ff88; }
   .tag.talking::before { content:"🔊 "; }
+  #hud { position:fixed; top:max(8px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); width:min(260px,40vw); z-index:6; pointer-events:none; text-align:center; color:#fff; font-size:13px; text-shadow:0 1px 3px #000; }
+  #hpBar { position:relative; height:20px; background:rgba(0,0,0,.55); border:2px solid #fff; border-radius:10px; overflow:hidden; }
+  #hpBar i { position:absolute; left:0; top:0; bottom:0; width:100%; background:#2ecc71; transition:width .2s; }
+  #hpBar b { position:relative; font-size:12px; line-height:16px; }
+  #stars { margin-top:3px; font-size:16px; color:#ffd700; letter-spacing:2px; }
+  #tgt { display:none; margin-top:4px; background:rgba(0,0,0,.55); border-radius:8px; padding:3px 6px; }
+  #tgt .bar { height:8px; background:#444; border-radius:4px; overflow:hidden; }
+  #tgtFill { display:block; height:100%; width:100%; background:#e74c3c; }
+  #hmsg { display:none; margin-top:4px; background:rgba(0,0,0,.65); border-radius:8px; padding:5px 8px; font-size:13px; }
+  #hurt { position:fixed; inset:0; pointer-events:none; opacity:0; z-index:4; box-shadow:inset 0 0 140px 40px rgba(255,0,0,.75); }
+  body.choosing #hud, body.choosing #hurt { display:none !important; }
+  .touch #hud { top:auto; bottom:max(8px,env(safe-area-inset-bottom)); left:max(8px,env(safe-area-inset-left)); transform:none; width:min(210px,38vw); text-align:left; font-size:12px; }
 </style>
 </head>
 <body>
@@ -74,6 +86,8 @@
   <div id="voice"><button id="mic">🎙 Mic OFF</button> <button id="speaker">🔊 Sound ON</button></div>
 </div>
 <div class="panel" id="hint"></div>
+<div id="hud"><div id="hpBar"><i id="hpFill"></i><b id="hpTxt">❤ 100 / 100</b></div><div id="stars"></div><div id="tgt"><span id="tgtName"></span><div class="bar"><i id="tgtFill"></i></div></div><div id="hmsg"></div></div>
+<div id="hurt"></div>
 <div id="chooser">
   <h3>👤 તમારું Character પસંદ કરો</h3>
   <div class="row"><button data-g="0">👦 Boy</button><button data-g="1">👧 Girl</button></div>
@@ -95,7 +109,7 @@
 </div>
 <div id="stickBase"><div id="stickKnob"></div></div>
 <div class="pad" id="right">
-  <button data-k="f">💬</button><button id="chatBtn">✉</button><button data-k="e">🚗</button><button data-k="h">🏠</button><button data-k="shift">⚡</button>
+  <button data-k="f">💬</button><button id="chatBtn">✉</button><button data-k="e">🚗</button><button data-k="h">🏠</button><button data-k="shift">⚡</button><button data-k="g">👊</button>
 </div>
 
 <script>
@@ -219,7 +233,9 @@ const main = program(`
     } else if (mat < 9.5) {                // પાંદડા
       base *= 0.65 + 0.7*noise((world.xz + world.y)*3.0);
     } else if (mat < 10.5) { glow = 0.35 + 0.65*night; }   // light
-    else { base = texture2D(signs, col.xy).rgb; glow = night * 0.7; }  // sign
+    else if (mat < 11.5) { base = texture2D(signs, col.xy).rgb; glow = night * 0.7; }  // sign
+    else { vec2 q = g / 2.2; vec2 f = fract(q); float gr = step(f.x, 0.05) + step(f.y, 0.05);
+      base *= 0.86 + 0.24*hash(floor(q)); base = mix(base, base*0.55, min(gr, 1.0)); spec = 0.06; }  // paving blocks
 
     float sh = shadow();
     float diff = max(dot(N, SUN_DIR), 0.0) * sh;
@@ -295,7 +311,7 @@ const place = (x, y, z, a) => [Math.cos(a),0,-Math.sin(a),0, 0,1,0,0, Math.sin(a
 const pitch = (x, y, z, a) => [1,0,0,0, 0,Math.cos(a),Math.sin(a),0, 0,-Math.sin(a),Math.cos(a),0, x,y,z,1];
 
 // ---------- Shapes (દરેક vertex: position, normal, color, material) ----------
-const PLAIN=0, GRASS=1, ROAD=2, GLASS=3, BRICK=4, ROOF=5, WATER=6, PAINT=7, ROCK=8, LEAF=9, LIGHT=10, SIGN=11;
+const PLAIN=0, GRASS=1, ROAD=2, GLASS=3, BRICK=4, ROOF=5, WATER=6, PAINT=7, ROCK=8, LEAF=9, LIGHT=10, SIGN=11, PAVE=12;
 function vert(m, p, n, c, k) { m.push(p[0],p[1],p[2], n[0],n[1],n[2], c[0],c[1],c[2], k); }
 // inside = આકારની અંદરનો point, જેથી normal હંમેશા બહાર તરફ રહે
 function tri(m, a, b, c, col, k = PLAIN, inside) {
@@ -433,7 +449,7 @@ const lamps = [];
 const nearRoad = (v, pad) => ROADS.some(r => Math.abs(v - r) < 8 + pad);
 const solid = (x, z, w, d) => walls.push([x-w/2, z-d/2, x+w/2, z+d/2]);
 // આ જગ્યાએ ઝાડ-ઘાસ નહીં
-const KEEP = [[-22,-106,-6,-78],[-190,92,-92,190],[4,-104,78,-82],[20,-48,60,-14],[101,-44,139,-8]];
+const KEEP = [[-52,-122,-20,-92],[-22,-106,-6,-78],[-190,92,-92,190],[4,-104,78,-82],[20,-48,60,-14],[101,-44,139,-8]];
 const free = (x, z, pad) => !KEEP.some(k => x > k[0]-pad && x < k[2]+pad && z > k[1]-pad && z < k[3]+pad) && !nearRoad(x, pad) && !nearRoad(z, pad) &&
   Math.hypot(x-LAKE.x, z-LAKE.z) > LAKE.r + pad + 2 &&
   !walls.some(w => x > w[0]-pad && x < w[2]+pad && z > w[1]-pad && z < w[3]+pad) &&
@@ -557,7 +573,7 @@ const SIGNS = [["💎 JEWELLERY","#4a1d6e"],["👕 CLOTH SHOP","#a3154f"],["🥤
   ["🏋 GYM","#1f2937"],["🏛 TOWN HALL","#6b4e16"],["🚓 POLICE STATION","#123a7a"],["🎖 MILITARY BASE","#3d4a1f"],
   ["🏫 SCHOOL","#9a5b06"],["🚌 BUS STAND","#0d5b8c"],["✈ AIRPORT","#1e3a5f"],["🚆 AIRPORT STATION","#7a1f1f"],["🚆 SCHOOL STATION","#7a1f1f"],["🚆 BEACH STATION","#7a1f1f"],["🚆 DESERT STATION","#7a1f1f"],
   ["🏏 MELBOURNE CRICKET GROUND","#0b2a5b"],["🚏 TOWN HALL BUS STOP","#0d5b8c"],["🅿 PARKING","#1f2937"],["✈ DEPARTURES","#1e3a5f"],["🚌 BUS TERMINAL","#0d5b8c"],["🚉 PLATFORM","#7a1f1f"],["🏟 MCG  ·  GATE","#0b2a5b"],
-  ["🛡 ARMOR SHOP","#2a3a55"],["🏠 MY HOME","#14532d"],["🛂 STATE BORDER  ·  CHECKPOINT","#7a1f1f"],["🎖 BORDER BASE","#3d4a1f"],["🌆 NEO CITY  →","#5b21b6"],["🏙 OLD TOWN  ←","#9a3412"],["🎰 CASINO","#7f1d1d"],["🏨 GRAND HOTEL","#6b4e16"],["🏦 NEO BANK","#1e3a5f"],["🏥 HOSPITAL","#0f766e"]];
+  ["🛡 ARMOR SHOP","#2a3a55"],["🏠 MY HOME","#14532d"],["🛂 STATE BORDER  ·  CHECKPOINT","#7a1f1f"],["🎖 BORDER BASE","#3d4a1f"],["🌆 NEO CITY  →","#5b21b6"],["🏙 OLD TOWN  ←","#9a3412"],["🎰 CASINO","#7f1d1d"],["🏨 GRAND HOTEL","#6b4e16"],["🏦 BANK","#1e3a5f"],["🏥 HOSPITAL","#0f766e"]];
 (() => {
   const c = signCanvas.getContext("2d");
   SIGNS.forEach(([text, bg], i) => {
@@ -1658,11 +1674,138 @@ R2X.forEach(r => { for (let t = -220; t <= 220; t += 40) { const z = t + 3, x = 
 R2X.forEach(rx => R2Z.forEach(rz => [[1,1],[-1,-1]].forEach(([sx, sz]) => addSignal(rx, rz, sx, sz))));
 tlMesh = tlLit.map(g => g.map(mesh));
 
+// ================= Pavement (blocks) instead of grass =================
+const PAVED = [];
+for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (!(i === 3 && j === 3)) PAVED.push([ROADS[i]+8, ROADS[j]+8, ROADS[i+1]-8, ROADS[j+1]-8]);
+const paved = (x, z) => PAVED.some(r => x > r[0]-1 && x < r[2]+1 && z > r[1]-1 && z < r[3]+1);
+PAVED.forEach(r => flat((r[0]+r[2])/2, 0.03, (r[1]+r[3])/2, r[2]-r[0], r[3]-r[1], [0.68,0.64,0.57], PAVE));
+for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) flat((R2X[i]+R2X[i+1])/2, 0.03, (R2Z[j]+R2Z[j+1])/2, R2X[i+1]-R2X[i]-16, R2Z[j+1]-R2Z[j]-16, [0.52,0.55,0.62], PAVE);
+
+// ================= Old Town: Bank =================
+const BANK1 = { x: -36, z: -106 };
+(() => {
+  const { x, z } = BANK1;
+  buildRoom(x, z, 24, 18, 9, [0.82,0.8,0.74], BRICK, 5, [0.7,0.68,0.64], "s");
+  box(world, x, 9.2, z, 25, 0.7, 19, [0.3,0.3,0.34], PAINT);
+  for (let i = -2; i <= 2; i++) cyl(world, x + i*4.4, 0, z + 10.4, 0.6, 0.55, 8.4, [0.95,0.93,0.88], PAINT, 12);
+  box(world, x, 8.4, z + 10.4, 21, 0.8, 2.4, [0.95,0.93,0.88], PAINT);
+  tri(world, [x-11,9.9,z+10.8],[x+11,9.9,z+10.8],[x,13.4,z+10.8], [0.9,0.88,0.82], PLAIN, [x, 11, z + 10]);
+  signAt(30, x, 6.2, z + 9.5, 14, 0, 1);
+  box(world, x, 0.09, z - 5, 14, 1.2, 1, [0.3,0.2,0.12]); solid(x, z - 5, 14, 1); box(world, x, 1.3, z - 5, 14, 1.6, 0.06, [0.4,0.6,0.7], GLASS);
+  cyl(world, x + 8, 0.09, z - 6, 2.2, 2.2, 0.4, [0.45,0.46,0.5], PAINT, 14); box(world, x + 8, 0.5, z - 6, 2.6, 2.6, 0.3, [0.35,0.36,0.4], PAINT); solid(x + 8, z - 6, 4.4, 4.4);
+  [-6,0,6].forEach(a => chair(x + a, z + 2, [0.1,0.2,0.4]));
+  box(world, x + 10.4, 0, z + 12.5, 0.8, 2.2, 0.6, [0.1,0.3,0.55], PAINT); box(world, x + 10.4, 1.4, z + 12.18, 0.5, 0.5, 0.05, [0.4,1,0.6], LIGHT);
+  [-9,9].forEach(a => { box(world, x + a, 0, z + 5, 1.2, 1.4, 1.2, [0.35,0.2,0.1]); });
+})();
+
+// ================= Rocket launch pad =================
+const RK = { x: 800, z: -210 };
+(() => {
+  const { x, z } = RK, steel = [0.62,0.64,0.68], red = [0.8,0.12,0.1], white = [0.94,0.95,0.97];
+  box(world, x, 0, z, 100, 0.15, 100, [0.5,0.5,0.53], PAVE);
+  flat(x, 0.17, z, 22, 22, [0.2,0.2,0.22], PAVE);
+  cyl(world, x, 0.15, z, 9, 9, 1.1, [0.28,0.28,0.31], PAINT, 20);
+  [0,1,2,3].forEach(k => { const a = k*Math.PI/2 + Math.PI/4; box(world, x + Math.sin(a)*7, 1.2, z + Math.cos(a)*7, 1.2, 1.2, 1.2, [0.85,0.7,0.1]); });
+  solid(x, z, 9, 9);
+  // launch tower
+  const tx = x + 14;
+  [[-3,-3],[3,-3],[-3,3],[3,3]].forEach(([a, b]) => box(world, tx + a, 0, z + b, 0.7, 62, 0.7, red));
+  for (let y = 6; y <= 60; y += 6) {
+    box(world, tx, y, z - 3, 6.7, 0.35, 0.35, white); box(world, tx, y, z + 3, 6.7, 0.35, 0.35, white);
+    box(world, tx - 3, y, z, 0.35, 0.35, 6.7, white); box(world, tx + 3, y, z, 0.35, 0.35, 6.7, white);
+    box(world, tx, y - 3, z - 3, 0.25, 6, 0.25, steel); box(world, tx, y - 3, z + 3, 0.25, 6, 0.25, steel);
+  }
+  box(world, tx, 62, z, 7.5, 0.6, 7.5, steel); cyl(world, tx, 62.6, z, 0.2, 0.2, 7, steel, PAINT, 6); box(world, tx, 69, z, 0.8, 0.6, 0.8, [1,0.2,0.2], LIGHT);
+  box(world, x + 7.5, 38, z, 8, 1.4, 1.4, steel); box(world, x + 3.6, 37.4, z, 0.9, 2.6, 2.2, steel);   // arm
+  box(world, x + 7.5, 24, z, 8, 1.4, 1.4, steel); box(world, x + 3.6, 23.4, z, 0.9, 2.6, 2.2, steel);
+  solid(tx, z, 7, 7);
+  // fuel tanks + pipe
+  [[36,-30],[36,-44]].forEach(([a, b]) => { ball(world, x + a, 5.4, z + b, 5, 5, 5, white, PAINT, 0, 8, 14); [[-3,-3],[3,-3],[-3,3],[3,3]].forEach(([p, q]) => box(world, x + a + p, 0, z + b + q, 0.5, 4, 0.5, steel)); solid(x + a, z + b, 10, 10); });
+  box(world, x + 20, 0.2, z - 30, 32, 0.7, 0.7, [0.85,0.5,0.1]); box(world, x + 6, 0.2, z - 15, 0.7, 0.7, 30, [0.85,0.5,0.1]);
+  // control bunker
+  const bx = x - 34, bz = z + 30;
+  box(world, bx, 0, bz, 22, 7, 12, [0.72,0.72,0.74], BRICK); box(world, bx, 7, bz, 23, 0.5, 13, [0.3,0.3,0.34], PAINT);
+  box(world, bx, 3, bz + 6.05, 16, 2.2, 0.1, [0.1,0.2,0.3], GLASS); box(world, bx + 5, 0, bz + 6.1, 2.2, 2.6, 0.2, [0.25,0.25,0.3], PAINT);
+  cyl(world, bx - 6, 7.5, bz, 0.25, 0.25, 4, steel, PAINT, 6); ball(world, bx - 6, 12, bz, 2.8, 0.9, 2.8, white, PAINT, 0, 4, 12);
+  box(world, bx + 6, 7.5, bz, 0.3, 5, 0.3, steel); box(world, bx + 6, 12.5, bz, 0.8, 0.5, 0.8, [1,0.2,0.2], LIGHT);
+  solid(bx, bz, 22, 12);
+  // hangar
+  const hx = x + 34, hz = z + 30;
+  box(world, hx, 0, hz, 26, 18, 22, [0.82,0.83,0.86], PAINT); box(world, hx, 18, hz, 27, 0.6, 23, [0.35,0.37,0.42], PAINT);
+  box(world, hx, 0, hz + 11.05, 14, 14, 0.1, [0.15,0.17,0.22], PAINT); box(world, hx, 14, hz + 11.1, 14, 0.5, 0.1, red);
+  solid(hx, hz, 26, 22);
+  // lying rocket on a transporter
+  const lx = x - 34, lz = z - 46;
+  box(world, lx, 0.8, lz + 18, 6, 0.6, 38, [0.25,0.27,0.3], PAINT); solid(lx, lz + 18, 6, 38);
+  [[-3,2],[3,2],[-3,18],[3,18],[-3,34],[3,34]].forEach(([a, b]) => cyl(world, lx + a, 0, lz + b, 0.8, 0.8, 0.8, [0.1,0.1,0.1], PAINT, 8));
+  cylz(world, lx, 3.4, lz + 2, 2.2, 2.2, 22, white, PAINT, 14); cylz(world, lx, 3.4, lz + 12, 2.25, 2.25, 1.5, [0.08,0.08,0.1], PAINT, 14);
+  cylz(world, lx, 3.4, lz + 24, 2.2, 1.5, 3, white, PAINT, 14); cylz(world, lx, 3.4, lz + 27, 1.5, 0.1, 6, red, PAINT, 14);
+  [[0,1],[1,0],[0,-1],[-1,0]].forEach(([a, b]) => box(world, lx + a*2.9, 3.4 + b*2.9 - 0.2, lz + 5, a ? 0.4 : 0.4, b ? 3 : 1.2, 5, red));
+  cylz(world, lx, 3.4, lz - 0.5, 1.2, 0.8, 2.5, [0.25,0.25,0.28], PAINT, 12);
+  // floodlight towers + gate + fence
+  [[-46,-46],[46,-46],[-46,46],[46,46]].forEach(([a, b]) => { cyl(world, x + a, 0.15, z + b, 0.3, 0.2, 12, steel, PAINT, 6); box(world, x + a, 12, z + b, 2.4, 0.5, 1.2, [1,0.95,0.7], LIGHT); lamps.push([x + a, z + b]); trunks.push([x + a, z + b]); });
+  const F = [0.55,0.57,0.6];
+  wallBox(x - 55, z - 55, x + 55, z - 55, 3, F, PLAIN, 0.6); wallBox(x - 55, z - 55, x - 55, z + 55, 3, F, PLAIN, 0.6); wallBox(x + 55, z - 55, x + 55, z + 55, 3, F, PLAIN, 0.6);
+  wallBox(x - 55, z + 55, x - 11, z + 55, 3, F, PLAIN, 0.6); wallBox(x + 11, z + 55, x + 55, z + 55, 3, F, PLAIN, 0.6);
+  [-11, 11].forEach(a => { box(world, x + a, 0, z + 55, 1.8, 5.5, 1.8, red); box(world, x + a, 5.5, z + 55, 2.2, 0.4, 2.2, white); solid(x + a, z + 55, 1.8, 1.8); });
+  box(world, x, 5.2, z + 55, 20, 0.6, 0.5, white); box(world, x, 5.8, z + 55, 20, 0.1, 0.55, red);
+  // road from highway
+  flat(x, 0.05, (z + 55 - 6) / 2 + 0, 12, Math.abs(-6 - (z + 55)), [0.17,0.17,0.19], ROAD);
+  for (let t = z + 50; t < -12; t += 8) box(world, x, 0.06, t, 0.3, 0.02, 3.5, [0.95,0.75,0.15]);
+})();
+// rocket (dynamic) meshes
+const rocketBody = (() => {
+  const m = [], white = [0.95,0.96,0.98], red = [0.8,0.12,0.1], dark = [0.08,0.08,0.1], steel = [0.35,0.36,0.4];
+  [[0,0],[1.7,0],[-1.7,0],[0,1.7],[0,-1.7]].forEach(([a, b]) => cyl(m, a, 0, b, 1.5, 0.9, 3, steel, PAINT, 10));
+  cyl(m, 0, 2.5, 0, 3.3, 3.2, 30, white, PAINT, 18);
+  cyl(m, 0, 10, 0, 3.32, 3.32, 1.4, dark, PAINT, 18); cyl(m, 0, 27, 0, 3.32, 3.32, 1.6, red, PAINT, 18);
+  cyl(m, 0, 32.5, 0, 3.2, 2.4, 3, white, PAINT, 18); cyl(m, 0, 35.5, 0, 2.4, 2.4, 10, white, PAINT, 16);
+  cyl(m, 0, 41, 0, 2.42, 2.42, 1.2, dark, PAINT, 16); cyl(m, 0, 45.5, 0, 2.4, 0.15, 7.5, red, PAINT, 16);
+  [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a, b]) => box(m, a*4.4, 2.5, b*4.4, a ? 2.6 : 0.5, 9, b ? 2.6 : 0.5, red));
+  [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a, b]) => box(m, a*3.34, 17, b*3.34, a ? 0.1 : 0.9, 0.9, b ? 0.1 : 0.9, [0.1,0.3,0.5], GLASS));
+  [[1,0],[-1,0]].forEach(([a]) => { box(m, a*3.35, 20, 0, 0.12, 5, 1.8, [0.1,0.2,0.6], PAINT); });
+  return mesh(m);
+})();
+const rocketFlame = (() => {
+  const m = [];
+  cyl(m, 0, -20, 0, 0.1, 2.6, 20, [1,0.55,0.08], LIGHT, 10); cyl(m, 0, -14, 0, 0.1, 1.5, 14, [1,0.92,0.55], LIGHT, 8);
+  return mesh(m);
+})();
+const rocketSmoke = (() => {
+  const m = [];
+  for (let i = 0; i < 14; i++) { const a = i*2.4, r = 5 + (i % 4)*3; ball(m, Math.sin(a)*r, 2 + (i % 3)*2, Math.cos(a)*r, 6, 4 + (i % 3), 6, [0.9 - (i % 3)*0.07, 0.9 - (i % 3)*0.07, 0.92 - (i % 3)*0.05], PLAIN, 0.2, 4, 8); }
+  return mesh(m);
+})();
+const RK_CYCLE = 300;
+function rocketPhase() {
+  const t = (Date.now() / 1000) % RK_CYCLE;
+  if (t < 225) return { t, y: 0, flame: 0, smoke: 0, count: 225 - t };
+  if (t < 240) return { t, y: 0, flame: 0, smoke: 0, count: 240 - t };
+  if (t < 246) return { t, y: 0, flame: 0.35 + (t-240)/6*0.6, smoke: (t-240)/6, count: 0 };
+  const u = t - 246, y = 0.5 * 1.7 * u * u;
+  return { t, y: y > 1600 ? -1 : y, flame: 1.4, smoke: Math.min(3, 1 + u*0.08), count: 0 };
+}
+function rocketDraw(list) {
+  if (Math.hypot(RK.x - player.x, RK.z - player.z) > (hd ? 900 : 520)) return;
+  const ph = rocketPhase(), sh = ph.t > 240 ? Math.sin(ph.t * 60) * 0.12 * (ph.flame > 1 ? 0.3 : 1) : 0;
+  if (ph.y >= 0) {
+    list.push([rocketBody, place(RK.x + sh, 1.2 + ph.y, RK.z, 0)]);
+    if (ph.flame > 0) list.push([rocketFlame, mul(place(RK.x + sh, 3.7 + ph.y, RK.z, 0), [1,0,0,0, 0,ph.flame*(0.85 + 0.15*Math.sin(Date.now()/40)),0,0, 0,0,1,0, 0,0,0,1])]);
+  }
+  if (ph.smoke > 0 && ph.t < 292) { const s = ph.smoke; list.push([rocketSmoke, mul(place(RK.x, 0.4, RK.z, ph.t * 0.05), [s,0,0,0, 0,s*0.7,0,0, 0,0,s,0, 0,0,0,1])]); }
+}
+const rocketHint = () => {
+  if (Math.hypot(RK.x - player.x, RK.z - player.z) > 160) return "";
+  const ph = rocketPhase();
+  return ph.t < 225 ? "🚀 Next launch: " + Math.ceil(ph.count) + "s" : ph.t < 240 ? "🚀 COUNTDOWN... " + Math.ceil(ph.count) : ph.t < 246 ? "🔥 IGNITION!" : "🚀 LIFT OFF!";
+};
+
 // Trees
 let planted = 0;
-while (planted < 230) {
+while (planted < 150) {
   const x = rand()*384 - 192, z = rand()*384 - 192;
   if (!free(x, z, 4)) continue;
+  if (paved(x, z) && rand() < 0.7) continue;
   const s = 0.8 + rand()*0.6;
   const green = pick([[0.13,0.36,0.11],[0.22,0.46,0.12],[0.09,0.30,0.16],[0.36,0.46,0.10]]);
   cyl(world, x, 0, z, 0.55*s, 0.3*s, 3.6*s, [0.34,0.22,0.12], PLAIN, 8);
@@ -1679,7 +1822,7 @@ while (planted < 230) {
 // ઘાસ, ફૂલ, ઝાડી, પથ્થર
 for (let i = 0; i < 4200; i++) {
   const x = rand()*390 - 195, z = rand()*390 - 195;
-  if (!free(x, z, 3)) continue;
+  if (!free(x, z, 3) || paved(x, z)) continue;
   const s = 0.35 + rand()*0.5, g = [0.28 + rand()*0.15, 0.52 + rand()*0.15, 0.14];
   [[0.25,0],[-0.12,0.22],[-0.12,-0.22]].forEach(([dx,dz]) =>
     [[x+dx-0.09,0,z+dz], [x+dx+0.09,0,z+dz], [x+dx*1.8, s, z+dz*1.8]].forEach(v => vert(world, v, [0,1,0], g, PLAIN)));
@@ -2035,6 +2178,7 @@ function update(dt) {
   train = trainState(); bus = busState(); plane = planeState();
   updateTraffic();
   if (chooser.open) { player.speed = 0; return; }
+  if (P.jail > 0) { player.speed = 0; P.jail -= dt; if (P.jail <= 0) say("Chhutkaro! Have kaydo paalo 😉", 3000); return; }
   const stickOn = touch.mode && touch.id !== null;
   const dead = v => Math.abs(v) < 0.14 ? 0 : v;
   const forward = Math.max(-1, Math.min(1, (keys.w ? 1 : 0) - (keys.s ? 1 : 0) + (stickOn ? -dead(touch.jy) : 0)));
@@ -2161,10 +2305,11 @@ function updateNpcs(dt) {
       n.x = p[0] + (q[0]-p[0])*k; n.z = p[1] + (q[1]-p[1])*k;
       n.a = Math.atan2(q[0]-p[0], q[1]-p[1]);
     }
+    combatNpc(n, dt);
     stride(n, dt);
   });
 }
-const nearNpc = () => player.v >= 0 ? null : npcs.find(n => Math.hypot(n.x-player.x, n.z-player.z) < 3.5) || null;
+const nearNpc = () => player.v >= 0 ? null : npcs.find(n => !n.dead && Math.hypot(n.x-player.x, n.z-player.z) < 3.5) || null;
 let talking = null;
 function talk() {
   const n = nearNpc();
@@ -2492,6 +2637,236 @@ for (let i = npcs.length - 1; i >= NEW_NPC_START; i--) {
   if (bad) npcs.splice(i, 1);
 }
 
+// ================= Combat / HP / Police =================
+const P = { hp: 100, max: 100, wanted: 0, safeT: 0, lastHit: -1e9, jail: 0, cd: 0, msg: "", msgUntil: 0, shots: [], cruisers: [], nextDispatch: 0, target: null, targetT: 0, flash: 0, noticeAt: 0, clearAt: 0, shooters: 0 };
+player.punchT = 0;
+const isCop = n => /^(Patrol|Police|Constable)/.test(n.name);
+const isFighter = n => /^(Mafia|Goon|Don|Soldier|Commander|Gate guard|Border|Bank guard|Guard)/.test(n.name);
+const ARMOR_MULT = [1, 0.75, 0.55, 0.4];
+const armorMult = () => ARMOR_MULT[Number.isFinite(myCode) ? decodeAvatar(myCode).armor : 0] || 1;
+const nowMs = () => performance.now();
+function say(t, ms = 3500) { P.msg = t; P.msgUntil = nowMs() + ms; }
+function initN(n) {
+  if (n.maxhp) return;
+  n.maxhp = isCop(n) ? 120 : isFighter(n) ? 140 : 60; n.hp = n.maxhp;
+  n.ox = 0; n.oz = 0; n.panic = 0; n.aggro = 0; n.flinch = 0; n.punchT = 0; n.lastAtk = 0; n.lastShot = 0; n.hitCd = 0;
+}
+function hurtMe(d) {
+  if (P.hp <= 0 || P.jail > 0) return;
+  P.hp -= d * armorMult() * (player.v >= 0 ? 0.6 : 1); P.lastHit = nowMs(); P.flash = 1;
+  if (P.hp <= 0) knockedOut();
+}
+function leaveCarNow() {
+  if (riding) { try { leaveRide(); } catch (e) {} riding = false; }
+  if (player.v >= 0) { const v = vehicles[player.v]; if (v) { v.x = player.x + 3; v.z = player.z; } player.v = -1; }
+  player.speed = 0; player.y = 0;
+}
+function clearPolice() {
+  P.cruisers.length = 0;
+  for (let i = npcs.length - 1; i >= 0; i--) if (npcs[i].temp) npcs.splice(i, 1);
+}
+function knockedOut() {
+  leaveCarNow(); P.hp = P.max; P.wanted = 0; P.jail = 4; clearPolice();
+  player.x = HOME.x + (Math.random()*4 - 2); player.z = HOME.z + 15; player.a = Math.PI; view.yaw = Math.PI;
+  say("💀 Tame behosh thai gaya — Hospital ma sarvar karine ghar par moklya! (HP full)", 6000);
+}
+function arrest() {
+  if (P.jail > 0) return;
+  leaveCarNow(); P.wanted = 0; P.jail = 6; P.hp = Math.max(P.hp, 45);
+  player.x = 120; player.z = -26; player.a = 0; view.yaw = 0; clearPolice();
+  say("🚔 Police e ARREST karyo! Police station ma 6 second...", 6000);
+}
+const copNear = r => npcs.some(c => isCop(c) && !c.dead && Math.hypot(c.x-player.x, c.z-player.z) < r) ||
+  traffic.some(t => t.police && Math.hypot(t.x-player.x, t.z-player.z) < r) || P.cruisers.some(c => Math.hypot(c.x-player.x, c.z-player.z) < r);
+function crime(level) {
+  if (P.wanted === 0 && !copNear(110)) {
+    if (nowMs() > P.noticeAt) { say("🤫 Koi police ni nazar ma nathi — jaldi bhagi jao!", 3000); P.noticeAt = nowMs() + 6000; }
+    return;
+  }
+  const before = P.wanted;
+  P.wanted = Math.min(5, level >= 2 ? Math.max(P.wanted + 1, 2) : Math.max(P.wanted, 1));
+  P.safeT = 0;
+  if (P.wanted > before) say("🚨 Wanted " + "★".repeat(P.wanted) + " — Police tamari pachhal padi!", 3500);
+}
+function witnessScare(src, r) {
+  npcs.forEach(o => { if (o === src || o.dead || isCop(o) || isFighter(o)) return; if (Math.hypot(o.x-src.x, o.z-src.z) < r) { initN(o); o.panic = Math.max(o.panic, 7); } });
+}
+function killNpc(n) {
+  n.dead = true; n.dx = n.x; n.dz = n.z; n.deadAt = nowMs(); n.hp = 0;
+  crime(2); witnessScare(n, 35); say("💀 " + n.name + " mari gayo!", 3000);
+}
+function hitNpc(n, dmg) {
+  initN(n); if (n.dead) return;
+  n.hp -= dmg; n.flinch = 0.3; P.target = n; P.targetT = nowMs();
+  const dx = n.x - player.x, dz = n.z - player.z, d = Math.hypot(dx, dz) || 1;
+  if (!blocked(n.x + dx/d*0.9, n.z + dz/d*0.9, 0.4, false)) { n.ox += dx/d*0.9; n.oz += dz/d*0.9; }
+  crime(isCop(n) ? 2 : 1);
+  if (n.hp <= 0) { killNpc(n); return; }
+  if (isCop(n) || isFighter(n)) n.aggro = 25; else n.panic = 9;
+  witnessScare(n, 22);
+  talking = { text: n.name + ": " + ["Aray! Kem maro chho?", "Madad karo! Police!", "Mane chhodi do!", "Tame shu kari rahya cho?"][(Math.random()*4)|0], until: nowMs() + 2200 };
+}
+function punch() {
+  if (riding || player.v >= 0 || P.jail > 0 || P.hp <= 0 || P.cd > 0) return;
+  P.cd = 0.45; player.punchT = 0.28;
+  let best = null, bd = 3.2;
+  npcs.forEach(n => {
+    if (n.dead) return;
+    const dx = n.x - player.x, dz = n.z - player.z, d = Math.hypot(dx, dz);
+    if (d < bd && Math.abs(angDiff(Math.atan2(dx, dz), player.a)) < 1.25) { best = n; bd = d; }
+  });
+  if (best) hitNpc(best, 14 + Math.random()*6);
+}
+function moveNpc(n, goal, spd, dt) {
+  const cx = n.x + n.ox, cz = n.z + n.oz, dx = goal[0]-cx, dz = goal[1]-cz, d = Math.hypot(dx, dz) || 1, st = Math.min(spd*dt, d);
+  const ux = dx/d*st, uz = dz/d*st;
+  let mx = 0, mz = 0;
+  if (!blocked(cx+ux, cz+uz, 0.45, false)) { mx = ux; mz = uz; }
+  else if (!blocked(cx+ux, cz, 0.45, false)) mx = ux;
+  else if (!blocked(cx, cz+uz, 0.45, false)) mz = uz;
+  n.ox += mx; n.oz += mz;
+  if (mx || mz) n.a = Math.atan2(mx, mz);
+}
+function shoot(n, now) {
+  if (now - n.lastShot < 1300 || P.shooters >= 2) return;
+  n.lastShot = now; P.shooters++; n.punchT = 0.25;
+  P.shots.push({ x: n.x, z: n.z, tx: player.x, tz: player.z, t: 0 });
+  if (Math.random() < 0.5) hurtMe(4);
+}
+function combatNpc(n, dt) {
+  const stand = !n.path && !n.legs;
+  if (stand) { if (n.bx === undefined) { n.bx = n.x; n.bz = n.z; } n.x = n.bx; n.z = n.bz; }
+  if (n.dead) {
+    n.x = n.dx; n.z = n.dz;
+    if (nowMs() - n.deadAt > 35000) { n.dead = false; n.hp = n.maxhp; n.ox = n.oz = 0; n.panic = n.aggro = 0; }
+    return;
+  }
+  if (!n.maxhp) initN(n);
+  const now = nowMs(), bx = n.x, bz = n.z;
+  const dbx = n.lbx === undefined ? 0 : bx - n.lbx, dbz = n.lbx === undefined ? 0 : bz - n.lbz; n.lbx = bx; n.lbz = bz;
+  const dpx = player.x - (bx + n.ox), dpz = player.z - (bz + n.oz), d = Math.hypot(dpx, dpz);
+  n.flinch = Math.max(0, n.flinch - dt); n.punchT = Math.max(0, n.punchT - dt);
+  const live = P.hp > 0 && P.jail <= 0 && !riding;
+  let goal = null, spd = 0, face = false;
+  if (isCop(n) && P.wanted > 0 && live && d < 80) {
+    face = true;
+    if (d < 20 + P.wanted*5) {
+      goal = [player.x, player.z]; spd = 6 + P.wanted;
+      if (d < 2.4 && (player.v < 0 || Math.abs(player.speed) < 10)) arrest();
+    } else { goal = [player.x, player.z]; spd = 4.6; shoot(n, now); }
+  } else if (n.aggro > 0 && live) {
+    n.aggro -= dt; face = true; if (d > 45) n.aggro = 0;
+    if (d > 2.0) { goal = [player.x, player.z]; spd = 4.5; }
+    else if (now - n.lastAtk > 1000) { n.lastAtk = now; n.punchT = 0.3; hurtMe(isCop(n) ? 6 : 7); }
+  } else if (n.panic > 0) {
+    n.panic -= dt; goal = [bx + n.ox - dpx*5, bz + n.oz - dpz*5]; spd = 6.2;
+  } else if (stand && d < 5 && !riding) {
+    n.a += angDiff(Math.atan2(dpx, dpz), n.a) * Math.min(1, dt*5);
+  }
+  if (goal) { n.ox -= dbx; n.oz -= dbz; moveNpc(n, goal, spd, dt); }
+  else if (n.ox || n.oz) { const m = Math.hypot(n.ox, n.oz); if (m > 0.05) { const k = Math.min(1, 5*dt/m); n.ox -= n.ox*k; n.oz -= n.oz*k; } else n.ox = n.oz = 0; }
+  n.x = bx + n.ox; n.z = bz + n.oz;
+  if (face) n.a = Math.atan2(dpx, dpz);
+}
+function dispatchCruiser() {
+  for (let k = 0; k < 16; k++) {
+    const ang = Math.random()*6.283, r = 85 + Math.random()*30, x = player.x + Math.sin(ang)*r, z = player.z + Math.cos(ang)*r;
+    if (x > -LIMIT + 12 && x < XMAX - 12 && Math.abs(z) < LIMIT - 12 && !blocked(x, z, 2.6, true)) { P.cruisers.push({ x, z, a: ang + Math.PI, born: nowMs(), deployed: false }); return; }
+  }
+}
+function updateCruisers(dt) {
+  const now = nowMs();
+  if (P.wanted >= 2 && P.cruisers.length < Math.min(3, P.wanted) && now > P.nextDispatch) { dispatchCruiser(); P.nextDispatch = now + 6000; }
+  P.cruisers.forEach(c => {
+    if (c.deployed) return;
+    const dx = player.x - c.x, dz = player.z - c.z, d = Math.hypot(dx, dz);
+    if (d > 16 && now - c.born < 25000) {
+      const want = Math.atan2(dx, dz);
+      for (const off of [0, 0.5, -0.5, 1, -1, 1.7, -1.7]) {
+        const h = want + off, nx = c.x + Math.sin(h)*26*dt, nz = c.z + Math.cos(h)*26*dt;
+        if (!blocked(nx, nz, 2.2, true)) { c.x = nx; c.z = nz; c.a = h; break; }
+      }
+    } else {
+      c.deployed = true;
+      for (let i = 0; i < 2; i++) { const cop = { name: "Police", model: police, x: c.x + (i ? 2.8 : -2.8), z: c.z + 2.5, a: 0, line: "Ruko! Police!", v: -1, temp: true }; if (blocked(cop.x, cop.z, 0.4, false)) { cop.x = c.x; cop.z = c.z + 4; } npcs.push(cop); initN(cop); }
+    }
+  });
+  if (P.wanted === 0 && (P.cruisers.length || npcs.some(n => n.temp))) { if (!P.clearAt) P.clearAt = now + 6000; else if (now > P.clearAt) { clearPolice(); P.clearAt = 0; } } else P.clearAt = 0;
+}
+const hudEl = { fill: document.getElementById("hpFill"), txt: document.getElementById("hpTxt"), stars: document.getElementById("stars"), tgt: document.getElementById("tgt"), tgtFill: document.getElementById("tgtFill"), tgtName: document.getElementById("tgtName"), msg: document.getElementById("hmsg"), hurt: document.getElementById("hurt") };
+const hudLast = {};
+function setIf(el, key, prop, val) { if (hudLast[key] !== val) { hudLast[key] = val; el[prop] = val; } }
+function updateHud(dt) {
+  const hp = Math.max(0, Math.round(P.hp)), now = nowMs();
+  setIf(hudEl.fill.style, "fw", "width", (P.hp / P.max * 100) + "%");
+  setIf(hudEl.fill.style, "fc", "background", P.hp > 55 ? "#2ecc71" : P.hp > 28 ? "#f1c40f" : "#e74c3c");
+  setIf(hudEl.txt, "ht", "textContent", "❤ " + hp + " / " + P.max + (armorMult() < 1 ? "  🛡 -" + Math.round((1 - armorMult())*100) + "%" : ""));
+  setIf(hudEl.stars, "st", "textContent", P.wanted ? "🚨 " + "★".repeat(P.wanted) + "☆".repeat(5 - P.wanted) : "");
+  const showT = P.target && now - P.targetT < 4000;
+  setIf(hudEl.tgt.style, "td", "display", showT ? "block" : "none");
+  if (showT) { setIf(hudEl.tgtName, "tn", "textContent", P.target.name + (P.target.dead ? " 💀" : "")); setIf(hudEl.tgtFill.style, "tf", "width", Math.max(0, P.target.hp / P.target.maxhp * 100) + "%"); }
+  const m = now < P.msgUntil ? P.msg : "";
+  setIf(hudEl.msg, "hm", "textContent", m); setIf(hudEl.msg.style, "hmd", "display", m ? "block" : "none");
+  setIf(hudEl.hurt.style, "hu", "opacity", String(Math.round(P.flash*20)/20)); P.flash = Math.max(0, P.flash - dt*1.8);
+}
+function updateCombat(dt) {
+  if (chooser.open) return;
+  P.shooters = 0; P.cd = Math.max(0, P.cd - dt); player.punchT = Math.max(0, player.punchT - dt);
+  const now = nowMs();
+  if (keys.g) punch();
+  if (P.hp > 0 && P.hp < P.max && now - P.lastHit > 6000) P.hp = Math.min(P.max, P.hp + dt * 2.5);
+  if (player.v >= 0 && Math.abs(player.speed) > 10) npcs.forEach(n => {
+    if (n.dead || n.hitCd > now || Math.hypot(n.x-player.x, n.z-player.z) > 2.6) return;
+    initN(n); n.hitCd = now + 700; hitNpc(n, 38);
+  });
+  P.shots = P.shots.filter(s => (s.t += dt) < 0.25);
+  updateCruisers(dt);
+  if (P.wanted > 0) {
+    P.safeT = copNear(90) ? 0 : P.safeT + dt;
+    if (P.safeT > 12) { P.wanted--; P.safeT = 8; if (!P.wanted) say("✅ Police ni nazar thi bachi gaya!", 3000); }
+  }
+  updateHud(dt);
+}
+const bulletMesh = mesh((() => { const m = []; box(m, 0, 0, 0, 0.22, 0.22, 1.1, [1,0.9,0.3], LIGHT); return m; })());
+function drawCombat(list) {
+  P.cruisers.forEach(c => {
+    if (Math.hypot(c.x-player.x, c.z-player.z) > 170) return;
+    list.push([policeCar.body, place(c.x, 0, c.z, c.a)]);
+    list.push([Math.floor(performance.now()/230) % 2 ? policeCar.flashA : policeCar.flashB, place(c.x, 0, c.z, c.a)]);
+  });
+  P.shots.forEach(s => { const k = s.t / 0.25; list.push([bulletMesh, place(s.x + (s.tx-s.x)*k, 1.8, s.z + (s.tz-s.z)*k, Math.atan2(s.tx-s.x, s.tz-s.z))]); });
+}
+
+// ================= NPCs: bank, rocket site, foot patrols =================
+const scientistM = person([0.96,0.96,0.98], { pants: [0.3,0.32,0.4], skin: SKIN[1], hair: HAIR[1] });
+const engineerM = person([0.95,0.45,0.08], { pants: [0.2,0.22,0.3], skin: SKIN[2], hair: HAIR[0] });
+const tellerF = person([0.2,0.35,0.6], { female: true, pants: [0.12,0.16,0.28], skin: SKIN[0], hair: HAIR[2] });
+const NPC_COUNT_BEFORE_NEW = npcs.length;
+standing("Bank manager", suitM, BANK1.x - 3, BANK1.z - 7.2, 0, "Account kholavu chhe? Vault ma Old Town nu badhu gold chhe!");
+standing("Teller", tellerF, BANK1.x + 3, BANK1.z - 7.2, 0, "Namaste! Paisa jama karavava chhe?");
+standing("Bank guard", police, BANK1.x - 9, BANK1.z + 7.2, Math.PI, "Bank ma shanti rakho.");
+standing("Customer", npcModels[2], BANK1.x + 1, BANK1.z + 1.2, Math.PI, "Line ma ubho chhu.");
+standing("Scientist", scientistM, RK.x - 8, RK.z + 18, 0, "Rocket ni countdown har 5 minute e chale chhe!");
+standing("Scientist", scientistM, RK.x - 34, RK.z + 38, 0, "Control room ma badhu green chhe.");
+standing("Engineer", engineerM, RK.x - 30, RK.z - 20, Math.PI/2, "Lying rocket ne agle launch mate taiyar kariye chhiye.");
+standing("Engineer", engineerM, RK.x + 24, RK.z - 20, 0, "Tower ni hook check kari.");
+standing("Gate guard", soldier, RK.x + 8, RK.z + 52, 0, "Launch site. Dur ubha raho jyare engine chalu thay!");
+walker("Engineer", engineerM, loop(RK.x - 20, RK.z + 10, RK.x + 4, RK.z + 22), 1.8, 0, "Pad safety check chalu chhe.");
+walker("Scientist", scientistM, loop(RK.x - 28, RK.z + 4, RK.x - 8, RK.z + 12), 1.6, 40, "Fuel level 100%!");
+for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+  const path = loop(ROADS[i] + 6, ROADS[j] + 6, ROADS[i+1] - 6, ROADS[j+1] - 6), n = i*4 + j;
+  walker("Patrol", police, path, 2.5, (n * 61) % 190, "Shehar ma shanti jaruri chhe. Kaydo todsho to arrest!");
+  if ((i === 1 || i === 2) && (j === 1 || j === 2)) walker("Patrol", police, path.slice().reverse(), 2.5, 90 + (n * 37) % 100, "Hu patrol par chhu — tame kai karyu to pakadi laish!");
+}
+for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) if ((i + j) % 2 === 0)
+  walker("Patrol", police, loop(R2X[i] + 6, R2Z[j] + 6, R2X[i+1] - 6, R2Z[j+1] - 6), 2.6, (i*6 + j) * 29 % 190, "Neo City ma kadak patrol chalu chhe.");
+for (let i = npcs.length - 1; i >= NPC_COUNT_BEFORE_NEW; i--) {
+  const n = npcs[i], pts = n.path ? n.path : [[n.x, n.z]];
+  let bad = false;
+  for (let a = 0; a < pts.length && !bad; a++) { const A = pts[a], B = pts[(a+1) % pts.length]; for (let k = 0; k <= 16; k++) if (blocked(A[0] + (B[0]-A[0])*k/16, A[1] + (B[1]-A[1])*k/16, 0.4, false)) { bad = true; break; } }
+  if (bad) npcs.splice(i, 1);
+}
+
 
 // ---------- Camera ----------
 function placeTag(el, vp, x, y, z) {
@@ -2538,7 +2913,7 @@ function paintMapStatic() {
   c.closePath(); c.stroke(); c.setLineDash([]);
   c.font = "16px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
   [["🛒",42,-96],["🛡",ARMOR_SHOP.x,ARMOR_SHOP.z],["🏠",HOME.x,HOME.z],["🏛",40,-36],["🚓",120,-30],["🎖",-141,140],["🏫",300,-70],["🚌",300,55],["✈️",80,-300],["🏏",MCG.x,MCG.z],["🏖",-60,315],["🐪",-330,60],
-   ["🛂",BX,0],["🎖",BX,-70],["🎖",BX,70],["🌆",C2.x,C2.z],["🎰",C2.x+40,C2.z-40],["🏨",C2.x-40,C2.z+44],["🏦",C2.x-40,C2.z-44],["🏥",C2.x+120,C2.z+40],["🎩",MAFIA.x,MAFIA.z],["🎩",MAFIA.x,C2.z-120]].forEach(([icon,x,z]) => c.fillText(icon, toMap(x), toMap(z)));
+   ["🛂",BX,0],["🎖",BX,-70],["🎖",BX,70],["🌆",C2.x,C2.z],["🎰",C2.x+40,C2.z-40],["🏨",C2.x-40,C2.z+44],["🏦",C2.x-40,C2.z-44],["🏥",C2.x+120,C2.z+40],["🎩",MAFIA.x,MAFIA.z],["🎩",MAFIA.x,C2.z-120],["🏦",BANK1.x,BANK1.z],["🚀",RK.x,RK.z]].forEach(([icon,x,z]) => c.fillText(icon, toMap(x), toMap(z)));
   STATIONS.forEach(st => c.fillText("🚉", toMap(st.x), toMap(st.z)));
   c.font = "bold 13px sans-serif"; c.fillStyle = "#fff"; c.strokeStyle = "#000"; c.lineWidth = 3;
   [["OLD TOWN",0,-212],["NEO CITY",C2.x,-262]].forEach(([t, x, z]) => { c.strokeText(t, toMap(x), toMap(z)); c.fillText(t, toMap(x), toMap(z)); });
@@ -2555,6 +2930,8 @@ function drawMap() {
   traffic.forEach(t => { if (t.police) { c.fillStyle = (Math.floor(performance.now()/300) % 2) ? "#f33" : "#39f"; c.fillRect(toMap(t.x)-2, toMap(t.z)-2, 4, 4); } });
   c.font = "14px sans-serif"; c.fillText("✈", toMap(plane.x), toMap(plane.z)); c.font = "16px sans-serif";
   const dot = (x, z, col) => { c.fillStyle = col; c.beginPath(); c.arc(toMap(x), toMap(z), 5, 0, 7); c.fill(); };
+  c.fillStyle = "#4da3ff"; npcs.forEach(n => { if (isCop(n) && !n.dead) c.fillRect(toMap(n.x)-1.5, toMap(n.z)-1.5, 3, 3); });
+  P.cruisers.forEach(cr => { c.fillStyle = (Math.floor(performance.now()/250) % 2) ? "#f33" : "#39f"; c.fillRect(toMap(cr.x)-3, toMap(cr.z)-3, 6, 6); });
   Object.values(friends).forEach(f => dot(f.x, f.z, "orange"));
   dot(player.x, player.z, "#00f2fe");
   c.restore();
@@ -2607,16 +2984,17 @@ function sceneList() {
     const v = vehicles[s.v];
     if (v) list.push([v.mesh, place(s.x, 0, s.z, s.a)]);
     if (v && v.type === "car") return;
-    let root = place(s.x, v ? 0.35 : 0, s.z, s.a);
+    let root = s.dead ? placePR(s.x, 0.42, s.z, s.a, Math.PI/2, 0) : place(s.x, v ? 0.35 : 0, s.z, s.a);
     const sc = (s.small ? 0.68 : 1) * (model.scale || 1);
     if (sc !== 1) root = mul(root, [sc,0,0,0, 0,sc,0,0, 0,0,sc,0, 0,0,0,1]);
-    const angle = Math.sin(s.walk || 0) * (s.swing || 0);
+    const angle = s.dead ? 0 : Math.sin(s.walk || 0) * (s.swing || 0), punching = (s.punchT || 0) > 0 && !s.dead;
     list.push([model.body, root]);
     [-1, 1].forEach(side => {
       list.push([model.leg, mul(root, pitch(side*(model.hip || 0.23), 1.15, 0, v ? -1.2 : angle*side))]);
-      list.push([model.arm, mul(root, pitch(side*(model.sh || 0.65), 2.25, 0, v ? -1.0 : -angle*side))]);
+      list.push([model.arm, mul(root, pitch(side*(model.sh || 0.65), 2.25, 0, punching && side === 1 ? -1.55 : v ? -1.0 : -angle*side))]);
     });
   };
+  rocketDraw(list); drawCombat(list);
   actor(player, avatarModel(myCode));
   for (const f of Object.values(friends)) actor(f, avatarModel(f.g));
   npcs.forEach(n => { if (seen(n, hd ? 80 : 55)) actor(n, n.model); });
@@ -2639,6 +3017,7 @@ function frame(now) {
   stride(player, dt);
   Object.values(friends).forEach(f => stride(f, dt));
   updateNpcs(dt);
+  updateCombat(dt);
   const day = timeOfDay();
 
   const ratio = Math.min(devicePixelRatio, hd ? (touchDevice ? 1.25 : 1.75) : 1);
@@ -2727,8 +3106,9 @@ function frame(now) {
     : player.v >= 0 ? "E / 🚗 : ઉતરો" : nearestVehicle() >= 0 ? "E / 🚗 : બેસો"
     : bk === "train" ? "E / 🚗 : Train માં બેસો (" + train.wait + "s)" : bk === "bus" ? "E / 🚗 : Bus માં બેસો (" + bus.wait + "s)" : bk === "plane" ? "E / 🚗 : ✈ Flight માં બેસો (Gate, " + plane.wait + "s)"
     : !npc && !riding && player.v < 0 && plane.docked === false && inAirport() ? "✈ Plane " + Math.round(Math.max(0, PLANE_CYCLE - ((Date.now()/1000) % PLANE_CYCLE))) + "s માં પાછું આવશે"
-    : npc ? "F / 💬 : " + npc.name + " સાથે વાત કરો" : "";
+    : npc ? "F / 💬 : " + npc.name + " સાથે વાત કરો · G / 👊 : મારો" : "";
   if (talking && performance.now() < talking.until) text = talking.text;
+  if (!text) text = rocketHint();
   hint.textContent = text;
   hint.style.display = text ? "block" : "none";
   const clockEl = document.getElementById("daytime");
