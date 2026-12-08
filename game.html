@@ -73,6 +73,12 @@
   #hurt { position:fixed; inset:0; pointer-events:none; opacity:0; z-index:4; box-shadow:inset 0 0 140px 40px rgba(255,0,0,.75); }
   body.choosing #hud, body.choosing #hurt { display:none !important; }
   .touch #hud { top:auto; bottom:max(8px,env(safe-area-inset-bottom)); left:max(8px,env(safe-area-inset-left)); transform:none; width:min(210px,38vw); text-align:left; font-size:12px; }
+  #menu { display:none; position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.55); align-items:center; justify-content:center; }
+  #menuBox { background:#1b2233; color:#fff; border:2px solid #ffd76a; border-radius:14px; padding:14px; width:min(380px,92vw); max-height:88vh; overflow:auto; font:14px sans-serif; }
+  #menuBox h3 { margin:0 0 6px; font-size:18px; } #menuInfo { white-space:pre-line; opacity:.9; margin-bottom:10px; font-size:13px; }
+  #menuBtns button, #menuClose { display:block; width:100%; margin:6px 0; padding:10px; border:0; border-radius:10px; background:#2f6fed; color:#fff; font-size:14px; }
+  #menuBtns button:disabled { background:#444; opacity:.55; } #menuClose { background:#6b7280; }
+  #money { margin-top:3px; font-size:12px; color:#9dffb0; }
 </style>
 </head>
 <body>
@@ -86,8 +92,9 @@
   <div id="voice"><button id="mic">🎙 Mic OFF</button> <button id="speaker">🔊 Sound ON</button></div>
 </div>
 <div class="panel" id="hint"></div>
-<div id="hud"><div id="hpBar"><i id="hpFill"></i><b id="hpTxt">❤ 100 / 100</b></div><div id="stars"></div><div id="tgt"><span id="tgtName"></span><div class="bar"><i id="tgtFill"></i></div></div><div id="hmsg"></div></div>
+<div id="hud"><div id="hpBar"><i id="hpFill"></i><b id="hpTxt">❤ 100 / 100</b></div><div id="stars"></div><div id="money"></div><div id="tgt"><span id="tgtName"></span><div class="bar"><i id="tgtFill"></i></div></div><div id="hmsg"></div></div>
 <div id="hurt"></div>
+<div id="menu"><div id="menuBox"><h3 id="menuTitle"></h3><div id="menuInfo"></div><div id="menuBtns"></div><button id="menuClose">✕ Bandh karo</button></div></div>
 <div id="chooser">
   <h3>👤 તમારું Character પસંદ કરો</h3>
   <div class="row"><button data-g="0">👦 Boy</button><button data-g="1">👧 Girl</button></div>
@@ -174,7 +181,7 @@ const main = program(`
     gl_Position = vp * w;
   }`, PRECISION + SKY + `
   uniform vec4 cutRect; uniform float cut; uniform vec2 fogRange;
-  uniform vec3 eye, ambientColor, lampPos[8]; uniform float time, shadows; uniform sampler2D shadowMap, signs;
+  uniform vec3 eye, ambientColor, lampPos[12]; uniform float time, shadows; uniform sampler2D shadowMap, signs;
   varying vec3 col, nor, world; varying vec4 lp; varying float mat;
   float depthAt(vec2 uv) { return dot(texture2D(shadowMap, uv), vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0)); }
   float shadow() {
@@ -232,20 +239,21 @@ const main = program(`
       base *= 0.75 + 0.45*fbm(vec2(world.x+world.z, world.y*2.5)*0.25);
     } else if (mat < 9.5) {                // પાંદડા
       base *= 0.65 + 0.7*noise((world.xz + world.y)*3.0);
-    } else if (mat < 10.5) { glow = 0.35 + 0.65*night; }   // light
+    } else if (mat < 10.5) { glow = 0.3 + 0.7*clamp(night*2.6, 0.0, 1.0); }   // light
     else if (mat < 11.5) { base = texture2D(signs, col.xy).rgb; glow = night * 0.7; }  // sign
     else { vec2 q = g / 2.2; vec2 f = fract(q); float gr = step(f.x, 0.05) + step(f.y, 0.05);
       base *= 0.86 + 0.24*hash(floor(q)); base = mix(base, base*0.55, min(gr, 1.0)); spec = 0.06; }  // paving blocks
 
+    if (abs(N.y) < 0.5) base *= 0.8 + 0.2*smoothstep(0.0, 2.4, world.y);   // dirt/AO near the ground
     float sh = shadow();
     float diff = max(dot(N, SUN_DIR), 0.0) * sh;
     vec3 ambient = mix(ambientColor*0.6, ambientColor, N.y*0.5+0.5);
     vec3 lamp = vec3(0.0);
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 12; i++) {
       vec3 L = lampPos[i] - world; float d = length(L);
-      lamp += vec3(1.0,0.78,0.45) * max(dot(N, L/d), 0.0) * max(1.0 - d/22.0, 0.0);
+      lamp += vec3(1.0,0.78,0.45) * max(dot(N, L/d), 0.0) * max(1.0 - d/26.0, 0.0);
     }
-    vec3 c = base * (ambient + sunColor*diff + lamp*night*1.6);
+    vec3 c = base * (ambient + sunColor*diff + lamp*clamp(night*2.6, 0.0, 1.0)*1.7);
     c = mix(c, skyColor(reflect(-V, N)), reflectivity * (1.0 - glow));
     c += sunColor * pow(max(dot(N, normalize(SUN_DIR+V)), 0.0), power) * spec * sh;
     vec3 lit = mat < 3.5 && mat > 2.5 ? vec3(1.0,0.82,0.45) : base*1.15;
@@ -253,6 +261,8 @@ const main = program(`
     float dist = distance(world, eye);
     vec3 haze = skyColor(normalize(vec3(world.x-eye.x, 0.04*dist, world.z-eye.z)));
     c = mix(c, haze, clamp((dist - fogRange.x) / fogRange.y, 0.0, 0.85));
+    vec3 aces = clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14), 0.0, 1.0); c = mix(c, aces, 0.45);
+    c = mix(vec3(dot(c, vec3(0.299,0.587,0.114))), c, 1.08);
     gl_FragColor = vec4(pow(c, vec3(0.95)), 1.0);
   }`.replace(/SUN_DIR/g, "sun"));
 const depthProg = program(`
@@ -573,19 +583,19 @@ const SIGNS = [["💎 JEWELLERY","#4a1d6e"],["👕 CLOTH SHOP","#a3154f"],["🥤
   ["🏋 GYM","#1f2937"],["🏛 TOWN HALL","#6b4e16"],["🚓 POLICE STATION","#123a7a"],["🎖 MILITARY BASE","#3d4a1f"],
   ["🏫 SCHOOL","#9a5b06"],["🚌 BUS STAND","#0d5b8c"],["✈ AIRPORT","#1e3a5f"],["🚆 AIRPORT STATION","#7a1f1f"],["🚆 SCHOOL STATION","#7a1f1f"],["🚆 BEACH STATION","#7a1f1f"],["🚆 DESERT STATION","#7a1f1f"],
   ["🏏 MELBOURNE CRICKET GROUND","#0b2a5b"],["🚏 TOWN HALL BUS STOP","#0d5b8c"],["🅿 PARKING","#1f2937"],["✈ DEPARTURES","#1e3a5f"],["🚌 BUS TERMINAL","#0d5b8c"],["🚉 PLATFORM","#7a1f1f"],["🏟 MCG  ·  GATE","#0b2a5b"],
-  ["🛡 ARMOR SHOP","#2a3a55"],["🏠 MY HOME","#14532d"],["🛂 STATE BORDER  ·  CHECKPOINT","#7a1f1f"],["🎖 BORDER BASE","#3d4a1f"],["🌆 NEO CITY  →","#5b21b6"],["🏙 OLD TOWN  ←","#9a3412"],["🎰 CASINO","#7f1d1d"],["🏨 GRAND HOTEL","#6b4e16"],["🏦 BANK","#1e3a5f"],["🏥 HOSPITAL","#0f766e"]];
+  ["🛡 ARMOR SHOP","#2a3a55"],["🏠 MY HOME","#14532d"],["🛂 STATE BORDER  ·  CHECKPOINT","#7a1f1f"],["🎖 BORDER BASE","#3d4a1f"],["🌆 NEO CITY  →","#5b21b6"],["🏙 OLD TOWN  ←","#9a3412"],["🎰 CASINO","#7f1d1d"],["🏨 GRAND HOTEL","#6b4e16"],["🏦 BANK","#1e3a5f"],["🏥 HOSPITAL","#0f766e"],["🚗 AUTO MALL  ·  CAR SHOWROOM","#7c1d1d"],["🚀 SPACE CENTER  ·  RESTRICTED","#1e1b4b"],["⛔ AUTHORISED PERSONNEL ONLY","#7f1d1d"],["🚒 FIRE  &  AMBULANCE STATION","#9a1b12"]];
 (() => {
   const c = signCanvas.getContext("2d");
   SIGNS.forEach(([text, bg], i) => {
-    c.fillStyle = bg; c.fillRect(0, i*128, 1024, 128);
-    c.strokeStyle = "#ffd76a"; c.lineWidth = 8; c.strokeRect(8, i*128+8, 1008, 112);
-    c.fillStyle = "#fff"; c.font = "bold 76px Segoe UI, Arial, sans-serif";
-    c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(text, 512, i*128+66, 960);
+    c.fillStyle = bg; c.fillRect(0, i*102.4, 1024, 102.4);
+    c.strokeStyle = "#ffd76a"; c.lineWidth = 8; c.strokeRect(6, i*102.4+6, 1012, 90);
+    c.fillStyle = "#fff"; c.font = "bold 58px Segoe UI, Arial, sans-serif";
+    c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(text, 512, i*102.4+53, 960);
   });
 })();
 // +z તરફ મોં વાળું બોર્ડ (color માં texture ના u,v)
 function sign(i, x, y, z, w, dir = 1) {   // dir -1 = -z તરફ મોં
-  const h = w / 8, v0 = i/32, v1 = (i+1)/32;
+  const h = w / 8, v0 = i/40, v1 = (i+1)/40;
   const a = x - dir*w/2, b = x + dir*w/2;
   const q = [[a,y,z,0,v1],[b,y,z,1,v1],[b,y+h,z,1,v0],[a,y+h,z,0,v0]];
   [0,1,2, 0,2,3].forEach(j => vert(world, q[j], [0,0,dir], [q[j][3], q[j][4], 0], SIGN));
@@ -594,7 +604,7 @@ function sign(i, x, y, z, w, dir = 1) {   // dir -1 = -z તરફ મોં
 
 // n = (nx,nz) બોર્ડ જે તરફ જોતું હોય
 function signAt(i, cx, y, cz, w, nx, nz) {
-  const h = w / 8, v0 = i/32, v1 = (i+1)/32, rx = nz, rz = -nx;
+  const h = w / 8, v0 = i/40, v1 = (i+1)/40, rx = nz, rz = -nx;
   const L = [cx - rx*w/2, cz - rz*w/2], R = [cx + rx*w/2, cz + rz*w/2];
   const q = [[L[0],y,L[1],0,v1],[R[0],y,R[1],1,v1],[R[0],y+h,R[1],1,v0],[L[0],y+h,L[1],0,v0]];
   [0,1,2, 0,2,3].forEach(j => vert(world, [q[j][0],q[j][1],q[j][2]], [nx,0,nz], [q[j][3], q[j][4], 0], SIGN));
@@ -1115,7 +1125,7 @@ STATIONS.forEach(st => {
   box(world, bx2, 7, bz2, horizontal ? 8 : 0.1, 1.6, horizontal ? 0.1 : 8, [0.03,0.05,0.1]);
   box(world, vx, 0.09, vz, 3, 2.4, 1.4, [0.1,0.4,0.7]);
   const [fx, fz] = px(0, 40);
-  [-20,0,20].forEach(d => { const [tx, tz] = px(d, 38); trunks.push([tx, tz]); cyl(world, tx, 0, tz, 0.4, 0.3, 3, [0.34,0.22,0.12], PLAIN, 7); ball(world, tx, 3.8, tz, 2.2, 2.4, 2.2, [0.15,0.4,0.12], LEAF, 0.2, 5, 8); });
+  [-20,0,20].forEach(d => { const [tx, tz] = px(d, 27); trunks.push([tx, tz]); cyl(world, tx, 0, tz, 0.4, 0.3, 3, [0.34,0.22,0.12], PLAIN, 7); ball(world, tx, 3.8, tz, 2.2, 2.4, 2.2, [0.15,0.4,0.12], LEAF, 0.2, 5, 8); });
   const [kx, kz] = px(0, 10), [sx2, sz2] = px(-52, 4.5);
   st.side = [horizontal ? 0 : inward, horizontal ? inward : 0];
 });
@@ -1800,6 +1810,73 @@ const rocketHint = () => {
   return ph.t < 225 ? "🚀 Next launch: " + Math.ceil(ph.count) + "s" : ph.t < 240 ? "🚀 COUNTDOWN... " + Math.ceil(ph.count) : ph.t < 246 ? "🔥 IGNITION!" : "🚀 LIFT OFF!";
 };
 
+// ================= Auto Mall (car showroom) =================
+const MALL = { x: 414, z: -64 };
+(() => {
+  const { x, z } = MALL, dark = [0.18,0.19,0.23];
+  flat(x, 0.05, (-6 + (z + 13)) / 2, 10, Math.abs(-6 - (z + 13)), [0.17,0.17,0.19], ROAD);
+  for (let t = z + 22; t < -10; t += 8) box(world, x, 0.06, t, 0.3, 0.02, 3.5, [0.95,0.75,0.15]);
+  flat(x, 0.04, z + 20, 54, 14, [0.62,0.62,0.66], PAVE);
+  buildRoom(x, z, 46, 26, 8, [0.86,0.89,0.93], GLASS, 14, [0.84,0.85,0.88], "s");
+  box(world, x, 8.2, z, 47, 0.6, 27, dark, PAINT);
+  box(world, x, 8.8, z + 13, 24, 3.6, 0.5, dark, PAINT); signAt(33 - 1, x, 9, z + 13.4, 22, 0, 1);
+  [-15, -5, 5, 15].forEach(a => { cyl(world, x + a, 0.09, z - 2, 3.6, 3.6, 0.35, [0.14,0.14,0.18], PAINT, 22); cyl(world, x + a, 0.44, z - 2, 3.4, 3.4, 0.06, [0.85,0.85,0.9], PAINT, 22); solid(x + a, z - 2, 5, 8); });
+  box(world, x + 14, 0.09, z + 7.5, 8, 1.1, 1.6, [0.3,0.2,0.12]); solid(x + 14, z + 7.5, 8, 1.6); box(world, x + 14, 1.2, z + 7.0, 7.6, 0.1, 0.8, [0.9,0.8,0.5], LIGHT);
+  [-19, 19].forEach(a => { box(world, x + a, 0.09, z + 5, 1.2, 2.2, 0.4, [0.12,0.3,0.55], PAINT); box(world, x + a, 1.6, z + 4.78, 0.9, 0.9, 0.05, [0.6,0.9,1], LIGHT); });
+  [-24, 24].forEach(a => { cyl(world, x + a, 0.04, z + 16, 0.15, 0.1, 7, [0.8,0.8,0.82], PAINT, 6); box(world, x + a + 1.4, 6, z + 16, 2.8, 1.6, 0.05, [0.9,0.15,0.1], PAINT); trunks.push([x + a, z + 16]); lamps.push([x + a, z + 16]); });
+})();
+
+// ================= Fire & Ambulance station =================
+const ES = { x: 466, z: -64 };
+(() => {
+  const { x, z } = ES;
+  flat(x, 0.05, (-6 + (z + 12)) / 2, 10, Math.abs(-6 - (z + 12)), [0.17,0.17,0.19], ROAD);
+  for (let t = z + 20; t < -10; t += 8) box(world, x, 0.06, t, 0.3, 0.02, 3.5, [0.95,0.75,0.15]);
+  flat(x, 0.04, z + 18, 44, 12, [0.6,0.6,0.64], PAVE);
+  buildRoom(x, z, 36, 22, 8, [0.78,0.14,0.12], BRICK, 20, [0.5,0.5,0.52], "s");
+  box(world, x, 8.2, z, 37, 0.6, 23, [0.22,0.22,0.25], PAINT);
+  box(world, x, 8.8, z + 11, 22, 3.6, 0.5, [0.18,0.18,0.2], PAINT); signAt(35, x, 9, z + 11.4, 20, 0, 1);
+  box(world, x + 14, 0, z - 6, 5, 18, 5, [0.7,0.12,0.1], BRICK); box(world, x + 14, 18, z - 6, 5.6, 0.6, 5.6, [0.2,0.2,0.22], PAINT); solid(x + 14, z - 6, 5, 5);
+  [-8, 8].forEach(a => { box(world, x + a, 0, z - 4, 0.12, 4, 4, [0.85,0.85,0.9], PAINT); box(world, x + a - 3.5, 0.09, z - 8, 4, 1, 1, [0.35,0.35,0.4], PAINT); });
+  [-18, 18].forEach(a => { cyl(world, x + a, 0.04, z + 15, 0.15, 0.1, 6.5, [0.8,0.8,0.82], PAINT, 6); box(world, x + a, 6.5, z + 15, 0.9, 0.3, 0.9, [1,0.88,0.55], LIGHT); trunks.push([x + a, z + 15]); lamps.push([x + a, z + 15]); });
+})();
+
+// ================= Rocket site security =================
+const RK_GATE = [RK.x - 10, RK.z + 54.7, RK.x + 10, RK.z + 55.3];
+walls.push(RK_GATE);
+const RK_TOWERS = [[RK.x - 55, RK.z - 55], [RK.x + 55, RK.z - 55], [RK.x - 55, RK.z + 55], [RK.x + 55, RK.z + 55]];
+(() => {
+  const { x, z } = RK, steel = [0.6,0.62,0.66], dk = [0.2,0.22,0.25];
+  signAt(33, x, 7.4, z + 55.9, 20, 0, 1);
+  box(world, x, 7.2, z + 55.4, 20.5, 2.9, 0.4, dk, PAINT);
+  [-34, 34].forEach(a => { signAt(34, x + a, 3.4, z + 55.5, 12, 0, 1); box(world, x + a, 3.2, z + 55.2, 12.3, 1.9, 0.2, dk, PAINT); });
+  signAt(34, x, 3.4, z - 55.5, 14, 0, -1); signAt(34, x - 55.5, 3.4, z, 14, -1, 0); signAt(34, x + 55.5, 3.4, z, 14, 1, 0);
+  // razor wire along the top of the fence
+  const wire = [0.35,0.36,0.4];
+  [[x, z - 55, 110, "x"], [x, z + 55, 0, "xs"], [x - 55, z, 110, "z"], [x + 55, z, 110, "z"]].forEach(([cx, cz, len, ax]) => {
+    if (ax === "x") cyl(world, cx - len/2, 3.4, cz, 0.28, 0.28, len, wire, PAINT, 6, "x");
+    else if (ax === "z") cylz(world, cx, 3.4, cz - len/2, 0.28, 0.28, len, wire, PAINT, 6);
+  });
+  cyl(world, x - 55, 3.4, z + 55, 0.28, 0.28, 44, wire, PAINT, 6, "x"); cyl(world, x + 11, 3.4, z + 55, 0.28, 0.28, 44, wire, PAINT, 6, "x");
+  // guard towers
+  RK_TOWERS.forEach(([tx, tz]) => {
+    [[-1.4,-1.4],[1.4,-1.4],[-1.4,1.4],[1.4,1.4]].forEach(([a, b]) => box(world, tx + a, 0, tz + b, 0.4, 9, 0.4, steel));
+    box(world, tx, 9, tz, 4.4, 0.4, 4.4, dk, PAINT); box(world, tx, 9.4, tz, 4, 2.2, 4, [0.35,0.4,0.3], GLASS); box(world, tx, 11.6, tz, 4.8, 0.4, 4.8, dk, PAINT);
+    box(world, tx, 12, tz, 0.4, 0.4, 0.4, [1,0.1,0.1], LIGHT); solid(tx, tz, 4.4, 4.4); lamps.push([tx, tz]);
+  });
+  // security cameras + guard booth at the gate
+  [-13, 13].forEach(a => { cyl(world, x + a, 0, z + 58, 0.12, 0.1, 5, steel, PAINT, 6); box(world, x + a, 5, z + 58, 0.5, 0.4, 1.1, dk, PAINT); box(world, x + a, 5.1, z + 58.6, 0.2, 0.2, 0.1, [1,0.1,0.1], LIGHT); trunks.push([x + a, z + 58]); });
+  box(world, x + 14, 0, z + 60, 3.2, 3, 3.2, [0.85,0.85,0.88], PAINT); box(world, x + 14, 1.5, z + 58.35, 2.8, 1.1, 0.1, [0.1,0.2,0.3], GLASS); box(world, x + 14, 3, z + 60, 3.6, 0.3, 3.6, [0.8,0.1,0.1], PAINT); solid(x + 14, z + 60, 3.2, 3.2);
+  // radar dish
+  box(world, x - 8, 0.15, z - 40, 3, 6, 3, steel); ball(world, x - 8, 8.4, z - 40, 4.4, 1.4, 4.4, [0.92,0.93,0.95], PAINT, 0, 5, 14); solid(x - 8, z - 40, 3, 3);
+})();
+const rocketGateMesh = (() => {
+  const m = []; box(m, 0, 0, 0, 20, 3.4, 0.5, [0.55,0.57,0.6], PAINT);
+  for (let i = -9; i <= 9; i += 3) box(m, i, 0, 0.3, 1.2, 3.4, 0.1, [0.85,0.12,0.1], PAINT);
+  box(m, 0, 3.4, 0, 20, 0.3, 0.6, [0.2,0.2,0.22], PAINT); return mesh(m);
+})();
+const rocketBeamMesh = (() => { const m = []; cylz(m, 0, 0, 0, 0.3, 6, 80, [1,1,0.82], LIGHT, 8); return mesh(m); })();
+
 // Trees
 let planted = 0;
 while (planted < 150) {
@@ -2064,13 +2141,14 @@ const player = { x: HOME.x + (Math.random()*6 - 3), z: HOME.z + 15 + Math.random
 const keys = {};
 player.y = 0;
 const angDiff = (a, b) => Math.atan2(Math.sin(a-b), Math.cos(a-b));
-const view = { yaw: 0, lift: 0.15 };
+const view = { yaw: 0, lift: 0.15, pitch: 0.4 };
 const touch = { mode: touchDevice, id: null, ox: 0, oy: 0, jx: 0, jy: 0, lookId: null, lx: 0, ly: 0 };
 const chooser = { open: false, draft: { g: 0, s: 1, c: 0, h: 0, armor: 0 } };
 const friends = {}; // name -> {x,z,a,v, tx,tz,ta, tag}
 const map = { arrowup:"w", arrowdown:"s", arrowleft:"a", arrowright:"d" };
 const keyName = e => e.code.startsWith("Key") ? e.code.slice(3).toLowerCase() : (map[e.key.toLowerCase()] || e.key.toLowerCase());
 addEventListener("keydown", e => {
+  if (menuOpen) { if (e.key === "Escape") closeMenu(); return; }
   if (e.target.id === "chatInput") { if (e.key === "Escape") e.target.blur(); return; } // type કરતી વખતે ગાડી ન ચાલે
   if (e.key === "Enter") { e.preventDefault(); if (document.pointerLockElement) document.exitPointerLock(); document.getElementById("chatInput").focus(); return; }
   if (chooser.open) return;
@@ -2118,7 +2196,7 @@ canvas.addEventListener("pointermove", e => {
   if (e.pointerId === touch.lookId) touch.lookId = null;
 }));
 // ----- Mouse look (BGMI/FF jevu): click karo = mouse lock, mouse fervo = camera fare, Esc = chhodo -----
-const mouseLook = () => document.pointerLockElement === canvas;
+const mouseLook = () => document.pointerLockElement === canvas || window.dbgLook === true;
 const lockHint = document.createElement("div");
 lockHint.style.cssText = "position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;padding:6px 12px;border-radius:14px;font:13px sans-serif;z-index:6;pointer-events:none;display:none";
 lockHint.textContent = "🖱 Screen par click karo — mouse thi camera fervo · click = 👊 · Esc = mouse chhodo";
@@ -2126,14 +2204,14 @@ document.body.appendChild(lockHint);
 const syncLockHint = () => { lockHint.style.display = (!touchDevice && !touch.mode && !chooser.open && !mouseLook()) ? "block" : "none"; };
 setInterval(syncLockHint, 500);
 canvas.addEventListener("mousedown", e => {
-  if (e.button !== 0 || chooser.open || touch.mode) return;
+  if (e.button !== 0 || chooser.open || touch.mode || menuOpen) return;
   if (!mouseLook()) { try { canvas.requestPointerLock(); } catch (err) {} }
   else punch();
 });
 document.addEventListener("mousemove", e => {
   if (!mouseLook()) return;
   if (player.v === -1 && !riding) view.yaw -= e.movementX * 0.0032;
-  view.lift = Math.max(0, Math.min(1, view.lift + e.movementY * 0.003));
+  view.pitch = Math.max(-0.8, Math.min(1.3, view.pitch + e.movementY * 0.003));
 });
 document.addEventListener("pointerlockchange", () => { if (!mouseLook()) for (const k in keys) keys[k] = false; syncLockHint(); });
 document.addEventListener("gesturestart", e => e.preventDefault());
@@ -2197,6 +2275,7 @@ function update(dt) {
   train = trainState(); bus = busState(); plane = planeState();
   updateTraffic();
   if (chooser.open) { player.speed = 0; return; }
+  if (menuOpen) { player.speed = 0; return; }
   if (P.jail > 0) { player.speed = 0; P.jail -= dt; if (P.jail <= 0) say("Chhutkaro! Have kaydo paalo 😉", 3000); return; }
   const stickOn = touch.mode && touch.id !== null;
   const dead = v => Math.abs(v) < 0.14 ? 0 : v;
@@ -2208,7 +2287,7 @@ function update(dt) {
     else if (rideKind === "bus") { player.x = bus.x; player.z = bus.z; player.a = bus.a; player.y = 0; player.speed = bus.stopped ? 0 : 20; }
     else { player.x = plane.x; player.z = plane.z; player.a = plane.a; player.y = plane.y; player.speed = plane.docked ? 0 : 40; }
   } else if (driving) {
-    const max = vehicles[player.v].type === "car" ? 32 : 38;
+    const max = (vehicles[player.v].type === "car" ? 32 : 38) * (vehicles[player.v].boost || 1);
     const target = forward * (forward < 0 ? 10 : max * (keys.shift ? 1.4 : 1));
     player.speed += (target - player.speed) * Math.min(1, dt * (forward ? 1.2 : 2));
     player.a += turn * dt * 1.9 * Math.max(-1, Math.min(1, player.speed / 8));
@@ -2236,7 +2315,7 @@ function update(dt) {
   const x = player.x + Math.sin(player.a) * player.speed * dt;
   const z = player.z + Math.cos(player.a) * player.speed * dt;
   if (!blocked(x, z, radius, driving)) { player.x = x; player.z = z; }
-  else player.speed = 0;
+  else { if (driving && Math.abs(player.speed) > 13) crashHit(Math.abs(player.speed)); player.speed = 0; }
   }
 
   // કેમેરા ની દિશા
@@ -2279,9 +2358,14 @@ function setSky(prog, day) {
   gl.uniform1f(prog.u("night"), day.night);
 }
 // નજીકની 8 street light નો પ્રકાશ
+let lampCache = null, lampAt = [1e9, 1e9];
 function nearLamps() {
-  const near = lamps.map(l => [Math.hypot(l[0]-player.x, l[1]-player.z), l]).sort((a, b) => a[0]-b[0]).slice(0, 8);
-  return new Float32Array(near.flatMap(([, l]) => [l[0], 6.2, l[1]]));
+  if (!lampCache || Math.hypot(player.x - lampAt[0], player.z - lampAt[1]) > 3) {
+    lampAt = [player.x, player.z];
+    const near = lamps.map(l => [Math.hypot(l[0]-player.x, l[1]-player.z), l]).sort((a, b) => a[0]-b[0]).slice(0, 12);
+    lampCache = new Float32Array(near.flatMap(([, l]) => [l[0], 6.2, l[1]]));
+  }
+  return lampCache;
 }
 
 // ---------- NPC ----------
@@ -2336,9 +2420,11 @@ function updateNpcs(dt) {
 }
 const nearNpc = () => player.v >= 0 ? null : npcs.find(n => !n.dead && Math.hypot(n.x-player.x, n.z-player.z) < 3.5) || null;
 let talking = null;
+function openRole(n, role) { showMenu(() => MENUS[role](n)); }
 function talk() {
   const n = nearNpc();
   if (!n) return;
+  const role = roleOf(n); if (role) { openRole(n, role); return; }
   if (n.armor && Number.isFinite(myCode)) {
     const a = decodeAvatar(myCode); a.armor = (a.armor + 1) % 4; myCode = encodeAvatar(a); chooser.draft.armor = a.armor;
     try { localStorage.setItem("avatar", String(myCode)); } catch (e) {}
@@ -2697,9 +2783,9 @@ function knockedOut() {
 }
 function arrest() {
   if (P.jail > 0) return;
-  leaveCarNow(); P.wanted = 0; P.jail = 6; P.hp = Math.max(P.hp, 45);
+  leaveCarNow(); P.wanted = 0; P.jail = 6; P.hp = Math.max(P.hp, 45); const fine = Math.min(eco.cash, Math.round(eco.cash * 0.1)); eco.cash -= fine; saveEco();
   player.x = 120; player.z = -26; player.a = 0; view.yaw = 0; clearPolice();
-  say("🚔 Police e ARREST karyo! Police station ma 6 second...", 6000);
+  say("🚔 Police e ARREST karyo! Fine " + fmt(fine) + " — 6 second jail...", 6000);
 }
 const copNear = r => npcs.some(c => isCop(c) && !c.dead && Math.hypot(c.x-player.x, c.z-player.z) < r) ||
   traffic.some(t => t.police && Math.hypot(t.x-player.x, t.z-player.z) < r) || P.cruisers.some(c => Math.hypot(c.x-player.x, c.z-player.z) < r);
@@ -2718,7 +2804,7 @@ function witnessScare(src, r) {
 }
 function killNpc(n) {
   n.dead = true; n.dx = n.x; n.dz = n.z; n.deadAt = nowMs(); n.hp = 0;
-  crime(2); witnessScare(n, 35); say("💀 " + n.name + " mari gayo!", 3000);
+  crime(2); witnessScare(n, 35); const loot = 100 + Math.floor(Math.random()*300); eco.cash += loot; saveEco(); say("💀 " + n.name + " mari gayo! Loot +" + fmt(loot), 3500);
 }
 function hitNpc(n, dmg) {
   initN(n); if (n.dead) return;
@@ -2763,7 +2849,7 @@ function combatNpc(n, dt) {
   if (stand) { if (n.bx === undefined) { n.bx = n.x; n.bz = n.z; } n.x = n.bx; n.z = n.bz; }
   if (n.dead) {
     n.x = n.dx; n.z = n.dz;
-    if (nowMs() - n.deadAt > 35000) { n.dead = false; n.hp = n.maxhp; n.ox = n.oz = 0; n.panic = n.aggro = 0; }
+    if (nowMs() - n.deadAt > 35000) { n.dead = false; n.gone = false; n.claimed = false; n.hp = n.maxhp; n.ox = n.oz = 0; n.panic = n.aggro = 0; }
     return;
   }
   if (!n.maxhp) initN(n);
@@ -2818,7 +2904,7 @@ function updateCruisers(dt) {
   });
   if (P.wanted === 0 && (P.cruisers.length || npcs.some(n => n.temp))) { if (!P.clearAt) P.clearAt = now + 6000; else if (now > P.clearAt) { clearPolice(); P.clearAt = 0; } } else P.clearAt = 0;
 }
-const hudEl = { fill: document.getElementById("hpFill"), txt: document.getElementById("hpTxt"), stars: document.getElementById("stars"), tgt: document.getElementById("tgt"), tgtFill: document.getElementById("tgtFill"), tgtName: document.getElementById("tgtName"), msg: document.getElementById("hmsg"), hurt: document.getElementById("hurt") };
+const hudEl = { fill: document.getElementById("hpFill"), txt: document.getElementById("hpTxt"), stars: document.getElementById("stars"), tgt: document.getElementById("tgt"), tgtFill: document.getElementById("tgtFill"), tgtName: document.getElementById("tgtName"), msg: document.getElementById("hmsg"), hurt: document.getElementById("hurt"), money: document.getElementById("money") };
 const hudLast = {};
 function setIf(el, key, prop, val) { if (hudLast[key] !== val) { hudLast[key] = val; el[prop] = val; } }
 function updateHud(dt) {
@@ -2826,6 +2912,7 @@ function updateHud(dt) {
   setIf(hudEl.fill.style, "fw", "width", (P.hp / P.max * 100) + "%");
   setIf(hudEl.fill.style, "fc", "background", P.hp > 55 ? "#2ecc71" : P.hp > 28 ? "#f1c40f" : "#e74c3c");
   setIf(hudEl.txt, "ht", "textContent", "❤ " + hp + " / " + P.max + (armorMult() < 1 ? "  🛡 -" + Math.round((1 - armorMult())*100) + "%" : ""));
+  setIf(hudEl.money, "mn", "textContent", "💵 " + fmt(eco.cash) + "  🏦 " + fmt(eco.bank));
   setIf(hudEl.stars, "st", "textContent", P.wanted ? "🚨 " + "★".repeat(P.wanted) + "☆".repeat(5 - P.wanted) : "");
   const showT = P.target && now - P.targetT < 4000;
   setIf(hudEl.tgt.style, "td", "display", showT ? "block" : "none");
@@ -2845,7 +2932,7 @@ function updateCombat(dt) {
     initN(n); n.hitCd = now + 700; hitNpc(n, 38);
   });
   P.shots = P.shots.filter(s => (s.t += dt) < 0.25);
-  updateCruisers(dt);
+  updateCruisers(dt); updateExtra(dt);
   if (P.wanted > 0) {
     P.safeT = copNear(90) ? 0 : P.safeT + dt;
     if (P.safeT > 12) { P.wanted--; P.safeT = 8; if (!P.wanted) say("✅ Police ni nazar thi bachi gaya!", 3000); }
@@ -2854,6 +2941,7 @@ function updateCombat(dt) {
 }
 const bulletMesh = mesh((() => { const m = []; box(m, 0, 0, 0, 0.22, 0.22, 1.1, [1,0.9,0.3], LIGHT); return m; })());
 function drawCombat(list) {
+  drawExtra(list);
   P.cruisers.forEach(c => {
     if (Math.hypot(c.x-player.x, c.z-player.z) > 170) return;
     list.push([policeCar.body, place(c.x, 0, c.z, c.a)]);
@@ -2890,6 +2978,210 @@ for (let i = npcs.length - 1; i >= NPC_COUNT_BEFORE_NEW; i--) {
   let bad = false;
   for (let a = 0; a < pts.length && !bad; a++) { const A = pts[a], B = pts[(a+1) % pts.length]; for (let k = 0; k <= 16; k++) if (blocked(A[0] + (B[0]-A[0])*k/16, A[1] + (B[1]-A[1])*k/16, 0.4, false)) { bad = true; break; } }
   if (bad) npcs.splice(i, 1);
+}
+
+// ================= Economy / menus / roles =================
+const ECO_KEY = "eco_" + me;
+const eco = { cash: 5000, bank: 0, car: -1, ts: Date.now() };
+try { Object.assign(eco, JSON.parse(localStorage.getItem(ECO_KEY) || "{}")); } catch (e) {}
+{ const mins = Math.min(120, Math.max(0, (Date.now() - (eco.ts || Date.now())) / 60000)); eco.bank *= Math.pow(1.005, Math.floor(mins)); }
+const saveEco = () => { eco.ts = Date.now(); try { localStorage.setItem(ECO_KEY, JSON.stringify(eco)); } catch (e) {} };
+setInterval(() => { eco.bank *= 1.005; saveEco(); }, 60000);
+const fmt = v => "₹" + Math.round(v).toLocaleString("en-IN");
+const wallet = () => "💵 Cash " + fmt(eco.cash) + "   ·   🏦 Bank " + fmt(eco.bank);
+function spend(c) { if (eco.cash < c) { say("❌ Paisa pugta nathi! (" + fmt(c) + " joiye)", 2500); return false; } eco.cash -= c; saveEco(); return true; }
+let menuOpen = false, menuBuild = null;
+const menuEl = document.getElementById("menu");
+function renderMenu() {
+  const m = menuBuild();
+  document.getElementById("menuTitle").textContent = m.title; document.getElementById("menuInfo").textContent = m.info || "";
+  const box = document.getElementById("menuBtns"); box.innerHTML = "";
+  m.items.forEach(it => { const b = document.createElement("button"); b.textContent = it.label; if (it.off) b.disabled = true; b.onclick = () => { const r = it.run(); if (r === "close") closeMenu(); else renderMenu(); }; box.appendChild(b); });
+}
+function showMenu(build) { if (document.pointerLockElement) document.exitPointerLock(); menuBuild = build; menuOpen = true; renderMenu(); menuEl.style.display = "flex"; for (const k in keys) keys[k] = false; }
+function closeMenu() { menuOpen = false; menuEl.style.display = "none"; }
+document.getElementById("menuClose").onclick = closeMenu;
+let passUntil = 0, lastCasino = "";
+const FOODS = [["🍛 Thali", 120, 35], ["🍔 Burger", 150, 30], ["🍕 Pizza", 250, 50], ["🍗 Biryani", 300, 65]];
+const SHOWCARS = [
+  { name: "City Hatch", price: 6000, color: [0.8,0.12,0.1], boost: 1.0 },
+  { name: "Family Sedan", price: 12000, color: [0.12,0.3,0.8], boost: 1.12 },
+  { name: "Gold Cruiser", price: 20000, color: [0.95,0.75,0.12], boost: 1.25 },
+  { name: "Black Sports", price: 35000, color: [0.07,0.07,0.09], boost: 1.45 }];
+const ARMOR_SHOP_ITEMS = [[1, "🦺 Steel vest", 1500], [2, "⛑ Vest + Helmet", 3500], [3, "👑 Full golden armor", 8000], [0, "Armor utaro (free)", 0]];
+function setArmor(l) { if (!Number.isFinite(myCode)) return; const a = decodeAvatar(myCode); a.armor = l; myCode = encodeAvatar(a); chooser.draft.armor = l; try { localStorage.setItem("avatar", String(myCode)); } catch (e) {} }
+const curArmor = () => Number.isFinite(myCode) ? decodeAvatar(myCode).armor : 0;
+function applyCar(i) {
+  const c = SHOWCARS[i], v = vehicles[HOME_CAR_I];
+  v.mesh = showMeshes[i]; v.boost = c.boost; v.x = HOME_CAR.x; v.z = HOME_CAR.z; v.a = Math.PI;
+}
+const MENUS = {
+  bank: n => ({ title: "🏦 " + n.name, info: wallet() + "\nBank ma jama paisa par har minute 0.5% byaj mile chhe!", items: [
+    ...[1000, 5000].map(a => ({ label: "⬇ Jama karo " + fmt(a), off: eco.cash < a, run: () => { eco.cash -= a; eco.bank += a; saveEco(); say("✅ " + fmt(a) + " bank ma jama thaya"); } })),
+    { label: "⬇ Badhu cash jama karo", off: eco.cash < 1, run: () => { eco.bank += eco.cash; say("✅ " + fmt(eco.cash) + " jama thaya"); eco.cash = 0; saveEco(); } },
+    ...[1000, 5000].map(a => ({ label: "⬆ Upaado " + fmt(a), off: eco.bank < a, run: () => { eco.bank -= a; eco.cash += a; saveEco(); say("✅ " + fmt(a) + " upadya"); } })),
+    { label: "⬆ Badhu upaado", off: eco.bank < 1, run: () => { eco.cash += eco.bank; say("✅ " + fmt(eco.bank) + " upadya"); eco.bank = 0; saveEco(); } }] }),
+  doc: n => ({ title: "🏥 " + n.name, info: wallet() + "\nHP: " + Math.round(P.hp) + " / " + P.max, items: [
+    { label: "🩹 Nani treatment (+40 HP) — ₹100", off: P.hp >= P.max, run: () => { if (spend(100)) { P.hp = Math.min(P.max, P.hp + 40); say("🩹 Saru lage chhe"); } } },
+    { label: "💉 Full treatment (HP full) — ₹300", off: P.hp >= P.max, run: () => { if (spend(300)) { P.hp = P.max; say("💉 Tame ekdum fit chho!"); } } }] }),
+  food: n => ({ title: "🍽 " + n.name, info: wallet() + "\nHP: " + Math.round(P.hp) + " / " + P.max, items: [
+    ...(n.name === "Cold drink wala" ? [["🥤 Cold drink", 40, 10]] : FOODS).map(([l, c, h]) => ({ label: l + " (+" + h + " HP) — " + fmt(c), off: P.hp >= P.max, run: () => { if (spend(c)) { P.hp = Math.min(P.max, P.hp + h); say("😋 " + l + " — maja aavi gayi! +" + h + " HP"); } } })),
+    ...(n.name === "Receptionist" ? [{ label: "🛏 Room ma aaram (HP full) — ₹600", off: P.hp >= P.max, run: () => { if (spend(600)) { P.hp = P.max; say("😴 Room ma aaram — HP full!"); } } }] : [])] }),
+  armor: n => ({ title: "🛡 Armor shop", info: wallet() + "\nAbhi pehryu: " + ["kai nahi", "Steel vest", "Vest + Helmet", "Golden armor"][curArmor()], items:
+    ARMOR_SHOP_ITEMS.map(([l, name, c]) => ({ label: name + (c ? " — " + fmt(c) : ""), off: curArmor() === l, run: () => { if (!c || spend(c)) { setArmor(l); say("🛡 " + name); } } })) }),
+  casino: n => ({ title: "🎰 " + n.name, info: wallet() + "\n" + (lastCasino || "Coin flip: jito to bet jetla vadhu paisa, harsho to bet gumavo!"), items:
+    [500, 2000, 10000].map(b => ({ label: "🎲 Bet " + fmt(b), off: eco.cash < b, run: () => { if (Math.random() < 0.46) { eco.cash += b; lastCasino = "🎉 Jeet! +" + fmt(b); } else { eco.cash -= b; lastCasino = "😞 Haar... -" + fmt(b); } saveEco(); } })) }),
+  cars: n => ({ title: "🚗 Auto Mall — " + n.name, info: wallet() + "\nKhareedelu gaadi tamara ghar na carport par parked thase.", items:
+    SHOWCARS.map((c, i) => ({ label: (eco.car === i ? "✅ Tamari gaadi — " : "") + c.name + " (speed x" + c.boost + ") — " + fmt(c.price), off: eco.car === i, run: () => { if (spend(c.price)) { eco.car = i; saveEco(); applyCar(i); say("🚗 " + c.name + " ghar par parked chhe! (H dabavo)", 4500); } } })) }),
+  space: n => ({ title: "🚀 Space Center — security", info: wallet() + "\nAa restricted area chhe. Visitor pass vagar andar javay nahi.\n" + (passUntil > nowMs() ? "✅ Gate khulyo chhe: " + Math.ceil((passUntil - nowMs()) / 1000) + " sec" : "Gate bandh chhe."), items: [
+    { label: "🎟 Visitor pass (3 min) — ₹20,000", off: passUntil > nowMs(), run: () => { if (spend(20000)) { passUntil = nowMs() + 180000; say("🎟 Pass mali gayo — gate khuli rahyo chhe!", 3500); } } }] })
+};
+function roleOf(n) {
+  if (n.role) return n.role;
+  if (/^(Banker|Bank manager|Teller)$/.test(n.name)) return "bank";
+  if (/^(Doctor|Nurse)$/.test(n.name)) return "doc";
+  if (/^(Receptionist|Hotel owner|Chef|Cold drink wala)$/.test(n.name)) return "food";
+  if (n.armor || n.name === "Armor wala") return "armor";
+  if (/^(Casino dealer|Doorman|Casino host)$/.test(n.name)) return "casino";
+  if (n.name === "Car salesman") return "cars";
+  if (n.name === "Gate guard" && Math.hypot(n.x - RK.x, n.z - RK.z) < 90) return "space";
+  return null;
+}
+function placeNpc(name, model, cands, a, line, role) {
+  const c = cands.find(([x, z]) => !blocked(x, z, 0.5, false)); if (!c) return null;
+  standing(name, model, c[0], c[1], a, line); const n = npcs[npcs.length - 1]; if (role) n.role = role; return n;
+}
+const HX = C2.x - 40, HZ = C2.z + 44, CX = C2.x + 40, CZ = C2.z - 40;
+const chefM = person([0.97,0.97,0.97], { pants: [0.2,0.2,0.24], skin: SKIN[1], hair: HAIR[0] });
+placeNpc("Chef", chefM, [[HX - 9, HZ + 2.2], [HX - 9, HZ + 6.2], [HX + 4, HZ + 6], [HX + 10, HZ + 2]], 0, "Aaj no special biryani try karo!", "food");
+placeNpc("Casino host", suitM, [[CX, CZ + 2], [CX + 4, CZ + 3], [CX - 6, CZ + 4], [CX + 8, CZ + 1]], 0, "Welcome to the casino! Try your luck 🎰", "casino");
+placeNpc("Car salesman", suitM, [[MALL.x, MALL.z + 5.4], [MALL.x + 3, MALL.z + 6], [MALL.x - 3, MALL.z + 6]], 0, "Navi gaadi joiye? Aavo, test drive karo!", "cars");
+placeNpc("Gate guard", soldier, [[RK.x + 8, RK.z + 59], [RK.x + 8, RK.z + 61]], Math.PI, "Restricted area! Visitor pass vagar andar nahi.", "space");
+placeNpc("Fire chief", person([0.85,0.38,0.05], { pants: [0.15,0.15,0.2], accent: [1,0.85,0.1], skin: SKIN[2], hair: HAIR[1] }), [[ES.x - 4, ES.z + 14], [ES.x + 5, ES.z + 14]], 0, "Aag lage to hamari team 24 kalak taiyar chhe! 🚒");
+
+// ================= Emergency: ambulance, fire, fire trucks =================
+const medicM2 = person([0.97,0.97,0.98], { pants: [0.15,0.55,0.35], accent: [0.85,0.1,0.1], skin: SKIN[1], hair: HAIR[2] });
+const fireM = person([0.85,0.38,0.05], { pants: [0.15,0.15,0.2], accent: [1,0.85,0.1], skin: SKIN[0], hair: HAIR[0] });
+const showMeshes = SHOWCARS.map(c => car(c.color));
+if (eco.car >= 0 && SHOWCARS[eco.car]) applyCar(eco.car);
+const lightBox = (col, x) => { const m = []; box(m, x, 3.2, 1, 0.5, 0.3, 0.6, col, LIGHT); return mesh(m); };
+const ambMesh = (() => {
+  const t = []; box(t, 0, 0.6, 0, 2.4, 2.6, 5.6, [0.96,0.96,0.97], PAINT); box(t, 0, 1.7, 2.5, 2.2, 1, 0.1, [0.1,0.2,0.3], GLASS);
+  box(t, 0, 0.9, 0, 2.45, 0.3, 5.65, [0.85,0.1,0.1], PAINT); [-1, 1].forEach(s => box(t, s*1.25, 1.5, -0.5, 0.05, 1.3, 1.3, [0.85,0.1,0.1], LIGHT));
+  [[-1.1,1.8],[1.1,1.8],[-1.1,-1.8],[1.1,-1.8]].forEach(([p, q]) => wheel(t, p, 0.5, q, 0.5, 0.4)); return mesh(t); })();
+const ambA = lightBox([1,0.1,0.1], -0.5), ambB = lightBox([0.2,0.4,1], 0.5);
+const fireMesh = (() => {
+  const t = [], red = [0.8,0.08,0.06]; box(t, 0, 0.7, -1.2, 2.6, 2.2, 5.6, red, PAINT); box(t, 0, 0.7, 2.6, 2.6, 2.6, 2.2, red, PAINT); box(t, 0, 1.9, 3.72, 2.3, 1.1, 0.1, [0.1,0.2,0.3], GLASS);
+  box(t, 0, 0.95, -1.2, 2.65, 0.25, 5.65, [0.95,0.95,0.95], PAINT); box(t, -0.45, 3.0, -1.2, 0.1, 0.3, 5.2, [0.78,0.78,0.8], PAINT); box(t, 0.45, 3.0, -1.2, 0.1, 0.3, 5.2, [0.78,0.78,0.8], PAINT);
+  for (let i = -2; i <= 2; i++) box(t, 0, 3.0, -1.2 + i*1.0, 0.9, 0.1, 0.1, [0.78,0.78,0.8], PAINT);
+  box(t, 0, 2.9, -3.6, 2.2, 0.5, 0.5, [0.7,0.7,0.72], PAINT);
+  [[-1.2,2.6],[1.2,2.6],[-1.2,-0.4],[1.2,-0.4],[-1.2,-3.0],[1.2,-3.0]].forEach(([p, q]) => wheel(t, p, 0.55, q, 0.55, 0.45)); return mesh(t); })();
+const fireA = lightBox([1,0.1,0.1], -0.5), fireB = lightBox([1,0.5,0.1], 0.5);
+const flameMesh2 = (() => { const m = []; cyl(m, 0, 0, 0, 1.3, 0.05, 5, [1,0.42,0.04], LIGHT, 7); cyl(m, 0, 0, 0, 0.8, 0.05, 3.6, [1,0.85,0.25], LIGHT, 6); return mesh(m); })();
+const smokeMesh2 = (() => { const m = []; for (let i = 0; i < 6; i++) ball(m, Math.sin(i*2.1)*1.4, i*1.1, Math.cos(i*2.1)*1.4, 2.2, 1.6, 2.2, [0.18,0.18,0.2], PLAIN, 0.2, 4, 7); return mesh(m); })();
+const dropMesh = (() => { const m = []; box(m, 0, 0, 0, 0.35, 0.35, 0.35, [0.7,0.9,1], LIGHT); return mesh(m); })();
+const EM = { amb: null, fire: null, nextAmb: 0, ext: {}, done: -1, alerted: -1 };
+function spawnNear(x, z, rmin, rmax) {
+  for (let k = 0; k < 24; k++) { const ang = Math.random()*6.283, r = rmin + Math.random()*(rmax - rmin), px = x + Math.sin(ang)*r, pz = z + Math.cos(ang)*r;
+    if (px > -LIMIT + 12 && px < XMAX - 12 && Math.abs(pz) < LIMIT - 12 && !blocked(px, pz, 2.8, true)) return [px, pz]; }
+  return null;
+}
+function steerTo(v, tx, tz, spd, dt) {
+  const dx = tx - v.x, dz = tz - v.z, d = Math.hypot(dx, dz), want = Math.atan2(dx, dz);
+  for (const off of [0, 0.5, -0.5, 1, -1, 1.7, -1.7]) {
+    const h = want + off, nx = v.x + Math.sin(h)*spd*dt, nz = v.z + Math.cos(h)*spd*dt;
+    if (!blocked(nx, nz, 2.3, true)) { v.x = nx; v.z = nz; v.a += angDiff(h, v.a) * Math.min(1, dt*6); v.stuck = off === 0 ? 0 : (v.stuck || 0) + dt; break; }
+    if (off === -1.7) v.stuck = (v.stuck || 0) + dt;
+  }
+  if ((v.stuck || 0) > 4) { v.x += dx*0.3; v.z += dz*0.3; v.stuck = 0; }
+  return d;
+}
+const FIRE_ROOMS = rooms.filter(r => r.x2 - r.x1 > 12 && r.z2 - r.z1 > 8 && Math.hypot((r.x1 + r.x2)/2 - RK.x, (r.z1 + r.z2)/2 - RK.z) > 90 && Math.hypot((r.x1 + r.x2)/2 - HOME.x, (r.z1 + r.z2)/2 - HOME.z) > 40);
+const FIRE_PERIOD = 150;
+function fireInfo() {
+  const t = Date.now() / 1000, idx = Math.floor(t / FIRE_PERIOD), ph = t - idx*FIRE_PERIOD, rm = FIRE_ROOMS[(idx*13 + 5) % FIRE_ROOMS.length];
+  return { idx, ph, rm, cx: (rm.x1 + rm.x2)/2, cz: (rm.z1 + rm.z2)/2, active: ph > 20 && ph < 135 && !((EM.ext[idx] || 0) >= 1) };
+}
+function removeNpcs(pred) { for (let i = npcs.length - 1; i >= 0; i--) if (pred(npcs[i])) npcs.splice(i, 1); }
+function updateExtra(dt) {
+  const now = nowMs();
+  // --- ambulance ---
+  if (!EM.amb && now > EM.nextAmb) {
+    const body = npcs.find(n => n.dead && !n.claimed && !n.gone);
+    if (body) { const p = spawnNear(body.x, body.z, 75, 110); if (p) { body.claimed = true; EM.amb = { x: p[0], z: p[1], a: 0, body, state: "go", t: 0 }; EM.nextAmb = now + 8000; say("🚑 Ambulance aavi rahi chhe...", 3000); } }
+  }
+  const A = EM.amb;
+  if (A) {
+    if (A.state === "go") {
+      const d = steerTo(A, A.body.x, A.body.z, 24, dt);
+      if (d < 9) { A.state = "work"; A.t = 0; [-1.7, 1.7].forEach(s => { const m = { name: "Paramedic", model: medicM2, x: A.body.x + s, z: A.body.z + 1.2, a: Math.atan2(-s, -1.2), line: "Dhyan rakho!", v: -1, emt: true }; if (blocked(m.x, m.z, 0.4, false)) { m.x = A.body.x; m.z = A.body.z + 2.4; } npcs.push(m); initN(m); }); }
+    } else if (A.state === "work") {
+      A.t += dt;
+      if (A.t > 5) { A.body.gone = true; removeNpcs(n => n.emt); A.state = "leave"; A.t = 0; A.leave = A.a + Math.PI; }
+    } else { A.t += dt; steerTo(A, A.x + Math.sin(A.leave)*50, A.z + Math.cos(A.leave)*50, 22, dt); if (A.t > 7) EM.amb = null; }
+  }
+  // --- fire ---
+  const fi = fireInfo();
+  if (fi.active && EM.alerted !== fi.idx && Math.hypot(fi.cx - player.x, fi.cz - player.z) < 500) { EM.alerted = fi.idx; say("🔥 Aag lagi chhe! Fire brigade aavi rahi chhe — door raho!", 5000); }
+  if (fi.active) {
+    const near = (() => { const r = fi.rm, dx = Math.max(r.x1 - player.x, 0, player.x - r.x2), dz = Math.max(r.z1 - player.z, 0, player.z - r.z2); return Math.hypot(dx, dz); })();
+    if (near < 3.5 && player.y < 9 && P.jail <= 0) { hurtMe(3*dt); if (now > (EM.burnMsg || 0)) { EM.burnMsg = now + 2500; say("🔥 Aag! Door jao, bale chho!", 2000); } }
+  }
+  if (!EM.fire && fi.active && fi.ph > 30 && EM.done !== fi.idx) {
+    const p = spawnNear(fi.cx, fi.cz, 85, 120); if (p) EM.fire = { x: p[0], z: p[1], a: 0, state: "go", t: 0, idx: fi.idx };
+  }
+  const F = EM.fire;
+  if (F) {
+    const rm = fi.rm, rad = Math.max(rm.x2 - rm.x1, rm.z2 - rm.z1) / 2 + 13;
+    if (F.state === "go") {
+      const d = steerTo(F, fi.cx, fi.cz, 26, dt);
+      if (d < rad || F.t > 40) { F.state = "work"; F.t = 0; [-2.6, 2.6].forEach(s => { const m = { name: "Firefighter", model: fireM, x: F.x + s*1.2, z: F.z - 5.5, a: Math.atan2(fi.cx - F.x, fi.cz - F.z), line: "Pani chalu! Door raho!", v: -1, emt: true, ff: true }; if (blocked(m.x, m.z, 0.4, false)) { m.x = F.x; m.z = F.z + 4; } npcs.push(m); initN(m); }); }
+      F.t += dt;
+    } else if (F.state === "work") {
+      F.t += dt; EM.ext[F.idx] = Math.min(1, (EM.ext[F.idx] || 0) + dt / 16);
+      if (EM.ext[F.idx] >= 1 || F.t > 40) { EM.ext[F.idx] = 1; F.state = "leave"; F.t = 0; F.leave = F.a + Math.PI; removeNpcs(n => n.ff); EM.done = F.idx; say("✅ Aag bujhai gayi — fire brigade ne salaam!", 3500); }
+    } else { F.t += dt; steerTo(F, F.x + Math.sin(F.leave)*50, F.z + Math.cos(F.leave)*50, 22, dt); if (F.t > 7) EM.fire = null; }
+    if (!fi.active && F.state !== "leave") { F.state = "leave"; F.t = 0; F.leave = F.a + Math.PI; removeNpcs(n => n.ff); }
+  }
+  // --- traffic crash ---
+  if (player.v >= 0 && now > (EM.bump || 0)) {
+    for (const t of traffic) { const dx = player.x - t.x, dz = player.z - t.z, d = Math.hypot(dx, dz); if (d < 3.4 && Math.abs(player.speed) > 3) {
+      const dm = Math.max(5, Math.abs(player.speed) * 0.55); EM.bump = now + 900; player.speed *= -0.35; player.x += dx/(d || 1) * 1.6; player.z += dz/(d || 1) * 1.6; hurtMe(dm); crime(1); say("💥 Traffic gaadi sathe takkar! -" + Math.round(dm * armorMult()) + " HP", 2000); break; } }
+  }
+  // --- rocket gate ---
+  const open = passUntil > now, target = open ? 21 : 0;
+  RK_GATE.slide = (RK_GATE.slide || 0) + (target - (RK_GATE.slide || 0)) * Math.min(1, dt * 1.5);
+  RK_GATE[0] = RK.x - 10 + RK_GATE.slide; RK_GATE[2] = RK.x + 10 + RK_GATE.slide;
+}
+function crashHit(v) { const now = nowMs(); if (now < (EM.crash || 0)) return; EM.crash = now + 800; const d = v * 0.45; hurtMe(d); say("💥 Gaadi takrai! -" + Math.round(d * armorMult()) + " HP", 2000); }
+function drawExtra(list) {
+  const now = Date.now(), px = player.x, pz = player.z, near = (x, z, r) => Math.hypot(x - px, z - pz) < r;
+  // showroom turntable cars
+  if (near(MALL.x, MALL.z, hd ? 260 : 170)) [-15, -5, 5, 15].forEach((a, i) => list.push([showMeshes[i], place(MALL.x + a, 0.46, MALL.z - 2, now/1900 + i*1.3)]));
+  // parked emergency vehicles
+  if (near(ES.x, ES.z, 220)) { list.push([ambMesh, place(ES.x - 8, 0.09, ES.z, 0)], [fireMesh, place(ES.x + 8, 0.09, ES.z, 0)]); }
+  const blink = Math.floor(now / 250) % 2;
+  const veh = (mesh_, a_, b_, v) => { list.push([mesh_, place(v.x, 0, v.z, v.a)]); list.push([blink ? a_ : b_, place(v.x, 0, v.z, v.a)]); };
+  if (EM.amb) veh(ambMesh, ambA, ambB, EM.amb);
+  if (EM.fire) {
+    veh(fireMesh, fireA, fireB, EM.fire);
+    if (EM.fire.state === "work") { const fi = fireInfo(), F = EM.fire; for (let k = 0; k < 8; k++) { const u = ((now / 600) + k / 8) % 1; list.push([dropMesh, place(F.x + (fi.cx - F.x) * u, 3 + Math.sin(u * Math.PI) * 5, F.z + (fi.cz - F.z) * u, 0)]); } }
+  }
+  // fire flames + smoke
+  const fi = fireInfo();
+  if (fi.active && near(fi.cx, fi.cz, 450)) {
+    const r = fi.rm, ext = EM.ext[fi.idx] || 0, sc = 1 - ext, w = r.x2 - r.x1, d = r.z2 - r.z1;
+    for (let k = 0; k < 9; k++) {
+      const side = k % 4, uu = (k * 0.37 + 0.15) % 1, fx = side === 0 ? r.x1 + uu*w : side === 1 ? r.x2 + 0.6 : side === 2 ? r.x1 + (1-uu)*w : r.x1 - 0.6, fz = side === 0 ? r.z1 - 0.6 : side === 1 ? r.z1 + uu*d : side === 2 ? r.z2 + 0.6 : r.z1 + (1-uu)*d, h = 0.5 + (k % 3) * 2.2, fl = (0.75 + 0.35 * Math.sin(now / 130 + k * 2)) * sc * (1 + (k % 3) * 0.2);
+      if (fl > 0.05) list.push([flameMesh2, mul(place(fx, h, fz, k), [1,0,0,0, 0,fl,0,0, 0,0,1,0, 0,0,0,1])]);
+    }
+    for (let k = 0; k < 3; k++) { const u = ((now / 4000) + k / 3) % 1, s = (0.8 + u * 1.6) * sc; if (s > 0.05) list.push([smokeMesh2, mul(place(fi.cx, 6 + u * 24, fi.cz, k), [s,0,0,0, 0,s,0,0, 0,0,s,0, 0,0,0,1])]); }
+  }
+  // rocket gate + night searchlights
+  if (near(RK.x, RK.z, 420)) {
+    list.push([rocketGateMesh, place(RK.x + (RK_GATE.slide || 0), 0, RK.z + 55, 0)]);
+    if (timeOfDay().night > 0.25) [0, 1].forEach(k => { const [tx, tz] = RK_TOWERS[k]; list.push([rocketBeamMesh, placePR(tx, 12, tz, now/2600 + k*Math.PI*0.9, 0.16, 0)]); });
+  }
 }
 
 
@@ -2938,7 +3230,7 @@ function paintMapStatic() {
   c.closePath(); c.stroke(); c.setLineDash([]);
   c.font = "16px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
   [["🛒",42,-96],["🛡",ARMOR_SHOP.x,ARMOR_SHOP.z],["🏠",HOME.x,HOME.z],["🏛",40,-36],["🚓",120,-30],["🎖",-141,140],["🏫",300,-70],["🚌",300,55],["✈️",80,-300],["🏏",MCG.x,MCG.z],["🏖",-60,315],["🐪",-330,60],
-   ["🛂",BX,0],["🎖",BX,-70],["🎖",BX,70],["🌆",C2.x,C2.z],["🎰",C2.x+40,C2.z-40],["🏨",C2.x-40,C2.z+44],["🏦",C2.x-40,C2.z-44],["🏥",C2.x+120,C2.z+40],["🎩",MAFIA.x,MAFIA.z],["🎩",MAFIA.x,C2.z-120],["🏦",BANK1.x,BANK1.z],["🚀",RK.x,RK.z]].forEach(([icon,x,z]) => c.fillText(icon, toMap(x), toMap(z)));
+   ["🛂",BX,0],["🎖",BX,-70],["🎖",BX,70],["🌆",C2.x,C2.z],["🎰",C2.x+40,C2.z-40],["🏨",C2.x-40,C2.z+44],["🏦",C2.x-40,C2.z-44],["🏥",C2.x+120,C2.z+40],["🎩",MAFIA.x,MAFIA.z],["🎩",MAFIA.x,C2.z-120],["🏦",BANK1.x,BANK1.z],["🚀",RK.x,RK.z],["🚗",MALL.x,MALL.z],["🚒",ES.x,ES.z]].forEach(([icon,x,z]) => c.fillText(icon, toMap(x), toMap(z)));
   STATIONS.forEach(st => c.fillText("🚉", toMap(st.x), toMap(st.z)));
   c.font = "bold 13px sans-serif"; c.fillStyle = "#fff"; c.strokeStyle = "#000"; c.lineWidth = 3;
   [["OLD TOWN",0,-212],["NEO CITY",C2.x,-262]].forEach(([t, x, z]) => { c.strokeText(t, toMap(x), toMap(z)); c.fillText(t, toMap(x), toMap(z)); });
@@ -2957,6 +3249,7 @@ function drawMap() {
   const dot = (x, z, col) => { c.fillStyle = col; c.beginPath(); c.arc(toMap(x), toMap(z), 5, 0, 7); c.fill(); };
   c.fillStyle = "#4da3ff"; npcs.forEach(n => { if (isCop(n) && !n.dead) c.fillRect(toMap(n.x)-1.5, toMap(n.z)-1.5, 3, 3); });
   P.cruisers.forEach(cr => { c.fillStyle = (Math.floor(performance.now()/250) % 2) ? "#f33" : "#39f"; c.fillRect(toMap(cr.x)-3, toMap(cr.z)-3, 6, 6); });
+  { const fi = fireInfo(); if (fi.active) { c.font = "18px sans-serif"; c.fillText("🔥", toMap(fi.cx), toMap(fi.cz)); } }
   Object.values(friends).forEach(f => dot(f.x, f.z, "orange"));
   dot(player.x, player.z, "#00f2fe");
   c.restore();
@@ -3022,7 +3315,7 @@ function sceneList() {
   rocketDraw(list); drawCombat(list);
   actor(player, avatarModel(myCode));
   for (const f of Object.values(friends)) actor(f, avatarModel(f.g));
-  npcs.forEach(n => { if (seen(n, hd ? 80 : 55)) actor(n, n.model); });
+  npcs.forEach(n => { if (!n.gone && seen(n, hd ? 80 : 55)) actor(n, n.model); });
   return list;
 }
 function drawList(prog, list, attributes) {
@@ -3078,6 +3371,11 @@ function frame(now) {
   else { back = (player.v >= 0 ? 16 : 11) - view.lift * 3; height = (player.v >= 0 ? 7 : 6) + view.lift * 9; }
   let eye = [player.x - Math.sin(yaw)*back, Math.max(1.2, player.y + height), player.z - Math.cos(yaw)*back];
   let target = [player.x, ty, player.z];
+  if (mouseLook() && !inside && !riding && !chooser.open) {   // mouse free-look: upar-niche (aakash) + aaju-baaju
+    const pp = view.pitch, dist = player.v >= 0 ? 16 : 11;
+    eye = [player.x - Math.sin(yaw)*Math.cos(pp)*dist, Math.max(0.9, ty + Math.sin(pp)*dist), player.z - Math.cos(yaw)*Math.cos(pp)*dist];
+    if (pp < 0) { const k = -pp; target = [player.x + Math.sin(yaw)*k*30, ty + k*60, player.z + Math.cos(yaw)*k*30]; }
+  }
   if (window.dbgCam) { eye = dbgCam.eye; target = dbgCam.target; }
   const tan = Math.tan(0.55), asp = cw / ch, f = 1 / tan;
   gl.viewport(0, 0, cw, ch);
