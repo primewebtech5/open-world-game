@@ -1,4 +1,8 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gadi Garage</title>
 <meta name="claude:search" content="A 2D hill-climb vehicle builder and combat game. Build a vehicle block by block in a garage with wheels, engines, fuel tanks, thrusters and weapons, then drive it over hills and shoot raiders. Touch controls for phones. Similar to Scrap Rig, Hill Climb Racing and Besiege.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -31,7 +35,7 @@ body{background:var(--navy);font-family:var(--body);font-weight:900;color:var(--
 .seg button{border:0;border-radius:0;box-shadow:none;font-family:var(--display);font-size:15px;padding:10px 12px;background:transparent;color:var(--navy)}
 .seg button.on{background:var(--orange);color:#fff}
 .wip{font-size:10px;background:var(--navy);color:var(--cream);border-radius:6px;padding:1px 4px;margin-left:4px}
-.zoom{position:absolute;right:12px;top:176px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.zoom{position:absolute;right:12px;top:222px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .zoom .btn{width:46px;padding:0;font-size:26px}
 .zoom .btn{pointer-events:auto}
 .info{background:var(--cream);border:3px solid var(--navy);border-radius:14px;padding:8px 12px;font-size:13px;line-height:1.25;min-height:40px}
@@ -75,6 +79,7 @@ body{background:var(--navy);font-family:var(--body);font-weight:900;color:var(--
   <div class="row" style="margin-top:8px">
    <button class="btn on" id="bGrass">GRASS</button><button class="btn" id="bCity">CITY</button>
    <button class="btn on" id="bFuel">FUEL ON</button><button class="btn on" id="bEnemy">ENEMY ON</button></div>
+  <div class="row" style="margin-top:8px"><button class="btn on" id="bHills">HILLS</button><button class="btn" id="bFlat">FLAT WORLD</button></div>
  </div>
  <div class="zoom"><button class="btn" id="zIn" aria-label="Zoom in">+</button><button class="btn" id="zOut" aria-label="Zoom out">&minus;</button></div>
  <div class="gbot">
@@ -92,7 +97,7 @@ body{background:var(--navy);font-family:var(--body);font-weight:900;color:var(--
  <div class="ptop">
   <div class="row" style="flex-wrap:nowrap">
    <button class="btn" id="bWrench" aria-label="Back to garage" style="width:52px">&#128295;</button>
-   <div class="pbar"><div class="track"><i id="prog"></i></div><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span id="dist">0 / 600 m</span><span id="time">0.0 s</span></div></div>
+   <div class="pbar"><div class="track"><i id="prog"></i></div><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span id="dist">0 m</span><span id="time">0.0 s</span></div></div>
    <button class="btn" id="bRetry" aria-label="Restart" style="width:52px">&#8635;</button></div>
   <div class="row" style="justify-content:space-between;align-items:flex-start;margin-top:8px;flex-wrap:nowrap">
    <div class="bars"><div class="bar">GAS<div class="track"><i id="gasBar" style="background:var(--red)"></i></div></div>
@@ -178,7 +183,7 @@ const cv=$('cv'), cx=cv.getContext('2d');
 let W=0,H=0,DPR=1;
 function fit(){const r=cv.getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);}
 window.addEventListener('resize',fit);
-const S={biome:'grass',fuel:true,enemy:true};
+const S={flat:false,biome:'grass',fuel:true,enemy:true};
 const G={tool:'build',tab:'blocks',sel:'wood',zoom:1.25,px:0,py:0,hover:null,down:false,last:null,panStart:null};
 let design=new Map(), conn=null;
 const key=(x,y)=>x+','+y;
@@ -219,6 +224,7 @@ function buildParts(){
 function syncTools(){
  document.querySelectorAll('#tools [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===G.tool));
  $('bGrass').classList.toggle('on',S.biome==='grass');$('bCity').classList.toggle('on',S.biome==='city');
+ $('bHills').classList.toggle('on',!S.flat);$('bFlat').classList.toggle('on',S.flat);
  $('bFuel').classList.toggle('on',S.fuel);$('bFuel').textContent=S.fuel?'FUEL ON':'FUEL OFF';$('bFuel').classList.toggle('off',!S.fuel);
  $('bEnemy').classList.toggle('on',S.enemy);$('bEnemy').textContent=S.enemy?'ENEMY ON':'ENEMY OFF';$('bEnemy').classList.toggle('off',!S.enemy);
 }
@@ -280,6 +286,7 @@ function drawGarage(){
 
 const START_X=260, G_ACC=1400;
 function gnd(x){
+ if(S.flat)return 0;
  const t=Math.max(0,x-420), ramp=clamp(t/500,0,1), a=Math.min(1,t/7000);
  let amp=(40+110*a)*(S.biome==='city'?.5:1);
  let y=-t*.035-ramp*amp*(Math.sin(x/260)*.5+Math.sin(x/97+1.7)*.2+Math.sin(x/611+.3)*.9);
@@ -391,8 +398,9 @@ function startRun(){
 function toGarage(){mode='garage';V=null;GM=null;$('gUI').hidden=false;$('pUI').hidden=true;buildParts();}
 function endRun(win,why){
  if(GM.over)return;GM.over=true;GM.win=win;GM.endT=0;
- $('rT').textContent=win?'FINISH LINE!':'RUN OVER';
- $('rS').innerHTML=(win?'You made it to '+GOAL+' m.':why)+'<br>Distance '+Math.floor(GM.maxM)+' m &middot; Raiders '+GM.kills+' &middot; '+GM.t.toFixed(1)+' s';
+ let best=0;try{best=+localStorage.getItem('gadi.best')||0;}catch(e){}const rec=GM.maxM>best;if(rec){best=Math.floor(GM.maxM);try{localStorage.setItem('gadi.best',best);}catch(e){}}
+ $('rT').textContent=rec?'NEW RECORD!':'RUN OVER';
+ $('rS').innerHTML=why+'<br>Distance '+Math.floor(GM.maxM)+' m &middot; Best '+best+' m<br>Raiders '+GM.kills+' &middot; '+GM.t.toFixed(1)+' s';
  setTimeout(()=>{if(GM&&GM.over)$('result').hidden=false;},win?600:1100);
 }
 function hurtEnemy(e,d){
@@ -445,7 +453,7 @@ function updateProj(dt){
 function updateEnemies(dt){
  const v=V;
  if(S.enemy){
-  GM.spawnT-=dt;if(GM.spawnT<=0){if(GM.enemies.filter(e=>e.t==='buggy'&&e.hp>0).length<3)spawnBuggy();GM.spawnT=rnd(5,9);}
+  GM.spawnT-=dt;if(GM.spawnT<=0){if(GM.enemies.filter(e=>e.t==='buggy'&&e.hp>0).length<Math.min(6,3+Math.floor(Math.max(0,(v.x-START_X)/CELL)/400)))spawnBuggy();GM.spawnT=rnd(5,9)*Math.max(.5,1-(v.x-START_X)/CELL/3000);}
   if(v.x+2300>GM.turretX){spawnTurret(GM.turretX);GM.turretX+=rnd(1500,2400);}
  }
  for(const e of GM.enemies){
@@ -487,8 +495,7 @@ function update(dt){
   if(IN.fire)fireWeapons(v);
   if(S.enemy||GM.enemies.length)updateEnemies(dt);
   const m=(v.x-START_X)/CELL;GM.maxM=Math.max(GM.maxM,m);
-  if(m>=GOAL)endRun(true);
-  const sp=Math.hypot(v.vx,v.vy);
+    const sp=Math.hypot(v.vx,v.vy);
   if(S.fuel&&v.gas<=0&&(v.jet<=0||!v.thrusters.length)&&sp<25){GM.still+=dt;if(GM.still>2.2)endRun(false,'Out of fuel. Add more tanks next time.');}
   else if(Math.cos(v.a)<-.2&&sp<40&&v.grounded){GM.still+=dt;if(GM.still>2.5)endRun(false,'Flipped over and stuck.');}
   else GM.still=0;
@@ -533,9 +540,7 @@ function drawWorld(){
   else if(r<.55){cx.fillStyle='#6b4423';cx.fillRect(x-4,y-36,8,38);cx.fillStyle=r<.3?'#2fa14c':'#3dbb5d';cx.beginPath();cx.arc(x,y-52,24+r*14,0,7);cx.fill();cx.strokeStyle='#1f3d22';cx.lineWidth=3;cx.stroke();}
   else if(r<.8){cx.fillStyle='#e8546a';cx.beginPath();cx.arc(x,y-6,5,0,7);cx.fill();cx.strokeStyle='#2fa14c';cx.lineWidth=3;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x,y-6);cx.stroke();}}
  // distance signs and finish
- for(let m=100;m<=GOAL;m+=100){const x=START_X+m*CELL;if(x<x0||x>x1)continue;const y=gnd(x);cx.fillStyle='#fff3d6';cx.strokeStyle=INK;cx.lineWidth=3;rr(cx,x-26,y-86,52,28,6);cx.fill();cx.stroke();cx.fillStyle=INK;cx.fillRect(x-2,y-58,4,58);cx.font='900 16px Nunito,sans-serif';cx.textAlign='center';cx.fillText(m+'m',x,y-66);}
- {const x=START_X+GOAL*CELL;if(x>x0&&x<x1){const y=gnd(x);cx.fillStyle=INK;cx.fillRect(x-4,y-200,8,200);cx.fillRect(x+160,y-200,8,200);
-  for(let i=0;i<10;i++)for(let j=0;j<3;j++){cx.fillStyle=(i+j)%2?'#fff':INK;cx.fillRect(x+i*17-4,y-200+j*17,17,17);}}}
+ for(let m=Math.max(100,Math.floor((x0-START_X)/(CELL*100))*100);START_X+m*CELL<=x1;m+=100){const x=START_X+m*CELL;if(x<x0)continue;const y=gnd(x);cx.fillStyle='#fff3d6';cx.strokeStyle=INK;cx.lineWidth=3;rr(cx,x-30,y-86,60,28,6);cx.fill();cx.stroke();cx.fillStyle=INK;cx.fillRect(x-2,y-58,4,58);cx.font='900 16px Nunito,sans-serif';cx.textAlign='center';cx.fillText(m+'m',x,y-66);}
  // enemies
  for(const e of GM.enemies){
   cx.save();cx.translate(e.x,e.y);
@@ -587,7 +592,7 @@ function updateCam(dt){
 }
 function updateHUD(){
  const v=V,m=Math.max(0,(v.x-START_X)/CELL);
- $('prog').style.width=clamp(m/GOAL*100,0,100)+'%';$('dist').textContent=Math.floor(m)+' / '+GOAL+' m';$('time').textContent=GM.t.toFixed(1)+' s';
+ $('prog').style.width=(m%100)+'%';$('dist').textContent=Math.floor(m)+' m';$('time').textContent=GM.t.toFixed(1)+' s';
  $('gasBar').style.width=(S.fuel?(v.gasMax?clamp(v.gas/v.gasMax,0,1):0):1)*100+'%';
  $('jetBar').style.width=(S.fuel?(v.jetMax?clamp(v.jet/v.jetMax,0,1):0):(v.thrusters&&v.thrusters.length?1:0))*100+'%';
  $('raiders').textContent='RAIDERS '+GM.kills;
@@ -611,6 +616,7 @@ addEventListener('blur',()=>{IN.gas=IN.back=IN.fire=IN.rock=false;});
 document.querySelectorAll('#tools [data-t]').forEach(b=>b.onclick=()=>{G.tool=b.dataset.t;syncTools();});
 let clearArm=0;$('bClear').onclick=()=>{const b=$('bClear');if(clearArm){design=new Map();edited();clearArm=0;b.textContent='CLEAR';}else{clearArm=1;b.textContent='SURE?';setTimeout(()=>{clearArm=0;b.textContent='CLEAR';},2000);}};
 $('bGrass').onclick=()=>{S.biome='grass';syncTools();};$('bCity').onclick=()=>{S.biome='city';syncTools();};
+$('bHills').onclick=()=>{S.flat=false;syncTools();};$('bFlat').onclick=()=>{S.flat=true;syncTools();};
 $('bFuel').onclick=()=>{S.fuel=!S.fuel;syncTools();};$('bEnemy').onclick=()=>{S.enemy=!S.enemy;syncTools();};
 $('zIn').onclick=()=>{G.zoom=clamp(G.zoom*1.2,.6,2.4);};$('zOut').onclick=()=>{G.zoom=clamp(G.zoom/1.2,.6,2.4);};
 $('bGo').onclick=startRun;$('bWrench').onclick=toGarage;$('rGarage').onclick=toGarage;
@@ -620,4 +626,4 @@ buildTabs();buildParts();setInfo(G.sel);syncTools();fit();requestAnimationFrame(
 
 </script>
 
-</body></html>
+</html>
