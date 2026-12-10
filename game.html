@@ -80,6 +80,16 @@
   #menuBtns button:disabled { background:#444; opacity:.55; } #menuClose { background:#6b7280; }
   #money { margin-top:3px; font-size:12px; color:#9dffb0; }
 </style>
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+#mission { position:fixed; left:50%; top:max(70px,env(safe-area-inset-top)); transform:translateX(-50%); z-index:7; display:none; max-width:70vw; background:rgba(20,16,0,.7); color:#ffe08a; border:1px solid #ffd76a; border-radius:10px; padding:6px 12px; font:13px/1.3 sans-serif; text-align:center; pointer-events:none; }
+.touch #mission { font-size:11px; top:max(52px,env(safe-area-inset-top)); }
+#rot { position:fixed; inset:0; z-index:99; background:#0b1220; color:#fff; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; font:18px/1.4 sans-serif; padding:24px; }
+#rot b { font-size:56px; } #rot button { padding:12px 22px; font-size:17px; border-radius:10px; border:0; background:linear-gradient(90deg,#00c6ff,#0072ff); color:#fff; }
+@media (orientation:portrait) { body.touch #rot { display:flex; } }
+#fsBtn { position:fixed; left:50%; bottom:6px; transform:translateX(-50%); z-index:8; display:none; padding:4px 10px; border-radius:8px; border:1px solid #fff8; background:#0006; color:#fff; font-size:12px; }
+body.touch #fsBtn { display:block; } body.fs #fsBtn { display:none; }
+</style>
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -119,6 +129,16 @@
   <button data-k="f">💬</button><button id="chatBtn">✉</button><button data-k="e">🚗</button><button data-k="h">🏠</button><button data-k="shift">⚡</button><button data-k="g">👊</button>
 </div>
 
+<div id="rot"><b>📱↻</b><div>Phone ne <u>aadu (landscape)</u> karo<br>game full-screen ma ramvo</div><button id="rotBtn">⛶ Full screen</button><small>iPhone: Share → "Add to Home Screen" thi full-screen male</small></div>
+<button id="fsBtn">⛶ Full screen</button>
+<script>
+(function(){ const root = document.documentElement;
+  const go = () => { try { const p = (root.requestFullscreen || root.webkitRequestFullscreen); if (p && !document.fullscreenElement) { const r = p.call(root, { navigationUI: "hide" }); const lock = () => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {}); } catch (e) {} }; if (r && r.then) r.then(lock).catch(() => {}); else lock(); } else { try { screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {}); } catch (e) {} } } catch (e) {} };
+  document.addEventListener("fullscreenchange", () => document.body.classList.toggle("fs", !!document.fullscreenElement));
+  addEventListener("DOMContentLoaded", () => { const a = document.getElementById("rotBtn"), b = document.getElementById("fsBtn"); a.onclick = go; b.onclick = go; });
+  let once = false; addEventListener("touchend", () => { if (!once && matchMedia("(pointer:coarse)").matches) { once = true; go(); } }, { passive: true });
+})();
+</script>
 <script>
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxMIL7JjfG0y9Q9p2ULyMIw-IIbWz3CbtRTVsZkPqmHy-NEGi-BPV3bg8AyQsdyLRxkBQ/exec";
 const me = localStorage.getItem("loggedInUser");
@@ -583,7 +603,7 @@ const SIGNS = [["💎 JEWELLERY","#4a1d6e"],["👕 CLOTH SHOP","#a3154f"],["🥤
   ["🏋 GYM","#1f2937"],["🏛 TOWN HALL","#6b4e16"],["🚓 POLICE STATION","#123a7a"],["🎖 MILITARY BASE","#3d4a1f"],
   ["🏫 SCHOOL","#9a5b06"],["🚌 BUS STAND","#0d5b8c"],["✈ AIRPORT","#1e3a5f"],["🚆 AIRPORT STATION","#7a1f1f"],["🚆 SCHOOL STATION","#7a1f1f"],["🚆 BEACH STATION","#7a1f1f"],["🚆 DESERT STATION","#7a1f1f"],
   ["🏏 MELBOURNE CRICKET GROUND","#0b2a5b"],["🚏 TOWN HALL BUS STOP","#0d5b8c"],["🅿 PARKING","#1f2937"],["✈ DEPARTURES","#1e3a5f"],["🚌 BUS TERMINAL","#0d5b8c"],["🚉 PLATFORM","#7a1f1f"],["🏟 MCG  ·  GATE","#0b2a5b"],
-  ["🛡 ARMOR SHOP","#2a3a55"],["🏠 MY HOME","#14532d"],["🛂 STATE BORDER  ·  CHECKPOINT","#7a1f1f"],["🎖 BORDER BASE","#3d4a1f"],["🌆 NEO CITY  →","#5b21b6"],["🏙 OLD TOWN  ←","#9a3412"],["🎰 CASINO","#7f1d1d"],["🏨 GRAND HOTEL","#6b4e16"],["🏦 BANK","#1e3a5f"],["🏥 HOSPITAL","#0f766e"],["🚗 AUTO MALL  ·  CAR SHOWROOM","#7c1d1d"],["🚀 SPACE CENTER  ·  RESTRICTED","#1e1b4b"],["⛔ AUTHORISED PERSONNEL ONLY","#7f1d1d"],["🚒 FIRE  &  AMBULANCE STATION","#9a1b12"]];
+  ["🛡 ARMOR SHOP","#2a3a55"],["🏠 MY HOME","#14532d"],["🛂 STATE BORDER  ·  CHECKPOINT","#7a1f1f"],["🎖 BORDER BASE","#3d4a1f"],["🌆 NEO CITY  →","#5b21b6"],["🏙 OLD TOWN  ←","#9a3412"],["🎰 CASINO","#7f1d1d"],["🏨 GRAND HOTEL","#6b4e16"],["🏦 BANK","#1e3a5f"],["🏥 HOSPITAL","#0f766e"],["🚗 AUTO MALL  ·  CAR SHOWROOM","#7c1d1d"],["🚀 SPACE CENTER  ·  RESTRICTED","#1e1b4b"],["⛔ AUTHORISED PERSONNEL ONLY","#7f1d1d"],["🚒 FIRE  &  AMBULANCE STATION","#9a1b12"],["🛍 MEGA MALL","#6b21a8"],["🏭 INDUSTRIAL ZONE","#854d0e"],["🏟 CITY STADIUM","#166534"],["🚇 METRO","#b91c1c"]];
 (() => {
   const c = signCanvas.getContext("2d");
   SIGNS.forEach(([text, bg], i) => {
@@ -1877,6 +1897,240 @@ const rocketGateMesh = (() => {
 })();
 const rocketBeamMesh = (() => { const m = []; cylz(m, 0, 0, 0, 0.3, 6, 80, [1,1,0.82], LIGHT, 8); return mesh(m); })();
 
+// ======================= STAGE 13 : world =======================
+const hash13 = (a, b) => { const s = Math.sin(a*127.1 + b*311.7) * 43758.5453; return s - Math.floor(s); };
+const deckY = z => { const a = Math.abs(z); return a <= 35 ? 7 : a >= 80 ? 0 : 7 * (80 - a) / 45; };
+const FLYX = 800;
+function slab13(cx, za, ya, zb, yb, w, t, col, k) {
+  const x1 = cx - w/2, x2 = cx + w/2, o = [cx, (ya+yb)/2 - t/2, (za+zb)/2];
+  quad(world, [x1,ya,za],[x2,ya,za],[x2,yb,zb],[x1,yb,zb], col, k, o);
+  quad(world, [x1,ya-t,za],[x2,ya-t,za],[x2,yb-t,zb],[x1,yb-t,zb], col, PLAIN, o);
+  quad(world, [x1,ya,za],[x1,yb,zb],[x1,yb-t,zb],[x1,ya-t,za], col, PLAIN, o);
+  quad(world, [x2,ya,za],[x2,yb,zb],[x2,yb-t,zb],[x2,ya-t,za], col, PLAIN, o);
+}
+// ---------- Flyover (x=800, highway upar thi) ----------
+(() => {
+  const conc = [0.62,0.62,0.6], asph = [0.14,0.14,0.16], yel = [0.95,0.75,0.12];
+  const zs = []; for (let z = -80; z <= 80; z += 5) zs.push(z);
+  const segs = [[-80,-35],[35,80]];
+  slab13(FLYX, -35, 7, 35, 7, 12, 1.1, asph, ROAD);
+  [[-0.2,0.2]].forEach(() => slab13(FLYX, -35, 7.03, 35, 7.03, 0.25, 0.02, yel, ROAD));
+  [-5.8, 5.8].forEach(s => slab13(FLYX + s, -35, 8.0, 35, 8.0, 0.4, 0.9, conc, PLAIN));
+  for (let a = -80; a < 80; a += 5) {
+    const b = a + 5; if (a >= -35 && b <= 35) continue;
+    const ya = deckY(a), yb = deckY(b);
+    slab13(FLYX, a, ya + 0.02, b, yb + 0.02, 12, 1.1, asph, ROAD);
+    if (a % 10 === 0) slab13(FLYX, a + 1, deckY(a + 1) + 0.05, a + 3.5, deckY(a + 3.5) + 0.05, 0.25, 0.02, yel, ROAD);
+    [-5.8, 5.8].forEach(s => slab13(FLYX + s, a, ya + 0.9, b, yb + 0.9, 0.4, 0.9, conc, PLAIN));
+  }
+  // pillars
+  [-14, 14].forEach(z => [-4.5, 4.5].forEach(s => { box(world, FLYX + s, 0, z, 1.8, 5.9, 1.8, conc, PLAIN); solid(FLYX + s, z, 1.8, 1.8); }));
+  [-70,-60,-50,-42, 42,50,60,70].forEach(z => [-5, 5].forEach(s => { const h = deckY(z) - 1.1; if (h > 0.4) { box(world, FLYX + s, 0, z, 1.1, h, 1.1, conc, PLAIN); solid(FLYX + s, z, 1.1, 1.1); } }));
+  // deck lights
+  [-30,-10,10,30].forEach(z => [-5.8, 5.8].forEach(s => { box(world, FLYX + s, 8.9, z, 0.18, 3.6, 0.18, [0.22,0.24,0.27], PAINT); box(world, FLYX + s*0.7, 12.4, z, 0.9, 0.2, 0.5, [1,0.9,0.6], LIGHT); }));
+})();
+
+// ---------- Industry zone ----------
+const IND = { x: 800, z: 165 };
+(() => {
+  const conc = [0.55,0.55,0.53], asph = [0.15,0.15,0.17], yel = [0.95,0.75,0.12];
+  flat(800, 0.02, 160, 190, 215, [0.5,0.5,0.48], PAVE);
+  flat(800, 0.05, 172, 12, 182, asph, ROAD);           // main road
+  flat(800, 0.05, 165, 190, 10, asph, ROAD);           // cross road
+  for (let z = 85; z < 262; z += 8) if (Math.abs(z - 165) > 8) box(world, 800, 0.06, z, 0.3, 0.02, 3.5, yel);
+  for (let x = 710; x < 890; x += 8) if (Math.abs(x - 800) > 8) box(world, x, 0.06, 165, 3.5, 0.02, 0.3, yel);
+  // gate arch with sign
+  [790, 810].forEach(x => { box(world, x, 0, 92, 2, 9, 2, [0.75,0.2,0.1], PAINT); solid(x, 92, 2, 2); });
+  box(world, 800, 8.5, 92, 24, 3.4, 1.4, [0.2,0.2,0.24], PAINT); signAt(37, 800, 8.7, 91.2, 20, 0, -1); signAt(37, 800, 8.7, 92.8, 20, 0, 1);
+  // sheds
+  const gable = (x, z, w, d, y, rh, col) => { const a = x-w/2, b = x+w/2, f = z-d/2, g = z+d/2;
+    quad(world, [a,y,f],[x,y+rh,f],[x,y+rh,g],[a,y,g], col, PAINT, [x,y-1,z]); quad(world, [x,y+rh,f],[b,y,f],[b,y,g],[x,y+rh,g], col, PAINT, [x,y-1,z]);
+    tri(world, [a,y,g],[x,y+rh,g],[b,y,g], col, PAINT, [x,y,z]); tri(world, [a,y,f],[b,y,f],[x,y+rh,f], col, PAINT, [x,y,z]); };
+  const solidShed = (x, z, w, d, h, col, roof) => { box(world, x, 0, z, w, h, d, col, PAINT); solid(x, z, w, d); gable(x, z, w, d, h, 3.5, roof);
+    for (let i = -w/2 + 4; i < w/2; i += 6) box(world, x + i, 0.2, z + (z < 165 ? d/2 + 0.05 : -d/2 - 0.05), 0.4, h - 0.6, 0.1, [col[0]*0.8, col[1]*0.8, col[2]*0.8], PAINT); };
+  solidShed(850, 115, 44, 30, 11, [0.62,0.66,0.7], [0.45,0.5,0.55]);
+  solidShed(852, 207, 48, 30, 10, [0.7,0.5,0.35], [0.4,0.3,0.25]);
+  // enterable halls
+  const hall = (x, z, col) => {
+    buildRoom(x, z, 44, 30, 11, col, PAINT, 12, [0.42,0.42,0.44], "e");
+    for (let i = -3; i <= 3; i++) { const mx = x - 16 + (i + 3) * 5.3; if (Math.abs(mx - x) < 1) continue;
+      const mc = [[0.2,0.45,0.75],[0.85,0.5,0.1],[0.6,0.15,0.15]][(i + 3) % 3];
+      box(world, mx, 0.1, z - 9, 3.6, 3.2, 3, mc, PAINT); box(world, mx, 3.3, z - 9, 1.2, 1.6, 1.2, [0.3,0.3,0.33], PAINT); box(world, mx + 1.3, 2.2, z - 7.45, 0.5, 0.5, 0.05, [0.4,1,0.5], LIGHT); solid(mx, z - 9, 3.6, 3); }
+    box(world, x, 0.1, z + 1, 36, 0.8, 1.6, [0.15,0.15,0.18], PAINT); box(world, x, 0.9, z + 1, 36, 0.06, 1.7, yel, PAINT); solid(x, z + 1, 36, 1.6);   // conveyor
+    for (let i = -7; i <= 7; i += 2) box(world, x + i * 2.2, 1.0, z + 1, 1.1, 0.8, 1.1, [0.7,0.52,0.3], PAINT);
+    for (let i = 0; i < 4; i++) { box(world, x - 14 + i * 3.5, 0.1, z + 10, 2.6, 1.8, 2.6, [0.6,0.45,0.25], PAINT); box(world, x - 14 + i * 3.5, 1.9, z + 10, 2.4, 1.6, 2.4, [0.65,0.5,0.3], PAINT); solid(x - 14 + i * 3.5, z + 10, 2.6, 2.6); }
+    [-16, 0, 16].forEach(a => box(world, x + a, 9.4, z, 6, 0.2, 1.2, [1,0.97,0.85], LIGHT));
+  };
+  hall(750, 115, [0.7,0.72,0.55]); hall(750, 207, [0.55,0.6,0.68]);
+  // power plant + chimneys
+  box(world, 722, 0, 146, 24, 12, 12, [0.6,0.3,0.25], BRICK); solid(722, 146, 24, 12);
+  [[712,146],[722,146],[732,146]].forEach(([x, z], i) => { const h = 48 + i * 6;
+    cyl(world, x, 12, z, 2.2, 1.5, h - 12, [0.86,0.86,0.84], PAINT, 12); cyl(world, x, h - 10, z, 1.9, 1.7, 3, [0.8,0.15,0.1], PAINT, 12); cyl(world, x, h - 4, z, 1.7, 1.6, 3, [0.8,0.15,0.1], PAINT, 12);
+    box(world, x, h, z, 0.6, 0.6, 0.6, [1,0.2,0.15], LIGHT); });
+  // tanks
+  [[840,246],[858,246],[876,246]].forEach(([x, z], i) => { cyl(world, x, 0, z, 7, 7, 14, [0.85,0.86,0.88], PAINT, 20); ball(world, x, 14, z, 7, 2.2, 7, [0.8,0.82,0.85], PAINT, 0, 4, 20);
+    cyl(world, x + 7.2, 0, z, 0.15, 0.15, 14.5, [0.3,0.3,0.34], PAINT, 6); solid(x, z, 14, 14); box(world, x, 4 + i, z, 14.2, 0.5, 14.2, [0.8,0.15,0.1], PAINT); });
+  // container yard
+  const ccol = [[0.8,0.2,0.15],[0.15,0.35,0.7],[0.85,0.6,0.1],[0.2,0.5,0.3],[0.55,0.55,0.58]];
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { const x = 722 + c * 12.5, z = 238 + r * 5.8, st = 1 + Math.floor(hash13(r, c) * 3);
+    for (let s = 0; s < st; s++) box(world, x, s * 2.6, z, 12, 2.55, 2.5, ccol[Math.floor(hash13(r + s * 3, c) * 5)], PAINT); solid(x, z, 12, 2.5); }
+  // gantry crane
+  [[714,232],[792,232],[714,264],[792,264]].forEach(([x, z]) => { box(world, x, 0, z, 1.2, 16, 1.2, [0.9,0.7,0.1], PAINT); solid(x, z, 1.2, 1.2); });
+  box(world, 753, 16, 232, 80, 1.2, 1.2, [0.9,0.7,0.1], PAINT); box(world, 753, 16, 264, 80, 1.2, 1.2, [0.9,0.7,0.1], PAINT);
+  [714, 792].forEach(x => box(world, x, 16, 248, 1.2, 1.2, 33, [0.9,0.7,0.1], PAINT));
+  // fences / tall light poles
+  [[705,100],[705,230],[895,100],[895,230]].forEach(([x, z]) => { cyl(world, x, 0, z, 0.25, 0.18, 11, [0.22,0.24,0.27], PAINT, 7); box(world, x, 11, z, 1.4, 0.35, 1.4, [1,0.95,0.7], LIGHT); lamps.push([x, z]); trunks.push([x, z]); });
+  // sign boards on the road
+  box(world, 800, 0.1, 258, 12, 1.4, 0.6, [0.9,0.7,0.1], PAINT);
+})();
+const CRANE = { x: 753, z: 248 };
+
+// ---------- Mega Mall ----------
+const MEGA = { x: 1040, z: 309 };
+(() => {
+  const { x, z } = MEGA, dark = [0.2,0.2,0.26];
+  flat(x, 0.03, 264, 124, 40, [0.45,0.45,0.48], PAVE);
+  for (let i = -8; i <= 8; i++) box(world, x + i * 6.5, 0.06, 268, 0.2, 0.02, 7, [0.95,0.95,0.95]);
+  buildRoom(x, z, 120, 50, 12, [0.88,0.9,0.96], GLASS, 24, [0.86,0.84,0.8], "n");
+  box(world, x, 12.2, z, 121, 0.8, 51, dark, PAINT);
+  box(world, x, 13, z - 25, 44, 5, 0.8, dark, PAINT); signAt(36, x, 13.4, z - 25.5, 40, 0, -1);
+  [-58, 58].forEach(a => { box(world, x + a, 0, z - 25.4, 3, 14, 1.2, [0.75,0.75,0.8], PAINT); });
+  // fountain
+  cyl(world, x, 0.1, z, 6.2, 6.2, 0.6, [0.6,0.6,0.64], PAINT, 24); cyl(world, x, 0.5, z, 5.6, 5.6, 0.25, [0.2,0.5,0.85], WATER, 24); cyl(world, x, 0.5, z, 0.7, 0.5, 4, [0.85,0.85,0.9], PAINT, 10); ball(world, x, 4.4, z, 0.9, 0.9, 0.9, [0.3,0.7,1], WATER, 0, 4, 10); solid(x, z, 12.4, 12.4);
+  // shops along south wall and north wall corners
+  const shopCols = [[0.8,0.25,0.3],[0.2,0.5,0.8],[0.9,0.7,0.2],[0.3,0.65,0.4],[0.6,0.3,0.7],[0.95,0.5,0.2],[0.2,0.7,0.7],[0.7,0.7,0.75]];
+  for (let i = 0; i < 8; i++) { const sx = x - 52 + i * 14.8, c = shopCols[i];
+    box(world, sx, 0.1, z + 24.3, 11.5, 6, 0.5, c, PAINT); box(world, sx, 6.1, z + 23.9, 12.5, 0.8, 1.2, c.map(v => v*0.7), PAINT);
+    box(world, sx, 0.1, z + 19.5, 9, 1.1, 1.2, [0.3,0.2,0.12], PAINT); solid(sx, z + 19.5, 9, 1.2); box(world, sx, 1.25, z + 19.2, 8.6, 0.08, 0.6, [0.9,0.85,0.6], LIGHT);
+    for (let j = 0; j < 3; j++) box(world, sx - 3.5 + j * 3.5, 1.3, z + 20, 1.4, 1.2, 0.5, c.map(v => Math.min(1, v + 0.2)), PAINT); }
+  // pillars
+  for (let i = -4; i <= 4; i++) [-11, 11].forEach(s => { cyl(world, x + i * 13, 0.1, z + s, 0.6, 0.55, 11.5, [0.9,0.9,0.93], PAINT, 12); solid(x + i * 13, z + s, 1.2, 1.2); });
+  // food court (east) tables
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const tx = x + 32 + i * 8, tz = z - 18 + j * 8; table(tx, tz); chair(tx - 1.3, tz); chair(tx + 1.3, tz); }
+  box(world, x + 50, 0.1, z - 8, 1.4, 1.2, 12, [0.7,0.25,0.15], PAINT); solid(x + 50, z - 8, 1.4, 12); box(world, x + 50, 1.3, z - 8, 0.6, 0.06, 12, [1,0.9,0.5], LIGHT);
+  // gift counter (west)
+  box(world, x - 50, 0.1, z - 8, 1.4, 1.2, 12, [0.8,0.3,0.5], PAINT); solid(x - 50, z - 8, 1.4, 12); box(world, x - 50, 1.3, z - 8, 0.6, 0.06, 12, [1,0.8,0.9], LIGHT);
+  // ceiling lights
+  for (let i = -5; i <= 5; i++) box(world, x + i * 10, 11.6, z - 5, 5, 0.2, 0.8, [1,0.97,0.88], LIGHT);
+  // parking lamps
+  [-50, 0, 50].forEach(a => { cyl(world, x + a, 0, 258, 0.2, 0.14, 7, [0.22,0.24,0.27], PAINT, 7); box(world, x + a, 7, 258, 1, 0.3, 1, [1,0.88,0.55], LIGHT); lamps.push([x + a, 258]); trunks.push([x + a, 258]); });
+})();
+
+// ---------- Stadiums (oval, analytical collision) ----------
+const STADS = [];
+function stadium13(cx, cz, rx, rz, o = {}) {
+  const N = 48, tiers = o.tiers || 6, rise = 1.4, rho0 = o.track ? 0.58 : 0.5, gate = 4.5;
+  const seat = [[0.8,0.12,0.12],[0.12,0.28,0.75],[0.9,0.75,0.15],[0.95,0.95,0.95],[0.15,0.55,0.3]], conc = [0.62,0.62,0.6];
+  const P = (rho, th, y) => [cx + rx * rho * Math.cos(th), y, cz + rz * rho * Math.sin(th)];
+  flat(cx, 0.03, cz, rx * 2.3, rz * 2.3, [0.58,0.58,0.56], PAVE);
+  // pitch
+  const gc = o.pitch || [0.18,0.5,0.16];
+  for (let i = 0; i < N; i++) { const a = i / N * 6.2832, b = (i + 1) / N * 6.2832; const r1 = o.track ? 0.36 : rho0;
+    tri(world, [cx, 0.06, cz], P(r1, a, 0.06), P(r1, b, 0.06), gc, GRASS, [cx, 0, cz]);
+    if (o.track) quad(world, P(0.36, a, 0.07), P(0.56, a, 0.07), P(0.56, b, 0.07), P(0.36, b, 0.07), [0.72,0.25,0.18], PLAIN, [cx, 0, cz]); }
+  const fx = rx * (o.track ? 0.34 : 0.46), fz = rz * (o.track ? 0.34 : 0.46);
+  box(world, cx, 0.07, cz, fx * 2, 0.02, fz * 2, gc, GRASS);
+  [[0,-fz,fx*2,0.4],[0,fz,fx*2,0.4]].forEach(([a, b, w, d]) => box(world, cx + a, 0.09, cz + b, w, 0.02, d, [1,1,1]));
+  [-fx, fx].forEach(a => box(world, cx + a, 0.09, cz, 0.4, 0.02, fz * 2, [1,1,1])); box(world, cx, 0.09, cz, 0.4, 0.02, fz * 2, [1,1,1]);
+  for (let i = 0; i < 20; i++) { const a = i / 20 * 6.2832, b = (i + 1) / 20 * 6.2832; quad(world, [cx + Math.cos(a)*6.5, 0.1, cz + Math.sin(a)*6.5], [cx + Math.cos(a)*7, 0.1, cz + Math.sin(a)*7], [cx + Math.cos(b)*7, 0.1, cz + Math.sin(b)*7], [cx + Math.cos(b)*6.5, 0.1, cz + Math.sin(b)*6.5], [1,1,1], PLAIN, [cx, 0, cz]); }
+  [-1, 1].forEach(s => { const gx = cx + s * fx; [-3.6, 3.6].forEach(d => box(world, gx, 0, cz + d, 0.25, 2.4, 0.25, [0.95,0.95,0.95], PAINT)); box(world, gx, 2.4, cz, 0.25, 0.25, 7.4, [0.95,0.95,0.95], PAINT); });
+  // stands
+  for (let k = 0; k < tiers; k++) {
+    const r0 = rho0 + 0.06 + k * (0.94 - rho0 - 0.06) / tiers, r1 = rho0 + 0.06 + (k + 1) * (0.94 - rho0 - 0.06) / tiers, h0 = k * rise, h1 = (k + 1) * rise;
+    for (let i = 0; i < N; i++) { const a = i / N * 6.2832, b = (i + 1) / N * 6.2832, m = (a + b) / 2;
+      const gap = [0, Math.PI/2, Math.PI, Math.PI*1.5, Math.PI*2].some(g => Math.abs(m - g) < 0.1); if (gap) continue;
+      const sc = seat[Math.floor(hash13(i + k * 7, cx) * 5)];
+      quad(world, P(r0, a, h1), P(r1, a, h1), P(r1, b, h1), P(r0, b, h1), sc, PLAIN, [cx, 0, cz]);
+      quad(world, P(r0, a, h0), P(r0, b, h0), P(r0, b, h1), P(r0, a, h1), conc, PLAIN, [cx, h0, cz]);
+    } }
+  // outer wall
+  const wh = tiers * rise + 2.5;
+  for (let i = 0; i < N; i++) { const a = i / N * 6.2832, b = (i + 1) / N * 6.2832, m = (a + b) / 2;
+    const gap = [0, Math.PI/2, Math.PI, Math.PI*1.5, Math.PI*2].some(g => Math.abs(m - g) < 0.1); if (gap) continue;
+    quad(world, P(0.97, a, 0), P(0.97, b, 0), P(0.97, b, wh), P(0.97, a, wh), [0.82,0.8,0.75], BRICK, [cx, 2, cz]);
+    quad(world, P(0.97, a, wh), P(0.97, b, wh), P(0.9, b, wh - 0.3), P(0.9, a, wh - 0.3), [0.3,0.3,0.34], PAINT, [cx, 0, cz]);
+    if (i % 4 === 0) { const q = P(0.985, m, 0); box(world, q[0], 0, q[2], 1.4, wh, 1.4, [0.9,0.88,0.82], PAINT); } }
+  // gate sign + posts
+  signAt(38, cx, wh + 0.4, cz + rz * 0.99, 18, 0, 1); signAt(38, cx, wh + 0.4, cz - rz * 0.99, 18, 0, -1);
+  // floodlights
+  [0.78, 2.36, 3.93, 5.5].forEach(th => { const q = P(1.1, th, 0); cyl(world, q[0], 0, q[2], 0.55, 0.35, 30, [0.7,0.7,0.74], PAINT, 8); box(world, q[0], 30, q[2], 7, 3.2, 1.2, [0.3,0.3,0.34], PAINT); box(world, q[0], 30.2, q[2], 6.4, 2.8, 1.3, [1,0.98,0.85], LIGHT); lamps.push([q[0], q[2]]); trunks.push([q[0], q[2]]); });
+  STADS.push({ cx, cz, rx, rz, rho0, gate });
+  return STADS[STADS.length - 1];
+}
+const stadHit = (x, z, r) => STADS.some(s => {
+  const dx = x - s.cx, dz = z - s.cz;
+  if (Math.abs(dx) > s.rx * 1.2 || Math.abs(dz) > s.rz * 1.2) return false;
+  const q = Math.hypot(dx / (s.rx * 0.97 + r), dz / (s.rz * 0.97 + r));
+  if (q > 1 || q < s.rho0 + 0.04) return q > 1 ? false : false;
+  if (Math.abs(dz) < s.gate + r && Math.abs(dx) > s.rx * 0.5) return false;
+  if (Math.abs(dx) < s.gate + r && Math.abs(dz) > s.rz * 0.5) return false;
+  return true;
+});
+stadium13(1000, -340, 62, 54, { track: true });
+stadium13(1330, -340, 52, 44);
+stadium13(1290, 312, 40, 30, { tiers: 5 });
+stadium13(1450, 40, 40, 60, { tiers: 5, pitch: [0.38,0.55,0.2] });
+stadium13(-345, 0, 52, 60, { tiers: 5 });
+
+// ---------- Metro (underground, z=520 hall) ----------
+const MZ = 520, MX0 = -40, MX1 = 1160;
+const METRO_ST = [
+  { name: "Old Town Central", ux: 60,  kx: 40,   kz: 40 },
+  { name: "Auto Mall / Highway", ux: 260, kx: 420, kz: 20 },
+  { name: "Industrial Zone", ux: 460, kx: 779, kz: 90 },
+  { name: "Mega Mall", ux: 660, kx: 1040, kz: 262 },
+  { name: "Neo City Central", ux: 860, kx: 1160, kz: -10 },
+  { name: "Stadium Park", ux: 1060, kx: 1000, kz: -288 }
+];
+(() => {
+  // surface kiosks (free spot search)
+  METRO_ST.forEach(st => {
+    let found = null;
+    for (let r = 0; r < 60 && !found; r += 2) for (let a = 0; a < 6.28 && !found; a += 0.5) { const x = Math.round(st.kx + Math.cos(a) * r), z = Math.round(st.kz + Math.sin(a) * r); if (!blocked(x, z, 4.8, false)) found = [x, z]; }
+    st.kx = found ? found[0] : st.kx; st.kz = found ? found[1] : st.kz;
+    const { kx: x, kz: z } = st;
+    box(world, x, 0, z, 8, 0.25, 6, [0.5,0.5,0.52], PAVE);
+    box(world, x - 3.6, 0.25, z, 0.5, 3.6, 5, [0.2,0.25,0.35], PAINT); box(world, x + 3.6, 0.25, z, 0.5, 3.6, 5, [0.2,0.25,0.35], PAINT); box(world, x, 0.25, z - 2.7, 7.6, 3.6, 0.5, [0.2,0.25,0.35], PAINT);
+    box(world, x, 3.9, z, 8.6, 0.4, 6.4, [0.9,0.15,0.2], PAINT);
+    for (let s = 0; s < 5; s++) box(world, x, 0.0, z + 0.4 + s * 0.45, 5.4, 0.12 + 0.0, 0.45, [0.04 + s*0.03, 0.04 + s*0.03, 0.06 + s*0.03], PAINT);
+    box(world, x, 0.02, z + 1.2, 5.6, 0.3, 2.2, [0.02,0.02,0.04], PAINT);
+    signAt(39, x, 4.5, z + 3.3, 6.5, 0, 1);
+    solid(x - 3.6, z, 0.6, 5); solid(x + 3.6, z, 0.6, 5); solid(x, z - 2.7, 7.6, 0.6);
+    box(world, x + 4.6, 0.3, z + 3.2, 0.6, 0.5, 0.6, [1,0.9,0.4], LIGHT);
+  });
+  // underground hall
+  const w = MX1 - MX0, cx = (MX0 + MX1) / 2;
+  buildRoom(cx, MZ, w, 36, 10, [0.62,0.66,0.72], PAINT, 3, [0.28,0.28,0.3], "s");
+  METRO_ST.forEach(st => { const ux = st.ux;
+    box(world, ux, 0.08, MZ, 70, 0.4, 12, [0.72,0.72,0.7], PAVE);
+    box(world, ux, 0.48, MZ - 5.7, 70, 0.02, 0.6, [0.95,0.75,0.12]); box(world, ux, 0.48, MZ + 5.7, 70, 0.02, 0.6, [0.95,0.75,0.12]);
+    for (let p = -30; p <= 30; p += 12) if (p !== 0) { cyl(world, ux + p, 0.4, MZ, 0.55, 0.5, 9.5, [0.82,0.82,0.85], PAINT, 12); solid(ux + p, MZ, 1.2, 1.2); box(world, ux + p, 8.5, MZ, 5, 0.15, 0.9, [1,0.97,0.88], LIGHT); }
+    for (let p = -34; p <= 34; p += 12) [-3, 3].forEach(s => { if (Math.abs(p) > 6) return; box(world, ux + p, 0.48, MZ + s, 2.4, 0.5, 0.7, [0.3,0.2,0.12]); });
+    signAt(39, ux, 5.5, MZ - 17.45, 14, 0, 1); signAt(39, ux, 5.5, MZ + 17.45, 14, 0, -1);
+    box(world, ux - 34.5, 0.48, MZ, 0.6, 2.6, 3.6, [0.1,0.8,0.3], LIGHT);      // EXIT
+    for (let s = 0; s < 8; s++) box(world, ux - 36 - s * 0.0, 0.48 + s * 0.0, MZ, 0.01, 0.01, 0.01, [0,0,0]);
+    box(world, ux, 0.48, MZ + 4, 1.2, 1.7, 0.9, [0.12,0.3,0.55], PAINT); box(world, ux, 1.5, MZ + 3.54, 0.9, 0.7, 0.05, [0.4,1,0.6], LIGHT); solid(ux, MZ + 4, 1.2, 0.9);   // ticket machine
+    [-1, 1].forEach(sd => { const tz = MZ + sd * 8.5; box(world, ux, 0.02, tz + sd * 0.0, 74, 0.05, 0.12, [0.45,0.45,0.5], PAINT); });
+  });
+  [-1, 1].forEach(sd => { const tz = MZ + sd * 8.5; [-0.75, 0.75].forEach(o => box(world, cx, 0.05, tz + o, w - 2, 0.14, 0.12, [0.6,0.6,0.64], PAINT)); box(world, cx, 0.0, tz, w - 2, 0.04, 2.4, [0.12,0.12,0.13], PLAIN);
+    METRO_ST.forEach(st => { for (let s = -48; s <= 48; s += 4) box(world, st.ux + s, 0.02, tz, 0.35, 0.09, 2.2, [0.28,0.2,0.14], PLAIN); }); });
+  // tunnel lights
+  for (let x = MX0 + 10; x < MX1; x += 14) { box(world, x, 8.6, MZ - 12, 0.9, 0.12, 0.35, [0.9,0.95,1], LIGHT); box(world, x, 8.6, MZ + 12, 0.9, 0.12, 0.35, [0.9,0.95,1], LIGHT); }
+})();
+const metroTrainMesh = (() => {
+  const m = [], body = [0.92,0.93,0.96], red = [0.8,0.12,0.15], glass = [0.5,0.7,0.85], L = 14;
+  for (let c = 0; c < 4; c++) { const z0 = (c - 1.5) * (L + 0.6);
+    box(m, 0, 0.5, z0, 3.1, 0.25, L, [0.35,0.35,0.4], PAINT);                                  // floor
+    [-1, 1].forEach(s => { box(m, s * 1.5, 0.5, z0, 0.12, 1.2, L, body, PAINT); box(m, s * 1.5, 1.7, z0, 0.1, 1.2, L, glass, GLASS); box(m, s * 1.5, 2.9, z0, 0.12, 0.5, L, body, PAINT); box(m, s * 1.56, 1.0, z0, 0.04, 0.4, L, red, PAINT);
+      for (let d = -1; d <= 1; d += 1) box(m, s * 1.55, 0.7, z0 + d * 4.2, 0.06, 2.2, 0.15, [0.2,0.2,0.24], PAINT); });
+    for (let sI = -2; sI <= 2; sI++) [-1, 1].forEach(s => { if (sI === 0 && false) return; box(m, s * 1.05, 0.75, z0 + sI * 2.6, 0.7, 0.4, 1.2, [0.15,0.3,0.6], PAINT); });
+    box(m, 0, 3.1, z0, 3.0, 0.05, 0.3, [1,0.97,0.85], LIGHT);
+    box(m, 0, 0.1, z0, 2.4, 0.4, L - 3, [0.15,0.15,0.17], PAINT); }
+  box(m, 0, 0.5, 31.4, 3.1, 2.6, 0.2, red, PAINT); box(m, 0, 1.9, 31.5, 2.4, 1.0, 0.05, glass, GLASS); box(m, 0, 0.9, 31.5, 0.6, 0.3, 0.06, [1,1,0.8], LIGHT);
+  box(m, 0, 0.5, -31.4, 3.1, 2.6, 0.2, red, PAINT); box(m, 0, 0.9, -31.5, 0.6, 0.3, 0.06, [1,0.2,0.2], LIGHT);
+  return mesh(m);
+})();
+
 // Trees
 let planted = 0;
 while (planted < 150) {
@@ -2242,13 +2496,14 @@ function nearestVehicle() {
 function blocked(x, z, radius, driving) {
   if (x < -LIMIT || x > XMAX || Math.abs(z) > LIMIT) return true;
   if (driving && inWater(x, z)) return true;
+  if (STADS.length && stadHit(x, z, radius)) return true;
   if (walls.some(w => x > w[0]-radius && x < w[2]+radius && z > w[1]-radius && z < w[3]+radius)) return true;
   return trunks.some(t => Math.hypot(x-t[0], z-t[1]) < radius + 0.5);
 }
 function goHome() {
   if (riding) { if (!canLeave()) return; leaveRide(); }
   if (player.v >= 0) { const v = vehicles[player.v]; if (v) { v.x = player.x; v.z = player.z; } player.v = -1; }
-  player.x = HOME.x + (Math.random()*4 - 2); player.z = HOME.z + 15; player.a = Math.PI; player.speed = 0; player.y = 0; view.yaw = Math.PI;
+  player.x = HOME.x + (Math.random()*4 - 2); player.z = HOME.z + 15; player.a = Math.PI; player.speed = 0; player.y = 0; player.under = false; player.layer = 0; metroReset(); view.yaw = Math.PI;
 }
 function toggleVehicle() {
   if (riding) { leaveRide(); return; }
@@ -2277,6 +2532,7 @@ function update(dt) {
   if (chooser.open) { player.speed = 0; return; }
   if (menuOpen) { player.speed = 0; return; }
   if (P.jail > 0) { player.speed = 0; P.jail -= dt; if (P.jail <= 0) say("Chhutkaro! Have kaydo paalo 😉", 3000); return; }
+  if (metro.ride) { updateMetro(dt); player.speed = 0; return; }
   const stickOn = touch.mode && touch.id !== null;
   const dead = v => Math.abs(v) < 0.14 ? 0 : v;
   const forward = Math.max(-1, Math.min(1, (keys.w ? 1 : 0) - (keys.s ? 1 : 0) + (stickOn ? -dead(touch.jy) : 0)));
@@ -2314,10 +2570,16 @@ function update(dt) {
   if (!riding) {
   const x = player.x + Math.sin(player.a) * player.speed * dt;
   const z = player.z + Math.cos(player.a) * player.speed * dt;
-  if (!blocked(x, z, radius, driving)) { player.x = x; player.z = z; }
+  if (!blockedP(x, z, radius, driving)) { player.x = x; player.z = z; }
   else { if (driving && Math.abs(player.speed) > 13) crashHit(Math.abs(player.speed)); player.speed = 0; }
   }
 
+  if (!riding && !player.under) {
+    const az = Math.abs(player.z), inX = Math.abs(player.x - FLYX) < 5.5;
+    if (player.layer !== 1) { if (inX && az < 77.5 && (player.lastAz || 0) >= 77.5) player.layer = 1; }
+    else if (az >= 77.5) player.layer = 0;
+    player.lastAz = az; player.y = player.layer === 1 ? deckY(player.z) : 0;
+  }
   // કેમેરા ની દિશા
   const onFoot = !riding && player.v === -1;
   if ((touch.mode || mouseLook()) && onFoot) { /* hathi fervel disha */ }
@@ -2418,11 +2680,12 @@ function updateNpcs(dt) {
     stride(n, dt);
   });
 }
-const nearNpc = () => player.v >= 0 ? null : npcs.find(n => !n.dead && Math.hypot(n.x-player.x, n.z-player.z) < 3.5) || null;
+const nearNpc = () => player.v >= 0 ? null : npcs.find(n => n.gf && !n.gone && Math.hypot(n.x-player.x, n.z-player.z) < 3.5) || npcs.find(n => !n.dead && Math.hypot(n.x-player.x, n.z-player.z) < 3.5) || null;
 let talking = null;
 function openRole(n, role) { showMenu(() => MENUS[role](n)); }
 function talk() {
-  const n = nearNpc();
+  const n = nearNpc(), sp = nearSpot();
+  if (sp && (!n || sp.prio)) { sp.run(); return; }
   if (!n) return;
   const role = roleOf(n); if (role) { openRole(n, role); return; }
   if (n.armor && Number.isFinite(myCode)) {
@@ -2603,7 +2866,7 @@ function leaveRide() {
       if (!blocked(x, z, 0.7, false)) { player.x = x; player.z = z; break; }
     }
   } else if (rideKind === "plane") { player.x = 80 + (Math.random()*6-3); player.z = -250; player.y = 0; }
-  riding = false; rideKind = ""; player.v = -1; player.speed = 0; player.y = 0;
+  riding = false; rideKind = ""; player.v = -1; player.speed = 0; player.y = 0; player.under = false; player.layer = 0; metroReset();
 }
 
 // ---------- Traffic: left side ચાલતી ગાડીઓ ----------
@@ -2770,7 +3033,7 @@ function hurtMe(d) {
 function leaveCarNow() {
   if (riding) { try { leaveRide(); } catch (e) {} riding = false; }
   if (player.v >= 0) { const v = vehicles[player.v]; if (v) { v.x = player.x + 3; v.z = player.z; } player.v = -1; }
-  player.speed = 0; player.y = 0;
+  player.speed = 0; player.y = 0; player.under = false; player.layer = 0; metroReset();
 }
 function clearPolice() {
   P.cruisers.length = 0;
@@ -2803,10 +3066,13 @@ function witnessScare(src, r) {
   npcs.forEach(o => { if (o === src || o.dead || isCop(o) || isFighter(o)) return; if (Math.hypot(o.x-src.x, o.z-src.z) < r) { initN(o); o.panic = Math.max(o.panic, 7); } });
 }
 function killNpc(n) {
+  if (n.gf) return;
+  gfReactKill();
   n.dead = true; n.dx = n.x; n.dz = n.z; n.deadAt = nowMs(); n.hp = 0;
   crime(2); witnessScare(n, 35); const loot = 100 + Math.floor(Math.random()*300); eco.cash += loot; saveEco(); say("💀 " + n.name + " mari gayo! Loot +" + fmt(loot), 3500);
 }
 function hitNpc(n, dmg) {
+  if (n.gf) { loveAdd(-8); gfSay("Mane kem maro chho?! 😢"); return; }
   initN(n); if (n.dead) return;
   n.hp -= dmg; n.flinch = 0.3; P.target = n; P.targetT = nowMs();
   const dx = n.x - player.x, dz = n.z - player.z, d = Math.hypot(dx, dz) || 1;
@@ -2845,6 +3111,7 @@ function shoot(n, now) {
   if (Math.random() < 0.5) hurtMe(4);
 }
 function combatNpc(n, dt) {
+  if (n.gf) { gfUpdate(n, dt); return; }
   const stand = !n.path && !n.legs;
   if (stand) { if (n.bx === undefined) { n.bx = n.x; n.bz = n.z; } n.x = n.bx; n.z = n.bz; }
   if (n.dead) {
@@ -3204,6 +3471,206 @@ const myTag = makeTag(me || "");
 const mapCanvas = document.getElementById("map");
 mapCanvas.onclick = () => mapCanvas.classList.toggle("big");
 const mapCtx = mapCanvas.getContext("2d");
+// ======================= STAGE 13 : game logic =======================
+const SPOTS = [];
+function nearSpot() {
+  if (player.v >= 0 || riding || P.jail > 0) return null;
+  for (const s of SPOTS) { if (!!s.under !== !!player.under) continue; if (s.on && !s.on()) continue; if (Math.hypot(s.x - player.x, s.z - player.z) < s.r) return s; }
+  return null;
+}
+const metro = { ride: null, at: 0 };
+function metroReset() { metro.ride = null; }
+function underBlocked(x, z, r) {
+  if (!METRO_ST.some(s => Math.abs(x - s.ux) <= 34 - r && Math.abs(z - MZ) <= 5.7 - r * 0.5)) return true;
+  return walls.some(w => x > w[0] - r && x < w[2] + r && z > w[1] - r && z < w[3] + r);
+}
+function blockedP(x, z, r, driving) {
+  if (player.under) return underBlocked(x, z, r);
+  if (player.layer === 1 && Math.abs(z) < 79.5) return Math.abs(x - FLYX) > 5.6 - r * 0.6;
+  return blocked(x, z, r, driving);
+}
+function goDown(i) {
+  const st = METRO_ST[i]; player.under = true; player.layer = 0; player.x = st.ux - 29; player.z = MZ; player.y = 0.48; player.a = Math.PI / 2; view.yaw = player.a; player.speed = 0; metro.at = i; metro.ride = null;
+  say("🚇 " + st.name + " station — ticket machine par F dabavo", 3500);
+}
+function goUp(i) {
+  const st = METRO_ST[i]; player.under = false; player.layer = 0; player.x = st.kx; player.z = st.kz + 4.8; player.y = 0; player.a = Math.PI; view.yaw = player.a; player.speed = 0; metro.ride = null;
+}
+METRO_ST.forEach((st, i) => {
+  SPOTS.push({ x: st.kx, z: st.kz + 3.2, r: 3.6, label: "F : 🚇 Metro — " + st.name + " (neeche jao)", run: () => goDown(i) });
+  SPOTS.push({ under: true, x: st.ux, z: MZ + 2.4, r: 3.2, label: "F : 🎟 Ticket machine — " + st.name, run: () => showMenu(() => ({ title: "🚇 Metro — " + st.name, info: wallet() + "\nTicket = ₹50 per station. Train 24 m/s ni speed thi chale chhe.", items:
+    METRO_ST.map((s2, j) => { const cost = 50 * Math.abs(i - j); return { label: (j === i ? "📍 Tame ahiya chho — " : "🚇 → ") + s2.name + (j === i ? "" : " — " + fmt(cost)), off: j === i || eco.cash < cost, run: () => { if (spend(cost)) { metro.ride = { from: i, to: j, t: 0 }; return "close"; } } }; }) })) });
+  SPOTS.push({ under: true, x: st.ux - 31.5, z: MZ, r: 3.6, label: "F : 🚪 Upar jao (street par)", run: () => goUp(i) });
+});
+function updateMetro(dt) {
+  const r = metro.ride; r.t += dt;
+  const A = METRO_ST[r.from].ux, B = METRO_ST[r.to].ux, dir = Math.sign(B - A), dur = Math.abs(B - A) / 24 + 4, tz = MZ + (dir > 0 ? -8.5 : 8.5);
+  r.dir = dir; r.tz = tz;
+  if (r.t < 2.5) { r.x = A; player.speed = 0; }
+  else if (r.t < 2.5 + dur) { const k0 = (r.t - 2.5) / dur, k = k0 * k0 * (3 - 2 * k0); r.x = A + (B - A) * k; player.x = r.x; player.z = tz; player.y = 0.76; player.a = dir > 0 ? Math.PI / 2 : -Math.PI / 2; view.yaw = player.a; }
+  else if (r.t < 2.5 + dur + 2.5) { r.x = B; }
+  else { player.x = B + 6; player.z = MZ; player.y = 0.48; player.a = 0; metro.at = r.to; metro.ride = null; say("🚇 " + METRO_ST[r.to].name + " station aavi gayu!", 3000); }
+}
+
+// ---------- Riya (girlfriend) ----------
+if (eco.love === undefined) eco.love = 10;
+if (!eco.inv) eco.inv = { rose: 0, dress: 0, ring: 0, teddy: 0 };
+const GF = { follow: true, chatAt: nowMs() + 25000, healAt: 0, atkAt: 0, lastWanted: 0, kills: 0 };
+const riyaM = person([0.9,0.22,0.5], { female: true, skin: SKIN[0], hair: HAIR[3], accent: [0.95,0.8,0.25], pants: [0.15,0.15,0.3] });
+const riya = { name: "Riya", model: riyaM, x: player.x + 2.4, z: player.z + 1.2, a: Math.PI, line: "Hi! Hu tamari girlfriend Riya chhu 💖", v: -1, gf: true, role: "gf", y: 0 };
+npcs.push(riya); initN(riya); riya.hp = riya.maxhp = 999;
+const gfSay = t => { talking = { text: "💖 Riya: " + t, until: performance.now() + 4500 }; };
+const loveAdd = d => { eco.love = Math.max(0, Math.min(100, (eco.love || 0) + d)); saveEco(); };
+const loveTitle = () => eco.love < 20 ? "Friend" : eco.love < 50 ? "Close" : eco.love < 80 ? "Lover 💕" : "Soulmate 💞";
+const GF_LINES = ["Aaje tamaru mood kem chhe? 😊", "Mane Neo City na night lights bahu gamya!", "Ek din apde space center jaishu, rocket joshu 🚀", "Hu tamari sathe chhu, dar nahi!", "Mall ma gift shop joyo? Tya mast cheez chhe 😍", "Metro ma besi ne pharvu chhe — underground ghanu cool chhe.", "Stadium ma match joi aavo ne kyarek?", "Tame mara hero chho 💖", "Pakka dhyan raakhjo, police nazar rakhe chhe 👮", "Mane pizza khavu chhe, Chef pase jaiye?", "Mission karvu hoy to mane kehjo, hu sathe aavish!", "Bahu paisa kamavi lo, pachhi apde moto bungalow lais!", "Raat ni hawa ma highway par drive karvani maja ave 🌙"];
+function gfFree() { for (let k = 0; k < 16; k++) { const a = Math.random() * 6.283, r = 2 + k * 0.3, x = player.x + Math.sin(a) * r, z = player.z + Math.cos(a) * r; if (!blockedP(x, z, 0.6, false)) return [x, z]; } return [player.x, player.z + 1.5]; }
+function gfUpdate(n, dt) {
+  const now = nowMs(); n.dead = false; n.hp = 999;
+  const away = riding || player.v >= 0 || P.jail > 0 || P.hp <= 0 || !!metro.ride;
+  n.gone = away; n.y = player.y || 0; n.flinch = 0; n.punchT = Math.max(0, (n.punchT || 0) - dt);
+  if (away) { n.wasAway = true; n.x = player.x; n.z = player.z; return; }
+  const dx = player.x - n.x, dz = player.z - n.z, d = Math.hypot(dx, dz);
+  if (n.wasAway || d > 45) { const p = gfFree(); n.x = p[0]; n.z = p[1]; n.wasAway = false; n.stuckT = 0; }
+  if (GF.follow) {
+    const tx = player.x - Math.sin(player.a) * 2.0 + Math.cos(player.a) * 1.3, tz = player.z - Math.cos(player.a) * 2.0 - Math.sin(player.a) * 1.3;
+    const ex = tx - n.x, ez = tz - n.z, dd = Math.hypot(ex, ez);
+    if (dd > 0.9) {
+      const spd = dd > 12 ? 14 : dd > 5 ? 9 : 4.4, st = Math.min(dd, spd * dt), nx = n.x + ex / dd * st, nz = n.z + ez / dd * st;
+      if (!blockedP(nx, nz, 0.5, false)) { n.x = nx; n.z = nz; n.stuckT = 0; }
+      else if (!blockedP(nx, n.z, 0.5, false)) { n.x = nx; }
+      else if (!blockedP(n.x, nz, 0.5, false)) { n.z = nz; }
+      else n.stuckT = (n.stuckT || 0) + dt;
+      if (dd > 6) n.stuckT = (n.stuckT || 0) + dt * 0.3; else n.stuckT = 0;
+      if (n.stuckT > 2.5) { const p = gfFree(); n.x = p[0]; n.z = p[1]; n.stuckT = 0; }
+      n.a += angDiff(Math.atan2(ex, ez), n.a) * Math.min(1, dt * 10);
+    } else n.a += angDiff(Math.atan2(dx, dz), n.a) * Math.min(1, dt * 4);
+  } else if (d < 8) n.a += angDiff(Math.atan2(dx, dz), n.a) * Math.min(1, dt * 4);
+  // heal
+  if (P.hp > 0 && P.hp < 40 && now > GF.healAt && d < 14) { GF.healAt = now + 45000; const h = 25 + eco.love / 4; P.hp = Math.min(P.max, P.hp + h); gfSay("Tame ghayal chho! Aa lo, thodu saru thai jase 🩹 (+" + Math.round(h) + " HP)"); loveAdd(1); }
+  // attack hostiles
+  if (now > GF.atkAt && d < 25) {
+    let tgt = null, bd = 18;
+    npcs.forEach(o => { if (o.dead || o.gone || o.gf) return; const hostile = (isCop(o) && P.wanted > 0) || (o.aggro > 0 && (isFighter(o) || isCop(o))); if (!hostile) return; const q = Math.hypot(o.x - n.x, o.z - n.z); if (q < bd) { bd = q; tgt = o; } });
+    if (tgt) {
+      GF.atkAt = now + 1150; n.a = Math.atan2(tgt.x - n.x, tgt.z - n.z); n.punchT = 0.25;
+      P.shots.push({ x: n.x, z: n.z, tx: tgt.x, tz: tgt.z, t: 0 }); initN(tgt); tgt.hp -= 7 + eco.love / 12; tgt.flinch = 0.25;
+      if (tgt.hp <= 0) { tgt.dead = true; tgt.dx = tgt.x; tgt.dz = tgt.z; tgt.deadAt = now; tgt.hp = 0; gfSay(["Ek ochho! 😎", "Tamari madad kari!", "Chalo bhagiye!"][(Math.random() * 3) | 0]); }
+    }
+  }
+  if (P.wanted > GF.lastWanted && P.wanted >= 2) gfSay("Police pachhal padi! Bhago, hu tamari sathe chhu!");
+  GF.lastWanted = P.wanted;
+  if (now > GF.chatAt) { GF.chatAt = now + 55000 + Math.random() * 40000; if (d < 16) { const tod = timeOfDay(); gfSay(P.wanted ? "Dhyan raakhjo, cops aaspas chhe!" : tod.night > 0.8 ? "Raat thai gai, thodu aaram kariye? 🌙" : GF_LINES[(Math.random() * GF_LINES.length) | 0]); } }
+}
+function gfReactKill() { loveAdd(-3); gfSay("Aa shu karyu?! Kone maarvu nai joiye... 😟"); }
+const GIFTS = { rose: ["🌹 Rose", 500, 3], dress: ["👗 Dress", 3000, 10], ring: ["💍 Ring", 20000, 25], teddy: ["🧸 Teddy bear", 1200, 6] };
+MENUS.gf = n => ({ title: "💖 Riya", info: "❤ Love: " + Math.round(eco.love) + " / 100 — " + loveTitle() + "\n" + (GF.follow ? "Tamari sathe chhe" : "Ahiya ubhi chhe") + "\n" + wallet() + (MS.cur ? "\n🎯 " + MS.cur.title : ""), items: [
+  { label: GF.follow ? "🧍 Ahiya ruko" : "🚶 Mari sathe aavo", run: () => { GF.follow = !GF.follow; gfSay(GF.follow ? "Chalo, hu sathe chhu!" : "Okay, hu ahiya chhu."); } },
+  { label: "💬 Vaat karo", run: () => { loveAdd(0.5); const t = P.wanted ? "Pehla police thi bachi jaiye!" : GF_LINES[(Math.random() * GF_LINES.length) | 0]; gfSay(t); return "close"; } },
+  { label: "🍽 Dinner khavdavo — ₹400 (+4 ❤)", run: () => { if (spend(400)) { loveAdd(4); P.hp = Math.min(P.max, P.hp + 15); gfSay("Wah, bahu mast dinner! Thank you 💖"); } } },
+  ...Object.keys(GIFTS).map(k => ({ label: GIFTS[k][0] + " aapo (tamari pase " + (eco.inv[k] || 0) + ", +" + GIFTS[k][2] + " ❤)", off: !(eco.inv[k] > 0), run: () => { eco.inv[k]--; loveAdd(GIFTS[k][2]); gfSay(k === "ring" ? "Aaah! Aa to ring chhe! Yes!! 💍😭" : "Wow, thank you! Mane bahu gamyu 😍"); } })),
+  ...(MS.cur ? [{ label: "❌ Mission cancel karo", run: () => { MS.cur = null; say("Mission cancel thayu"); } }] : [
+    { label: "🏦 Mission 1: Bank robbery (+₹25,000)", run: () => { startMission("bank"); return "close"; } },
+    { label: "🕴 Mission 2: Mafia Don ne maaro (+₹20,000)", run: () => { startMission("hit"); return "close"; } },
+    { label: "📦 Mission 3: Industry thi Mall delivery (+₹12,000)", run: () => { startMission("deliver"); return "close"; } }])] });
+MENUS.gift = n => ({ title: "🎁 Gift shop", info: wallet() + "\nKharidelu gift Riya ne aapo (Riya na menu ma).", items: Object.keys(GIFTS).map(k => ({ label: GIFTS[k][0] + " — " + fmt(GIFTS[k][1]) + "  (tamari pase " + (eco.inv[k] || 0) + ")", off: eco.cash < GIFTS[k][1], run: () => { if (spend(GIFTS[k][1])) { eco.inv[k] = (eco.inv[k] || 0) + 1; saveEco(); say(GIFTS[k][0] + " mali gayu!"); } } })) });
+MENUS.ind = n => ({ title: "🏭 " + n.name, info: wallet() + "\nIndustry ma parcel nu kaam chhe.", items: [
+  { label: MS.cur ? "Pehla chalu mission puru karo" : "📦 Delivery job lo: Mega Mall ma parcel (+₹12,000)", off: !!MS.cur, run: () => { startMission("deliver"); return "close"; } }] });
+
+// ---------- Missions ----------
+const MS = { cur: null };
+const VAULT = { x: BANK1.x + 8, z: BANK1.z - 3.4 };
+const DROP = { x: MEGA.x - 45, z: MEGA.z - 8 }, PICK = { x: 784, z: 124 };
+function startMission(id) {
+  if (MS.cur) return;
+  if (id === "bank") MS.cur = { id, title: "Bank robbery", stage: 0, prog: 0 };
+  else if (id === "hit") { const don = npcs.find(n => n.name === "Don"); if (!don) { say("Don nathi malto"); return; } MS.cur = { id, title: "Mafia Don ne maaro", stage: 0, don }; }
+  else MS.cur = { id, title: "Parcel delivery", stage: 0 };
+  say("🎯 Mission chalu: " + MS.cur.title, 3500); gfSay("Mission! Hu tamari sathe chhu 😎");
+}
+function missionTarget() {
+  const m = MS.cur; if (!m) return null;
+  if (m.id === "bank") return m.stage === 0 ? VAULT : null;
+  if (m.id === "hit") return m.don && !m.don.dead ? { x: m.don.x, z: m.don.z } : null;
+  return m.stage === 0 ? PICK : DROP;
+}
+function missionEnd(ok, msg) { say(msg, 5000); if (ok) { loveAdd(MS.cur.id === "hit" ? 5 : 6); gfSay("Mission pura! Tame to kamal chho 💖"); } MS.cur = null; }
+SPOTS.push({ prio: true, x: VAULT.x, z: VAULT.z, r: 3.4, on: () => MS.cur && MS.cur.id === "bank" && MS.cur.stage === 0, label: "F : 💣 Vault todo (6 sec ubha raho)", run: () => { MS.cur.stage = 1; MS.cur.prog = 0; P.wanted = Math.max(P.wanted, 3); P.safeT = 0; say("🚨 Alarm vaagyo! Vault pase ubha raho!", 3500); } });
+SPOTS.push({ prio: true, x: PICK.x, z: PICK.z, r: 3.6, on: () => MS.cur && MS.cur.id === "deliver" && MS.cur.stage === 0, label: "F : 📦 Parcel uthavo", run: () => { MS.cur.stage = 1; MS.cur.until = nowMs() + 240000; say("📦 Parcel mali gayu! 4 minute ma Mega Mall pahonchavo", 4000); } });
+SPOTS.push({ prio: true, x: DROP.x, z: DROP.z, r: 4.2, on: () => MS.cur && MS.cur.id === "deliver" && MS.cur.stage === 1, label: "F : 📦 Parcel aapo (Mega Mall)", run: () => { eco.cash += 12000; saveEco(); missionEnd(true, "✅ Delivery pura! +" + fmt(12000)); } });
+function updateMission(dt) {
+  const m = MS.cur, el = missionEl; if (!m) { if (el.style.display !== "none") el.style.display = "none"; return; }
+  let txt = "";
+  const tg = missionTarget(), dist = tg ? Math.round(Math.hypot(tg.x - player.x, tg.z - player.z)) : 0;
+  if (m.id === "bank") {
+    if (m.stage === 0) txt = "🏦 Old Town Bank ma jao, vault pase F — " + dist + " m";
+    else if (m.stage === 1) {
+      if (Math.hypot(VAULT.x - player.x, VAULT.z - player.z) < 4) { m.prog += dt * (Math.hypot(riya.x - player.x, riya.z - player.z) < 8 ? 1.5 : 1); if (m.prog >= 6) { eco.cash += 25000; saveEco(); m.stage = 2; say("💰 Vault khuli! +" + fmt(25000) + " — have police thi bhago!", 5000); } }
+      else m.prog = Math.max(0, m.prog - dt * 2);
+      txt = "💣 Vault tute chhe: " + Math.min(100, Math.round(m.prog / 6 * 100)) + "% (pase ubha raho!)";
+    } else { txt = "🚨 Bhago! Wanted 0 karo (" + "★".repeat(P.wanted) + ")"; if (P.wanted === 0) missionEnd(true, "✅ Bank robbery safal! Tame bachi gaya"); }
+  } else if (m.id === "hit") {
+    if (m.don.dead) { eco.cash += 20000; saveEco(); missionEnd(true, "✅ Don gayo! +" + fmt(20000)); return; }
+    txt = "🕴 Mafia compound (Neo City) ma Don ne shodho — " + dist + " m";
+  } else {
+    if (m.stage === 0) txt = "📦 Industry zone ma parcel uthavo — " + dist + " m";
+    else { const left = Math.max(0, Math.ceil((m.until - nowMs()) / 1000)); txt = "🏬 Mega Mall pahonchavo — " + dist + " m · ⏱ " + left + "s"; if (left <= 0) missionEnd(false, "⏱ Time pura! Mission fail"); }
+  }
+  if (el.textContent !== txt) el.textContent = txt;
+  if (el.style.display !== "block") el.style.display = "block";
+}
+const missionEl = document.createElement("div"); missionEl.id = "mission"; document.body.appendChild(missionEl);
+
+// ---------- NPCs for new places ----------
+const vestM = person([0.95,0.75,0.1], { pants: [0.2,0.22,0.3], skin: SKIN[2], hair: HAIR[0] });
+const foremanM = person([0.9,0.45,0.1], { pants: [0.2,0.2,0.24], skin: SKIN[1], hair: HAIR[1], accent: [0.95,0.8,0.1] });
+{ const f = placeNpc("Foreman", foremanM, [[782, 118], [786, 120], [782, 112]], Math.PI / 2, "Kaam ma hajir chho? Delivery job chhe!", "ind"); }
+[[760, 124], [742, 108], [758, 200], [742, 214], [800, 232], [830, 150], [770, 175], [840, 175]].forEach(([x, z], i) => placeNpc("Factory worker", vestM, [[x, z], [x + 1.5, z + 1.5]], (i * 1.3) % 6.28, ["Aaje bahu order chhe!", "Machine garam thai gayi chhe.", "Safety helmet pehro!", "Container Mall ma jaay chhe."][i % 4]));
+placeNpc("Gift shop girl", person([0.8,0.3,0.55], { female: true, skin: SKIN[1], hair: HAIR[0] }), [[MEGA.x - 47.6, MEGA.z - 8], [MEGA.x - 47.6, MEGA.z - 5]], Math.PI / 2, "Girlfriend mate gift joiye? Rose, dress, ring badhu chhe 💝", "gift");
+placeNpc("Chef", chefM, [[MEGA.x + 47.8, MEGA.z - 8], [MEGA.x + 47.8, MEGA.z - 5]], -Math.PI / 2, "Food court ma swagat! Pizza, burger badhu chhe.", "food");
+placeNpc("Mall guard", suitM, [[MEGA.x - 8, MEGA.z - 20], [MEGA.x + 8, MEGA.z - 20]], 0, "Mega Mall ma swagat chhe!");
+for (let i = 0; i < 7; i++) walker(["Raj","Priya","Amit","Neha","Kiran","Meena","Jay"][i], npcModels[i % 6], i % 2 ? loop(MEGA.x - 40, MEGA.z + 9, MEGA.x + 40, MEGA.z + 15) : loop(MEGA.x - 40, MEGA.z - 24, MEGA.x + 26, MEGA.z - 14), 1.6 + (i % 3) * 0.4, i * 41, ["Aaje sale chale chhe!", "Food court ma bhid chhe.", "Navu mall bahu motu chhe!"][i % 3]);
+{ // stadium people
+  const red = person([0.85,0.1,0.1], { pants: [0.95,0.95,0.95], skin: SKIN[1], hair: HAIR[0] }), blue = person([0.1,0.25,0.85], { pants: [0.95,0.95,0.95], skin: SKIN[2], hair: HAIR[1] }), ref = person([0.1,0.1,0.1], { pants: [0.1,0.1,0.1], skin: SKIN[0], hair: HAIR[1] });
+  const fb = STADS[1], fx = fb.rx * 0.46 * 0.8, fz = fb.rz * 0.46 * 0.8;
+  for (let i = 0; i < 10; i++) { const k = i % 5, w = fx * (0.35 + 0.1 * k), h = fz * (0.4 + 0.1 * (k % 3)); walker("Player", i < 5 ? red : blue, loop(fb.cx - w, fb.cz - h, fb.cx + w * (i < 5 ? 0.6 : 1), fb.cz + h), 3.2 + (i % 3) * 0.7, i * 17, "Match chalu chhe, distrub nahi!"); }
+  walker("Referee", ref, loop(fb.cx - fx * 0.5, fb.cz - fz * 0.3, fb.cx + fx * 0.5, fb.cz + fz * 0.3), 3.6, 0, "Foul!");
+  const ol = STADS[0], runM = [red, blue, vestM, foremanM];
+  for (let r = 0; r < 6; r++) { const rho = 0.4 + r * 0.025, path = []; for (let a = 0; a < 24; a++) { const t = a / 24 * 6.2832; path.push([ol.cx + ol.rx * rho * Math.cos(t), ol.cz + ol.rz * rho * Math.sin(t)]); } walker("Runner", runM[r % 4], path, 4.2 + r * 0.5, r * 40, "Race chalu chhe!"); }
+  STADS.forEach((s, i) => { [[s.cx + s.gate + 3, s.cz + s.rz * 1.05], [s.cx - s.gate - 3, s.cz - s.rz * 1.05]].forEach(([x, z], j) => placeNpc("Stadium guard", suitM, [[x, z], [x + 2, z + 1]], j ? 0 : Math.PI, "Stadium ma swagat chhe. Match joso?")); });
+}
+METRO_ST.forEach((st, i) => {
+  [[st.ux + 8, MZ - 2.5, 1.2], [st.ux - 8, MZ + 2.8, 3.4], [st.ux + 19, MZ + 3, 5]].forEach(([x, z, a], k) => { standing("Commuter", npcModels[(i + k) % 6], x, z, a, ["Train ni raah joi rahyo chhu.", "Metro bahu fast chhe!", "Aaje office late thai gayu."][k]); npcs[npcs.length - 1].y = 0.48; });
+  standing("Metro guard", suitM, st.ux - 28, MZ + 3.5, 0, "Ticket machine thi ticket lo, pachhi train aavse."); npcs[npcs.length - 1].y = 0.48;
+});
+
+// ---------- dynamic scenery ----------
+const smokeMesh = (() => { const m = []; ball(m, 0, 0, 0, 1.6, 1.3, 1.6, [0.62,0.62,0.66], PLAIN, 0.25, 4, 8); return mesh(m); })();
+const craneMesh = (() => { const m = []; box(m, 0, 15.2, 0, 3.4, 1, 3.4, [0.9,0.7,0.1], PAINT); [-1, 1].forEach(a => [-1, 1].forEach(b => cyl(m, a * 1.4, 7, b * 1.4, 0.05, 0.05, 8.3, [0.2,0.2,0.22], PLAIN, 4))); box(m, 0, 6.4, 0, 6, 0.4, 2.6, [0.25,0.25,0.3], PAINT); box(m, 0, 3.9, 0, 6, 2.5, 2.5, [0.8,0.2,0.15], PAINT); return mesh(m); })();
+const heartMesh = (() => { const m = []; ball(m, -0.14, 0, 0, 0.16, 0.16, 0.12, [1,0.2,0.4], LIGHT, 0, 4, 8); ball(m, 0.14, 0, 0, 0.16, 0.16, 0.12, [1,0.2,0.4], LIGHT, 0, 4, 8); tri(m, [-0.27, -0.05, 0], [0.27, -0.05, 0], [0, -0.38, 0], [1,0.2,0.4], LIGHT, [0, 0, -1]); tri(m, [-0.27, -0.05, 0], [0, -0.38, 0], [0.27, -0.05, 0], [1,0.2,0.4], LIGHT, [0, 0, 1]); return mesh(m); })();
+function drawS13(list) {
+  const now = Date.now(), px = player.x, pz = player.z, scaleM = s => [s,0,0,0, 0,s,0,0, 0,0,s,0, 0,0,0,1];
+  if (!player.under && !metro.ride) {
+    if (Math.hypot(px - 722, pz - 146) < (hd ? 300 : 180)) [[712,146,48],[722,146,54],[732,146,60]].forEach(([x, z, h], i) => { for (let k = 0; k < 4; k++) { const u = ((now / 6000) + k / 4 + i * 0.17) % 1; list.push([smokeMesh, mul(place(x + u * 20, h + 1 + u * 26, z + u * 8, 0), scaleM(0.8 + u * 2.6))]); } });
+    if (Math.hypot(px - CRANE.x, pz - CRANE.z) < 220) { const u = (Math.sin(now / 7000) + 1) / 2, v = (Math.sin(now / 5300 + 1) + 1) / 2; list.push([craneMesh, place(718 + u * 70, 0, 232 + v * 32, 0)]); }
+  }
+  if (player.under || metro.ride) {
+    const r = metro.ride;
+    if (r) list.push([metroTrainMesh, place(r.x === undefined ? METRO_ST[r.from].ux : r.x, 0, r.tz || MZ - 8.5, (r.dir || 1) > 0 ? Math.PI / 2 : -Math.PI / 2)]);
+    else { const st = METRO_ST[metro.at]; list.push([metroTrainMesh, place(st.ux, 0, MZ + 8.5, -Math.PI / 2)]); }
+    const u = (now / 1000 % 36) / 36; const tx = MX0 - 80 + u * (MX1 - MX0 + 160); list.push([metroTrainMesh, place(tx, 0, MZ - 8.5, Math.PI / 2)]);
+  }
+  if (!riya.gone && Math.hypot(px - riya.x, pz - riya.z) < 60) list.push([heartMesh, place(riya.x, (riya.y || 0) + 2.75 + Math.sin(now / 400) * 0.08, riya.z, now / 900)]);
+}
+function drawMapS13(c, dot) {
+  c.fillStyle = "rgba(120,120,130,.6)"; c.fillRect(toMap(700), toMap(50), (200) * scale, (215) * scale);
+  c.fillStyle = "rgba(150,60,200,.6)"; c.fillRect(toMap(MEGA.x - 60), toMap(MEGA.z - 25), 120 * scale, 50 * scale);
+  c.fillStyle = "rgba(200,60,60,.65)"; STADS.forEach(s => { c.beginPath(); c.ellipse(toMap(s.cx), toMap(s.cz), s.rx * scale, s.rz * scale, 0, 0, 7); c.fill(); });
+  c.font = "11px sans-serif"; METRO_ST.forEach(st => c.fillText("🚇", toMap(st.kx), toMap(st.kz))); c.font = "16px sans-serif";
+  const t = missionTarget(); if (t && (Math.floor(performance.now() / 400) % 2)) c.fillText("🎯", toMap(t.x), toMap(t.z));
+  if (!riya.gone && !player.under) dot(riya.x, riya.z, "#ff5fa2");
+}
+function updateS13(dt) { updateMission(dt); }
+
 const MAP = 300, scale = MAP / (LIMIT*2);
 const toMap = v => (v + LIMIT) * scale;
 const mapStatic = document.createElement("canvas");
@@ -3251,6 +3718,7 @@ function drawMap() {
   P.cruisers.forEach(cr => { c.fillStyle = (Math.floor(performance.now()/250) % 2) ? "#f33" : "#39f"; c.fillRect(toMap(cr.x)-3, toMap(cr.z)-3, 6, 6); });
   { const fi = fireInfo(); if (fi.active) { c.font = "18px sans-serif"; c.fillText("🔥", toMap(fi.cx), toMap(fi.cz)); } }
   Object.values(friends).forEach(f => dot(f.x, f.z, "orange"));
+  drawMapS13(c, dot);
   dot(player.x, player.z, "#00f2fe");
   c.restore();
 }
@@ -3300,9 +3768,9 @@ function sceneList() {
   const actor = (s, model) => {
     if (s.v === -2) return;   // train ની અંદર
     const v = vehicles[s.v];
-    if (v) list.push([v.mesh, place(s.x, 0, s.z, s.a)]);
+    if (v) list.push([v.mesh, place(s.x, s.y || 0, s.z, s.a)]);
     if (v && v.type === "car") return;
-    let root = s.dead ? placePR(s.x, 0.42, s.z, s.a, Math.PI/2, 0) : place(s.x, v ? 0.35 : 0, s.z, s.a);
+    let root = s.dead ? placePR(s.x, 0.42 + (s.y || 0), s.z, s.a, Math.PI/2, 0) : place(s.x, (s.y || 0) + (v ? 0.35 : 0), s.z, s.a);
     const sc = (s.small ? 0.68 : 1) * (model.scale || 1);
     if (sc !== 1) root = mul(root, [sc,0,0,0, 0,sc,0,0, 0,0,sc,0, 0,0,0,1]);
     const angle = s.dead ? 0 : Math.sin(s.walk || 0) * (s.swing || 0), punching = (s.punchT || 0) > 0 && !s.dead;
@@ -3312,7 +3780,7 @@ function sceneList() {
       list.push([model.arm, mul(root, pitch(side*(model.sh || 0.65), 2.25, 0, punching && side === 1 ? -1.55 : v ? -1.0 : -angle*side))]);
     });
   };
-  rocketDraw(list); drawCombat(list);
+  rocketDraw(list); drawCombat(list); drawS13(list);
   actor(player, avatarModel(myCode));
   for (const f of Object.values(friends)) actor(f, avatarModel(f.g));
   npcs.forEach(n => { if (!n.gone && seen(n, hd ? 80 : 55)) actor(n, n.model); });
@@ -3335,7 +3803,7 @@ function frame(now) {
   stride(player, dt);
   Object.values(friends).forEach(f => stride(f, dt));
   updateNpcs(dt);
-  updateCombat(dt);
+  updateCombat(dt); updateS13(dt);
   const day = timeOfDay();
 
   const ratio = Math.min(devicePixelRatio, hd ? (touchDevice ? 1.25 : 1.75) : 1);
@@ -3423,12 +3891,14 @@ function frame(now) {
   const hint = document.getElementById("hint");
   const npc = nearNpc();
   const bk = riding ? "" : boardable();
+  const sp13 = nearSpot();
   let text = riding ? (rideKind === "train" ? (train.stopped ? STATIONS[train.at].name + " station — E / 🚗 : ઉતરો (" + train.wait + "s)" : "🚆 આગળ: " + STATIONS[train.next].name + " station")
       : rideKind === "bus" ? (bus.stopped ? "🚌 " + BUS_STOPS[bus.at].name + " stop — E / 🚗 : ઉતરો (" + bus.wait + "s)" : "🚌 આગળ: " + BUS_STOPS[bus.next].name + " stop")
       : (plane.docked ? "✈ Gate — E / 🚗 : ઉતરો" : plane.y < 3 ? "✈ Runway / taxi..." : "✈ ઉડી રહ્યા છો · ઊંચાઈ " + Math.round(plane.y) + " m"))
     : player.v >= 0 ? "E / 🚗 : ઉતરો" : nearestVehicle() >= 0 ? "E / 🚗 : બેસો"
     : bk === "train" ? "E / 🚗 : Train માં બેસો (" + train.wait + "s)" : bk === "bus" ? "E / 🚗 : Bus માં બેસો (" + bus.wait + "s)" : bk === "plane" ? "E / 🚗 : ✈ Flight માં બેસો (Gate, " + plane.wait + "s)"
     : !npc && !riding && player.v < 0 && plane.docked === false && inAirport() ? "✈ Plane " + Math.round(Math.max(0, PLANE_CYCLE - ((Date.now()/1000) % PLANE_CYCLE))) + "s માં પાછું આવશે"
+    : (sp13 && (!npc || sp13.prio)) ? sp13.label
     : npc ? "F / 💬 : " + npc.name + " સાથે વાત કરો · G / 👊 : મારો" : "";
   if (talking && performance.now() < talking.until) text = talking.text;
   if (!text) text = rocketHint();
