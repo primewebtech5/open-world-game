@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Game Home</title>
+<style>
+  :root{
+    --bg1:#0b1020; --bg2:#1a1f3a;
+    --gold:#ffcc33; --text:#ffffff; --muted:#9aa4c7;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,sans-serif;color:var(--text);
+    background:radial-gradient(ellipse at top,var(--bg2),var(--bg1) 70%);
+    overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:16px;
+  }
+  /* animated stars */
+  .stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .star{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;animation:tw 3s infinite ease-in-out}
+  @keyframes tw{0%,100%{opacity:.2}50%{opacity:1}}
+
+  .wrap{position:relative;z-index:1;width:100%;max-width:900px;text-align:center}
+  h1{
+    font-size:clamp(28px,6vw,56px);font-weight:900;letter-spacing:3px;
+    background:linear-gradient(90deg,#ffcc33,#ff6b3d,#ffcc33);background-size:200%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:shine 4s linear infinite;text-transform:uppercase;
+  }
+  @keyframes shine{to{background-position:200%}}
+  .sub{color:var(--muted);margin:6px 0 24px;font-size:clamp(12px,2.5vw,16px)}
+
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(2,1fr)}
+  .main{grid-column:span 1}
+  .btn{
+    position:relative;border:none;cursor:pointer;color:#fff;border-radius:18px;
+    padding:18px 14px;font-weight:800;letter-spacing:1px;text-transform:uppercase;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    box-shadow:0 6px 0 rgba(0,0,0,.45),0 10px 24px rgba(0,0,0,.4);
+    transition:transform .12s,box-shadow .12s,filter .2s;overflow:hidden;
+  }
+  .btn::after{
+    content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;
+    background:linear-gradient(120deg,transparent,rgba(255,255,255,.35),transparent);
+    transform:skewX(-20deg);transition:left .6s;
+  }
+  .btn:hover::after{left:120%}
+  .btn:hover{filter:brightness(1.12)}
+  .btn:active{transform:translateY(5px);box-shadow:0 1px 0 rgba(0,0,0,.45),0 4px 10px rgba(0,0,0,.4)}
+  .btn .ic{font-size:clamp(30px,6vw,46px);line-height:1}
+  .btn .nm{font-size:clamp(15px,3vw,22px)}
+  .btn .ds{font-size:clamp(10px,1.8vw,12px);font-weight:500;opacity:.85;text-transform:none;letter-spacing:0}
+
+  .big{min-height:150px}
+  .small{min-height:90px}
+  .small .ic{font-size:clamp(24px,5vw,32px)}
+  .small .nm{font-size:clamp(12px,2.4vw,16px)}
+
+  .b1{background:linear-gradient(145deg,#2f80ff,#1338a8)}
+  .b2{background:linear-gradient(145deg,#ff8a2b,#b33a00)}
+  .b3{background:linear-gradient(145deg,#22c55e,#0f7a39)}
+  .b4{background:linear-gradient(145deg,#a855f7,#5b1fa8)}
+  .b5{background:linear-gradient(145deg,#64748b,#334155)}
+
+  .row3{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);
+    background:#111827;border:1px solid var(--gold);color:var(--gold);padding:10px 18px;
+    border-radius:12px;font-weight:700;transition:transform .3s;z-index:5
+  }
+  .toast.show{transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:480px){
+    .grid{grid-template-columns:1fr}
+    .row3{grid-template-columns:repeat(3,1fr);gap:10px}
+    .big{min-height:110px}
+  }
+</style>
+</head>
+<body>
+  <div class="stars" id="stars"></div>
+
+  <div class="wrap">
+    <h1>Game Zone</h1>
+    <p class="sub">Tari game select kar ane ramvanu chalu kar!</p>
+
+    <div class="grid">
+      <!-- 1: Prime City -->
+      <button class="btn big b1" onclick="go('prime')">
+        <span class="ic">🏙️</span>
+        <span class="nm">Prime City</span>
+        <span class="ds">Open world multiplayer</span>
+      </button>
+
+      <!-- 2: Scrap Rig Garage -->
+      <button class="btn big b2" onclick="go('garage')">
+        <span class="ic">🔧</span>
+        <span class="nm">Scrap Rig Garage</span>
+        <span class="ds">Gadi banav ane lad</span>
+      </button>
+
+      <div class="row3">
+        <!-- 3 -->
+        <button class="btn small b3" onclick="go('friends')">
+          <span class="ic">👥</span>
+          <span class="nm">Friends</span>
+        </button>
+        <!-- 4 -->
+        <button class="btn small b4" onclick="go('leaderboard')">
+          <span class="ic">🏆</span>
+          <span class="nm">Leaderboard</span>
+        </button>
+        <!-- 5 -->
+        <button class="btn small b5" onclick="go('settings')">
+          <span class="ic">⚙️</span>
+          <span class="nm">Settings</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  // ===== Ahiya tari game na page na link mukvana =====
+  const LINKS = {
+    prime:       "",   // e.g. "primecity.html" athva Apps Script web app URL
+    garage:      "",   // e.g. "garage.html"
+    friends:     "",
+    leaderboard: "",
+    settings:    ""
+  };
+  const NAMES = {
+    prime:"Prime City", garage:"Scrap Rig Garage",
+    friends:"Friends", leaderboard:"Leaderboard", settings:"Settings"
+  };
+
+  function go(key){
+    const url = LINKS[key];
+    if(url){ window.location.href = url; }
+    else { toast(NAMES[key] + " — link haji set nathi karyo"); }
+  }
+
+  function toast(msg){
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"),1800);
+  }
+
+  // stars
+  const s = document.getElementById("stars");
+  for(let i=0;i<80;i++){
+    const d = document.createElement("div");
+    d.className="star";
+    d.style.left=Math.random()*100+"%";
+    d.style.top=Math.random()*100+"%";
+    d.style.animationDelay=(Math.random()*3)+"s";
+    s.appendChild(d);
+  }
+</script>
+</body>
+</html>
