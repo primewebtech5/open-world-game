@@ -118,7 +118,7 @@ body{background:var(--navy);font-family:var(--body);font-weight:900;color:var(--
   <div class="row c" style="margin-top:8px"><button class="btn on" id="bSnd">SOUND ON</button><button class="btn on" id="bVib">VIBRATE ON</button><button class="btn on" id="bGhost">GHOST ON</button></div>
   <div class="lab">SKINS</div><div class="lab" style="margin:0 0 3px;font-size:11px">Wheel hub</div><div class="row c" id="hubRow"></div><div class="lab" style="margin:6px 0 3px;font-size:11px">Driver helmet</div><div class="row c" id="helmRow"></div>
   <div class="lab">CONTROLS AND GRAPHICS</div><div class="row c"><button class="btn" id="bLefty">LEFT HAND OFF</button><button class="btn" id="bBs">BUTTONS M</button></div>
-  <div class="row c" style="margin-top:6px"><button class="btn" id="bLow">GRAPHICS HIGH</button><button class="btn" id="bHelp">HELP</button></div>
+  <div class="row c" style="margin-top:6px"><button class="btn" id="bLow">GRAPHICS HIGH</button><button class="btn" id="bTod">TIME AUTO</button><button class="btn" id="bHelp">HELP</button></div>
   <div class="lab" id="setMsg" style="color:var(--red);min-height:18px"></div>
   <button class="btn go" id="bSetDone" style="width:100%">DONE</button></div></div>
  <div class="result" id="shop" hidden><div class="card wide"><h2>UPGRADES</h2><div class="chip" id="shopCoins" style="display:inline-block"></div>
@@ -298,7 +298,7 @@ const BIOMES=[['grass','GRASS'],['city','CITY'],['snow','SNOW'],['desert','DESER
 const BNAME={};BIOMES.forEach(b=>BNAME[b[0]]=b[1]);
 let SAVE={coins:0,up:{eng:0,fuel:0,arm:0,wpn:0,thr:0},unl:{},snd:true,vib:true,ghost:true,daily:null,runs:[],pu:{},skin:{hub:'#ffc21a',helm:'#ff3b3b'},ach:{},stat:{kills:0,boss:0,bases:0,pick:0,best:0,space:0},login:null,spinKey:'',lefty:false,bs:1,low:false,tut:false,story:0};
 try{const q=JSON.parse(localStorage.getItem('gadi.save'));if(q){SAVE.coins=+q.coins||0;if(q.unl)SAVE.unl=q.unl;if(q.space)SAVE.unl.space=true;for(const k in SAVE.up)SAVE.up[k]=clamp(+(q.up&&q.up[k])||0,0,MAXUP);
- if(q.snd===false)SAVE.snd=false;if(q.vib===false)SAVE.vib=false;if(q.ghost===false)SAVE.ghost=false;if(q.daily)SAVE.daily=q.daily;['pu','skin','ach','login','spinKey','lefty','bs','low','tut','story'].forEach(k=>{if(q[k]!==undefined&&q[k]!==null)SAVE[k]=q[k];});if(q.stat)Object.assign(SAVE.stat,q.stat);SAVE.skin=Object.assign({hub:'#ffc21a',helm:'#ff3b3b'},SAVE.skin);if(Array.isArray(q.runs))SAVE.runs=q.runs;}}catch(e){}
+ if(q.snd===false)SAVE.snd=false;if(q.vib===false)SAVE.vib=false;if(q.ghost===false)SAVE.ghost=false;if(q.daily)SAVE.daily=q.daily;['pu','skin','ach','login','spinKey','lefty','bs','low','tut','story','tod'].forEach(k=>{if(q[k]!==undefined&&q[k]!==null)SAVE[k]=q[k];});if(q.stat)Object.assign(SAVE.stat,q.stat);SAVE.skin=Object.assign({hub:'#ffc21a',helm:'#ff3b3b'},SAVE.skin);if(Array.isArray(q.runs))SAVE.runs=q.runs;}}catch(e){}
 ensureDaily();
 function saveSave(){try{localStorage.setItem('gadi.save',JSON.stringify(SAVE));}catch(e){}}
 const upCost=l=>Math.round(60*Math.pow(1.7,l));
@@ -310,7 +310,7 @@ function renderShop(){
   b.onclick=()=>{if(SAVE.coins>=c&&!mx){SAVE.coins-=c;SAVE.up[u[0]]++;saveSave();renderShop();syncTools();updateStats();checkAch();}};d.appendChild(b);box.appendChild(d);});
  renderPartUps(box);
 }
-const S={mode:'sandbox',flat:false,biome:'grass',fuel:true,enemy:true};
+const S={tod:'auto',mode:'sandbox',flat:false,biome:'grass',fuel:true,enemy:true};
 const G={pend:null,col:'#e63946',tool:'build',tab:'blocks',sel:'wood',zoom:1.25,px:0,py:0,hover:null,down:false,last:null,panStart:null};
 let design=new Map(), conn=null;
 const key=(x,y)=>x+','+y;
@@ -363,7 +363,7 @@ function syncTools(){
  [['bSnd','snd','SOUND'],['bVib','vib','VIBRATE'],['bGhost','ghost','GHOST']].forEach(a=>{const b=$(a[0]);b.classList.toggle('on',SAVE[a[1]]);b.classList.toggle('off',!SAVE[a[1]]);b.textContent=a[2]+(SAVE[a[1]]?' ON':' OFF');});
  $('coins').textContent=SAVE.coins+' COINS';
  $('bSand').classList.toggle('on',S.mode!=='story');$('bStory').classList.toggle('on',S.mode==='story');
- [['bLefty','LEFT HAND '+(SAVE.lefty?'ON':'OFF')],['bBs','BUTTONS '+['S','M','L'][SAVE.bs]],['bLow','GRAPHICS '+(SAVE.low?'LOW':'HIGH')]].forEach(a=>{$(a[0]).textContent=a[1];});
+ [['bLefty','LEFT HAND '+(SAVE.lefty?'ON':'OFF')],['bBs','BUTTONS '+['S','M','L'][SAVE.bs]],['bLow','GRAPHICS '+(SAVE.low?'LOW':'HIGH')],['bTod','TIME '+S.tod.toUpperCase()]].forEach(a=>{$(a[0]).textContent=a[1];});
  $('bHills').classList.toggle('on',!S.flat);$('bFlat').classList.toggle('on',S.flat);
  $('bFuel').classList.toggle('on',S.fuel);$('bFuel').textContent=S.fuel?'FUEL ON':'FUEL OFF';$('bFuel').classList.toggle('off',!S.fuel);
  $('bEnemy').classList.toggle('on',S.enemy);$('bEnemy').textContent=S.enemy?'ENEMY ON':'ENEMY OFF';$('bEnemy').classList.toggle('off',!S.enemy);
@@ -500,6 +500,9 @@ const SW=['#ffc21a','#e63946','#2fbf4f','#3de0ff','#ff6fb5','#f4f4f4'];
 function buildSkins(){[['hubRow','hub'],['helmRow','helm']].forEach(a=>{const r=$(a[0]);r.innerHTML='';SW.forEach(c=>{const b=document.createElement('button');b.className='sw'+(SAVE.skin[a[1]]===c?' sel':'');b.style.background=c;b.setAttribute('aria-label',a[1]+' '+c);b.onclick=()=>{SAVE.skin[a[1]]=c;saveSave();buildSkins();buildParts();};r.appendChild(b);});});}
 $('bSand').onclick=()=>{S.mode='sandbox';syncTools();};$('bStory').onclick=()=>{S.mode='story';syncTools();};
 
+$('bTod').onclick=()=>{S.tod={auto:'day',day:'night',night:'auto'}[S.tod];SAVE.tod=S.tod;saveSave();syncTools();};
+S.tod=SAVE.tod||'auto';
+
 const START_X=260;let G_ACC=1400;
 const BIO={grass:{g:1400,mu:1.3,drag:0,amp:1,rain:1},city:{g:1400,mu:1.1,drag:0,amp:.5,rain:1},snow:{g:1400,mu:.5,drag:0,amp:1},desert:{g:1400,mu:1.0,drag:.2,amp:1.25},lava:{g:1400,mu:1.2,drag:0,amp:.9},water:{g:700,mu:1.1,drag:.03,amp:.8,wdrag:1.3},space:{g:520,mu:1.2,drag:0,amp:.8}};
 function gndB(x){
@@ -511,6 +514,10 @@ function gndB(x){
  if(S.biome==='space'&&t>0){const u=((x-700)%1100+1100)%1100-550;y+=ramp*38*Math.exp(-(u*u)/(2*95*95));}
  return y;
 }
+const TOD_BIOMES=['grass','city','snow','desert'];
+function todOn(){return TOD_BIOMES.includes(S.biome);}
+function todP(){return S.tod==='day'?.25:S.tod==='night'?.75:(.15+(GM?GM.t:0)/90)%1;}
+function nightNow(){if(!todOn())return 0;return clamp(.5-Math.sin(todP()*Math.PI*2)*1.4,0,1);}
 function nightAt(m){return clamp(-Math.cos(m/900*Math.PI*2)*1.4-.2,0,1);}
 function rainAt(m){return(!BIO[S.biome].rain||m<150)?0:clamp(Math.sin((m%1500)/1500*Math.PI)*1.6-.5,0,1);}
 function rampBump(x){if(x<1500||S.flat||!['grass','snow','desert','water'].includes(S.biome))return 0;const u=((x-1500)%2300+2300)%2300;if(u>260)return 0;return u<170?-85*u/170:-85*(1-(u-170)/90);}
@@ -837,8 +844,8 @@ function drawSky2(){
  const b=S.biome,c=CAM(),g=cx.createLinearGradient(0,0,0,H),T={snow:['#c3d6e8','#f4f9ff'],desert:['#f2a947','#ffe3a8'],lava:['#1a0c14','#8a2f1a'],water:['#0d4f86','#3aa6c9']}[b];
  g.addColorStop(0,T[0]);g.addColorStop(1,T[1]);cx.fillStyle=g;cx.fillRect(0,0,W,H);
  const layer=(par,col,base,amp,fq,sharp)=>{cx.fillStyle=col;cx.beginPath();cx.moveTo(0,H);for(let x=0;x<=W;x+=14){const wx=x+c.x*par,s=Math.sin(wx*fq)+Math.sin(wx*fq*2.3+1)*.4;cx.lineTo(x,base+(sharp?-Math.abs(s):s)*amp);}cx.lineTo(W,H);cx.fill();};
- if(b==='snow'){cx.fillStyle='rgba(255,255,255,.7)';cx.beginPath();cx.arc(W*.78,H*.18,30,0,7);cx.fill();layer(.1,'#dfeaf5',H*.62,40,.004,1);layer(.22,'#c4d6e8',H*.7,30,.007,1);}
- else if(b==='desert'){cx.fillStyle='#fff1b8';cx.beginPath();cx.arc(W*.75,H*.22,50,0,7);cx.fill();layer(.1,'#e8a34f',H*.66,28,.003);layer(.25,'#d68f3c',H*.74,22,.006);}
+ if(b==='snow'){if(!todOn()){cx.fillStyle='rgba(255,255,255,.7)';cx.beginPath();cx.arc(W*.78,H*.18,30,0,7);cx.fill();}layer(.1,'#dfeaf5',H*.62,40,.004,1);layer(.22,'#c4d6e8',H*.7,30,.007,1);}
+ else if(b==='desert'){if(!todOn()){cx.fillStyle='#fff1b8';cx.beginPath();cx.arc(W*.75,H*.22,50,0,7);cx.fill();}layer(.1,'#e8a34f',H*.66,28,.003);layer(.25,'#d68f3c',H*.74,22,.006);}
  else if(b==='lava'){cx.fillStyle='rgba(255,90,30,.35)';cx.beginPath();cx.arc(W*.7,H*.62,120,0,7);cx.fill();layer(.1,'#2a1218',H*.6,80,.003,1);layer(.22,'#3a1a1e',H*.7,50,.006,1);}
  else{layer(.1,'#0a3c6b',H*.7,40,.004);layer(.25,'#0b2f55',H*.78,30,.006);}
 }
@@ -849,12 +856,21 @@ function drawWeather(){const b=S.biome,t=GM.t;
  else if(b==='desert'){cx.fillStyle='rgba(255,200,120,.10)';cx.fillRect(0,0,W,H);}
 }
 function drawDayRain(){
- const v=V,c=CAM(),m=Math.max(0,(v.x-START_X)/CELL),n=['grass','city','snow','desert'].includes(S.biome)?nightAt(m):0;
- if(n>.01){cx.fillStyle='rgba(8,14,50,'+(.5*n)+')';cx.fillRect(0,0,W,H);
+ const v=V,c=CAM(),m=Math.max(0,(v.x-START_X)/CELL),n=nightNow();
+ if(n>.01){cx.fillStyle='rgba(8,14,50,'+(.55*n)+')';cx.fillRect(0,0,W,H);
   if(!v.dead){const sx=W*.5+(v.x-c.x)*c.z,sy=H*.58+(v.y-c.y)*c.z,r=220*c.z,g=cx.createRadialGradient(sx+r*.5,sy,10,sx+r*.5,sy,r);g.addColorStop(0,'rgba(255,230,160,'+(.35*n)+')');g.addColorStop(1,'rgba(255,230,160,0)');cx.globalCompositeOperation='lighter';cx.fillStyle=g;cx.fillRect(0,0,W,H);cx.globalCompositeOperation='source-over';}}
  const rn=rainAt(m);
  if(rn>.02){cx.strokeStyle='rgba(190,215,255,'+(.5*rn)+')';cx.lineWidth=1.5;cx.beginPath();const cnt=SAVE.low?30:80;for(let i=0;i<cnt*rn;i++){const x=(hash(i)*W*1.2+GM.t*120)%(W*1.2)-W*.1,y=(hash(i+70)*H+GM.t*900)%H;cx.moveTo(x,y);cx.lineTo(x-4,y+14);}cx.stroke();cx.fillStyle='rgba(30,40,70,'+(.18*rn)+')';cx.fillRect(0,0,W,H);}
  if(GM.flash>0){cx.fillStyle='rgba(255,255,255,'+(clamp(GM.flash/.2,0,1)*.55)+')';cx.fillRect(0,0,W,H);}
+}
+function applyTod(){
+ const P=todP(),h=Math.sin(P*Math.PI*2),n=nightNow(),dusk=Math.max(0,1-Math.abs(h)*3.2);
+ if(dusk>0.02){const g=cx.createLinearGradient(0,H*.15,0,H*.78);g.addColorStop(0,'rgba(255,120,60,0)');g.addColorStop(1,'rgba(255,120,60,'+(.55*dusk)+')');cx.fillStyle=g;cx.fillRect(0,0,W,H);}
+ if(n>0.01){cx.fillStyle='rgba(6,10,44,'+(.82*n)+')';cx.fillRect(0,0,W,H);
+  cx.fillStyle='#fff';for(let i=0;i<60;i++){cx.globalAlpha=clamp(n*1.3-.2,0,1)*(.4+.6*Math.abs(Math.sin(GM.t*1.5+i)));cx.fillRect(hash(i)*W,hash(i+30)*H*.6,1.6,1.6);}cx.globalAlpha=1;}
+ const day=P<.5,u=(day?P:P-.5)/.5,x=W*(.08+.84*u),y=H*(.5-.36*Math.sin(u*Math.PI));
+ if(day){const warm=dusk>.3;cx.fillStyle=warm?'rgba(255,150,70,.35)':'rgba(255,243,160,.35)';cx.beginPath();cx.arc(x,y,60,0,7);cx.fill();cx.fillStyle=warm?'#ff9a4a':'#fff3a0';cx.beginPath();cx.arc(x,y,32,0,7);cx.fill();}
+ else{cx.fillStyle='rgba(200,215,255,.18)';cx.beginPath();cx.arc(x,y,50,0,7);cx.fill();cx.fillStyle='#eef2ff';cx.beginPath();cx.arc(x,y,26,0,7);cx.fill();cx.fillStyle='rgba(6,10,44,.8)';cx.beginPath();cx.arc(x+10,y-5,22,0,7);cx.fill();}
 }
 function drawSky(z){
  if(S.biome==='space'){drawSpace();return;}
@@ -863,8 +879,8 @@ function drawSky(z){
  const g=cx.createLinearGradient(0,0,0,H);
  if(city){g.addColorStop(0,'#2b3a67');g.addColorStop(.6,'#f08a5d');g.addColorStop(1,'#ffcf8a');}else{g.addColorStop(0,'#6ec6f5');g.addColorStop(1,'#d4f0ff');}
  cx.fillStyle=g;cx.fillRect(0,0,W,H);
- cx.fillStyle=city?'#ffe6a8':'#fff3a0';cx.beginPath();cx.arc(W*.8,H*.2,34,0,7);cx.fill();
- cx.fillStyle=city?'rgba(255,230,170,.25)':'rgba(255,243,160,.35)';cx.beginPath();cx.arc(W*.8,H*.2,58,0,7);cx.fill();
+ if(!todOn()){cx.fillStyle=city?'#ffe6a8':'#fff3a0';cx.beginPath();cx.arc(W*.8,H*.2,34,0,7);cx.fill();
+ cx.fillStyle=city?'rgba(255,230,170,.25)':'rgba(255,243,160,.35)';cx.beginPath();cx.arc(W*.8,H*.2,58,0,7);cx.fill();}
  const c=CAM();
  const layer=(par,col,base,amp,fq)=>{cx.fillStyle=col;cx.beginPath();cx.moveTo(0,H);for(let x=0;x<=W;x+=14){const wx=x+c.x*par;cx.lineTo(x,base+Math.sin(wx*fq)*amp+Math.sin(wx*fq*2.7+1)*amp*.4);}cx.lineTo(W,H);cx.fill();};
  if(city){
@@ -894,7 +910,7 @@ function drawWorld(){
   else if(S.biome==='lava'){if(r<.6){cx.fillStyle='#1b1015';cx.strokeStyle='#ff6a2a';cx.lineWidth=3;cx.beginPath();cx.moveTo(x-14,y+2);cx.lineTo(x-4,y-30-r*30);cx.lineTo(x+14,y+2);cx.closePath();cx.fill();cx.stroke();}}
   else if(S.biome==='water'){if(r<.7){cx.strokeStyle='#2fa14c';cx.lineWidth=5;cx.lineCap='round';for(let j=-1;j<=1;j++){cx.beginPath();cx.moveTo(x+j*8,y);cx.quadraticCurveTo(x+j*8+Math.sin(GM.t*1.5+i+j)*10,y-30,x+j*8+Math.sin(GM.t*1.3+i)*14,y-60-r*20);cx.stroke();}}else if(r>.85){const fx=x+Math.sin(GM.t*.7+i)*60,fy=y-90-r*60;cx.fillStyle='#ffb020';cx.strokeStyle=INK;cx.lineWidth=2;cx.beginPath();cx.ellipse(fx,fy,14,8,0,0,7);cx.fill();cx.stroke();cx.beginPath();cx.moveTo(fx-12,fy);cx.lineTo(fx-24,fy-7);cx.lineTo(fx-24,fy+7);cx.closePath();cx.fill();cx.stroke();}}
   else if(space){if(r<.6){cx.fillStyle='#7b7892';cx.strokeStyle=INK;cx.lineWidth=3;cx.beginPath();cx.moveTo(x-16,y+2);cx.lineTo(x-8,y-14-r*14);cx.lineTo(x+10,y-18);cx.lineTo(x+20,y+2);cx.closePath();cx.fill();cx.stroke();}}
-  else if(city){if(r<.5){cx.fillStyle='#3c4052';cx.fillRect(x-2,y-90,4,90);cx.fillRect(x,y-92,22,4);cx.fillStyle='#ffe27a';cx.beginPath();cx.arc(x+20,y-86,6,0,7);cx.fill();}}
+  else if(city){if(r<.5){cx.fillStyle='#3c4052';cx.fillRect(x-2,y-90,4,90);cx.fillRect(x,y-92,22,4);cx.fillStyle='#ffe27a';cx.beginPath();cx.arc(x+20,y-86,6,0,7);cx.fill();if(nightNow()>.3){cx.fillStyle='rgba(255,226,122,'+(.3*nightNow())+')';cx.beginPath();cx.arc(x+20,y-86,46,0,7);cx.fill();}}}
   else if(r<.55){cx.fillStyle='#6b4423';cx.fillRect(x-4,y-36,8,38);cx.fillStyle=r<.3?'#2fa14c':'#3dbb5d';cx.beginPath();cx.arc(x,y-52,24+r*14,0,7);cx.fill();cx.strokeStyle='#1f3d22';cx.lineWidth=3;cx.stroke();}
   else if(r<.8){cx.fillStyle='#e8546a';cx.beginPath();cx.arc(x,y-6,5,0,7);cx.fill();cx.strokeStyle='#2fa14c';cx.lineWidth=3;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x,y-6);cx.stroke();}}
  // distance signs and finish
@@ -991,7 +1007,7 @@ function frame(now){
  if(!W)fit();
  if(mode==='garage')drawGarage();
  else if(V&&GM){acc+=dt;while(acc>=1/60){update(1/60);acc-=1/60;}
-  cx.setTransform(DPR,0,0,DPR,0,0);updateCam(dt);drawSky(CAM().z);drawWorld();drawWeather();drawDayRain();updateHUD();}
+  cx.setTransform(DPR,0,0,DPR,0,0);updateCam(dt);drawSky(CAM().z);if(todOn())applyTod();drawWorld();drawWeather();drawDayRain();updateHUD();}
  requestAnimationFrame(frame);
 }
 function hold(id,flag){const b=$(id);const on=e=>{e.preventDefault();IN[flag]=true;b.classList.add('down');try{b.setPointerCapture(e.pointerId);}catch(_){}};const off=()=>{IN[flag]=false;b.classList.remove('down');};
