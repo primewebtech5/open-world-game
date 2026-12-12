@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro Market Command Center</title>
+<style>
+  :root { --bg:#0b0e14; --card:#151a24; --border:#252d3d; --text:#e2e8f0; --muted:#94a3b8; --green:#10b981; --red:#ef4444; --amber:#f59e0b; --accent:#3b82f6; }
+  :root[data-theme="light"] { --bg:#f4f6fa; --card:#ffffff; --border:#d9dee8; --text:#111827; --muted:#5b6475; --green:#047857; --red:#c81e1e; --amber:#a16207; --accent:#2563eb; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',system-ui,sans-serif; }
+  body { background:var(--bg); color:var(--text); padding:16px; max-width:1100px; margin:0 auto; }
+  .box { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:14px; }
+  .row { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+  h1 { font-size:1.25rem; }
+  h2 { font-size:1.05rem; }
+  .muted { color:var(--muted); font-size:.85rem; }
+  button { background:var(--accent); color:#fff; border:0; padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:600; }
+  .badge { padding:5px 12px; border-radius:20px; border:1px solid currentColor; font-weight:700; font-size:.85rem; white-space:nowrap; }
+  .up { color:var(--green); } .down { color:var(--red); } .side { color:var(--amber); } .none { color:var(--muted); }
+  #overall, #trade { border-width:2px; text-align:center; padding:20px; }
+  #tradeText { font-size:2.6rem; font-weight:800; margin:6px 0; }
+  #tradeDir { font-size:1.15rem; font-weight:700; }
+  #trade .card, #trade .muted { color:var(--text); }
+  #indBox table { min-width:0; }
+  #overallText { font-size:1.8rem; font-weight:800; margin:6px 0; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-top:12px; }
+  .card { border:1px solid var(--border); border-radius:10px; padding:12px; }
+  .price { font-size:1.25rem; font-weight:700; margin:6px 0 2px; }
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; min-width:560px; border-collapse:collapse; margin-top:10px; font-size:.88rem; }
+  th,td { text-align:left; padding:9px; border-bottom:1px solid var(--border); }
+  th { color:var(--muted); }
+  #ticker { margin-bottom:14px; }
+  #errorBox { display:none; border-color:var(--red); color:var(--red); font-weight:600; }
+  #testLink { color:var(--accent); }
+  #tradeText, .price, #testLink { overflow-wrap:anywhere; }
+  #tradeNote { margin-top:10px; }
+  #indRows td:last-child { white-space:nowrap; }
+  @media (max-width:600px) {
+    body { padding:8px; }
+    .box { padding:12px; margin-bottom:10px; }
+    h1 { font-size:1.1rem; }
+    body > .box.row > .row { width:100%; }
+    #updated { width:100%; }
+    button { flex:1; min-height:44px; }
+    #overall, #trade { padding:14px 10px; }
+    #tradeText { font-size:2.2rem; }
+    .grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .card { padding:10px; }
+    .price { font-size:1.1rem; }
+    th, td { padding:8px 4px; }
+    /* checklist: each row becomes a card, no sideways scrolling */
+    #checklist table { min-width:0; }
+    #checklist thead { display:none; }
+    #checklist tr, #checklist td { display:block; }
+    #checklist tr { border:1px solid var(--border); border-radius:10px; padding:8px; margin-bottom:8px; }
+    #checklist td { border:0; padding:3px 4px; }
+    #checklist td:nth-child(3)::before { content:"Bullish 🟢: "; font-weight:700; color:var(--green); }
+    #checklist td:nth-child(4)::before { content:"Bearish 🔴: "; font-weight:700; color:var(--red); }
+  }
+</style>
+</head>
+<body>
+
+<div class="box row">
+  <h1>📊 Live Market Command Center</h1>
+  <div class="row">
+    <span class="muted" id="updated">Loading...</span>
+    <button id="themeBtn" type="button">☀️ White</button>
+    <button id="refreshBtn" type="button">🔄 Refresh</button>
+  </div>
+</div>
+
+<div id="ticker"></div>
+
+<div class="box none" id="trade">
+  <div class="muted">NIFTY SIGNAL (10 indicators + global cues)</div>
+  <div id="tradeText">CHECKING...</div>
+  <div id="tradeDir"></div>
+  <div class="grid" id="levels"></div>
+  <div class="muted" id="tradeNote"></div>
+</div>
+
+<div class="box" id="errorBox"><div id="errorText"></div><a id="testLink" target="_blank" rel="noopener">Open the Apps Script link to check it</a></div>
+
+<div class="box none" id="overall">
+  <div class="muted">GLOBAL + INDIA MOOD (today's % change)</div>
+  <div id="overallText">CHECKING...</div>
+  <div class="muted" id="overallReason"></div>
+</div>
+
+<div class="box" id="indBox">
+  <h2>📈 10 Indicators (Nifty, daily chart)</h2>
+  <div class="table-wrap"><table><thead><tr><th>Indicator</th><th>Value</th><th>Signal</th></tr></thead><tbody id="indRows"></tbody></table></div>
+</div>
+
+<div id="sections"></div>
+
+<div class="box" id="checklist">
+  <h2>📋 Trading Checklist (8:30 AM to 9:30 AM)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Time</th><th>What to check</th><th>Bullish 🟢 rule</th><th>Bearish 🔴 rule</th></tr></thead>
+      <tbody>
+        <tr><td><b>8:30 AM</b></td><td>US (Dow / Nasdaq) and Asian markets</td><td>Closed or trading positive (+)</td><td>Closed or trading negative (-)</td></tr>
+        <tr><td><b>8:35 AM</b></td><td>Crude Oil, Natural Gas, Gold, Silver</td><td>Negative (-) / cheaper</td><td>Up sharply (+2% to 3%)</td></tr>
+        <tr><td><b>9:15 - 9:30</b></td><td>HDFC Bank, ICICI Bank, Reliance, Infosys</td><td>After 9:30, 3 or more break Day High</td><td>After 9:30, 3 or more break Day Low</td></tr>
+        <tr><td><b>9:30 AM+</b></td><td>Chart and Option Chain (OI)</td><td>Above 50/200 EMA and Call OI falling</td><td>Below 50/200 EMA and Put OI falling</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<p class="muted">Signals and levels are calculated by fixed rules from past prices. They can be wrong. This is not a prediction or investment advice. Always use a stop-loss.</p>
+
+<script>
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz-l6sERlsN_Ab9wrFtI-JYJfD4WbxybwVMX7MI3BPTTTwRFAdcME_UVJ-Ox1vep76M/exec";
+
+// weight = share in the overall signal. inverse = price up is bad for stocks.
+const SECTIONS = [
+  { id:"india", title:"🇮🇳 Indian Market", weight:0.4, signal:["NIFTY","SENSEX","HDFCBANK","ICICIBANK","RELIANCE","INFY","TCS","BHARTIARTL","LT","ITC"],
+    keys:["NIFTY","SENSEX","HDFCBANK","ICICIBANK","RELIANCE","INFY","TCS","BHARTIARTL","LT","ITC","USDINR"] },
+  { id:"us", title:"🇺🇸 US Market", weight:0.25, keys:["DOWJONES","NASDAQ","SP500"] },
+  { id:"asia", title:"🌏 Asian Market", weight:0.25, keys:["NIKKEI","HANGSENG","SHANGHAI","KOSPI"] },
+  { id:"comm", title:"🛢️ Commodities (Crude, Gas, Gold, Silver)", weight:0.1, inverse:true, keys:["CRUDE","NATGAS","GOLD","SILVER"] }
+];
+
+const NAMES = { NIFTY:"Nifty 50", SENSEX:"Sensex", HDFCBANK:"HDFC Bank", ICICIBANK:"ICICI Bank", RELIANCE:"Reliance", INFY:"Infosys",
+  TCS:"TCS", BHARTIARTL:"Bharti Airtel", LT:"L&amp;T", ITC:"ITC", USDINR:"USD / INR", DOWJONES:"Dow Jones", NASDAQ:"Nasdaq", SP500:"S&P 500",
+  NIKKEI:"Nikkei (Japan)", HANGSENG:"Hang Seng (HK)", SHANGHAI:"Shanghai (China)", KOSPI:"Kospi (Korea)",
+  CRUDE:"Crude Oil ($)", NATGAS:"Natural Gas ($)", GOLD:"Gold ($/oz)", SILVER:"Silver ($/oz)" };
+
+const $ = id => document.getElementById(id);
+
+// Accepts {changePct, price} items; anything missing is skipped
+function pctOf(data, key) {
+  const n = parseFloat(data[key] && data[key].changePct);
+  return Number.isFinite(n) ? n : null;
+}
+
+function esc(v) {
+  return String(v).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+}
+
+function classify(score) {
+  if (score === null) return { cls:"none", text:"NO DATA" };
+  if (score > 0.2)  return { cls:"up",   text:"▲ UPSIDE" };
+  if (score < -0.2) return { cls:"down", text:"▼ DOWNSIDE" };
+  return { cls:"side", text:"◆ SIDEWAYS" };
+}
+
+function average(list) {
+  return list.length ? list.reduce((a, b) => a + b, 0) / list.length : null;
+}
+
+function card(data, key) {
+  const pct = pctOf(data, key);
+  const price = data[key] && data[key].price;
+  const cls = pct === null ? "none" : pct >= 0 ? "up" : "down";
+  const change = pct === null ? "No data" : (pct >= 0 ? "▲ +" : "▼ ") + pct.toFixed(2) + "%";
+  return `<div class="card"><div class="muted">${NAMES[key]}</div>
+    <div class="price">${price === undefined || price === "" ? "--" : esc(price)}</div>
+    <div class="${cls}"><b>${change}</b></div></div>`;
+}
+
+function renderTrade(sig, mood, hasData) {
+  const box = $("trade");
+  if (!sig) {
+    box.className = "box none";
+    $("tradeText").textContent = "NO SIGNAL";
+    $("tradeDir").textContent = hasData ? "Signal not received from Apps Script" : "Live data is not available";
+    $("levels").innerHTML = ""; $("indRows").innerHTML = ""; $("tradeNote").textContent = "";
+    return;
+  }
+  const buys = sig.indicators.filter(i => i.vote > 0).length;
+  const sells = sig.indicators.filter(i => i.vote < 0).length;
+  let side = buys - sells >= 3 ? 1 : sells - buys >= 3 ? -1 : 0;
+  // do not give BUY/SELL when today's mood points the opposite way
+  const conflict = side !== 0 && mood !== null && side * mood < -0.2;
+  if (conflict) side = 0;
+
+  const price = sig.price;
+  const n = v => Math.round(v).toLocaleString("en-IN");
+  const item = (label, value) => `<div class="card"><div class="muted">${label}</div><div class="price">${value}</div></div>`;
+  let cards = item("Nifty now", n(price));
+
+  box.className = "box " + (side > 0 ? "up" : side < 0 ? "down" : "side");
+  $("tradeText").textContent = side > 0 ? "BUY" : side < 0 ? "SELL" : "WAIT";
+  $("tradeDir").textContent = side > 0 ? "▲ Market bias: UP" : side < 0 ? "▼ Market bias: DOWN" : "◆ Market bias: NOT CLEAR";
+
+  if (side > 0) {
+    const target = [sig.r1, sig.r2].find(v => v > price) || price + sig.atr / 2;
+    const stop = [sig.pivot, sig.s1, sig.s2].find(v => v < price) || price - sig.atr / 2;
+    cards += item("Tentative target", n(target)) + item("Stop-loss", n(stop));
+  } else if (side < 0) {
+    const target = [sig.s1, sig.s2].find(v => v < price) || price - sig.atr / 2;
+    const stop = [sig.pivot, sig.r1, sig.r2].find(v => v > price) || price + sig.atr / 2;
+    cards += item("Tentative target", n(target)) + item("Stop-loss", n(stop));
+  } else {
+    cards += item("BUY only above", n(sig.r1)) + item("SELL only below", n(sig.s1));
+  }
+  cards += item("Usual day range", n(sig.prevClose - sig.atr / 2) + " - " + n(sig.prevClose + sig.atr / 2));
+  $("levels").innerHTML = cards;
+  $("tradeNote").textContent = `${buys} Buy | ${sells} Sell | ${10 - buys - sells} Neutral. Data date: ${sig.dataDate}.` +
+    (conflict ? " Indicators and today's global mood disagree, so WAIT." : "");
+
+  $("indRows").innerHTML = sig.indicators.map(i => {
+    const c = i.vote > 0 ? ["up","▲ BUY"] : i.vote < 0 ? ["down","▼ SELL"] : ["side","◆ NEUTRAL"];
+    return `<tr><td>${esc(i.name)}</td><td>${esc(i.value)}</td><td class="${c[0]}"><b>${c[1]}</b></td></tr>`;
+  }).join("");
+}
+
+function showError(err) {
+  const why = err.name === "TypeError" ? "The browser could not reach the Apps Script. Check that deployment access is set to Anyone."
+    : err.name === "SyntaxError" ? "The Apps Script sent an error or login page instead of data. Check permission and deployment."
+    : err.message;
+  $("errorText").textContent = "❌ Live data not loaded. " + why;
+  $("testLink").href = APPS_SCRIPT_URL;
+  $("errorBox").style.display = "block";
+  $("updated").textContent = "Not connected (retrying every 30s)";
+}
+
+function render(data) {
+  let total = 0, used = 0;
+  const reasons = [];
+
+  $("sections").innerHTML = SECTIONS.map(s => {
+    const values = (s.signal || s.keys).map(k => pctOf(data, k)).filter(v => v !== null);
+    let score = average(values);
+    if (score !== null && s.inverse) score = -score;
+    const sig = classify(score);
+    if (score !== null) {
+      // cap at +/-1.5 so one big move cannot dominate
+      total += Math.max(-1.5, Math.min(1.5, score)) * s.weight;
+      used += s.weight;
+      reasons.push(`${s.title.replace(/ \(.*/, "")}: ${sig.text}`);
+    }
+    return `<div class="box"><div class="row"><h2>${s.title}</h2><span class="badge ${sig.cls}">${sig.text}</span></div>
+      <div class="grid">${s.keys.map(k => card(data, k)).join("")}</div></div>`;
+  }).join("");
+
+  const mood = used ? total / used : null;
+  const all = classify(mood);
+  renderTrade(data.SIGNAL, mood, used > 0);
+  $("overall").className = "box " + all.cls;
+  $("overallText").textContent = all.text;
+  $("overallReason").textContent = reasons.join("  |  ");
+  $("errorBox").style.display = "none";
+  $("updated").textContent = "Updated: " + new Date().toLocaleTimeString("en-IN") + " (every 30s)";
+}
+
+let lastLive = null;
+async function refresh() {
+  try {
+    const res = await fetch(APPS_SCRIPT_URL);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (!Object.keys(NAMES).some(k => pctOf(data, k) !== null)) throw new Error("No usable data");
+    lastLive = new Date();
+    render(data);
+  } catch (err) {
+    console.error(err);
+    if (lastLive) {
+      // keep the last real prices on screen
+      $("updated").textContent = "⚠️ Update failed. Last live: " + lastLive.toLocaleTimeString("en-IN");
+      $("tradeNote").textContent = "⚠️ OLD SIGNAL: the last update failed. Do not trade on it.";
+      return;
+    }
+    render({});
+    showError(err);
+  }
+}
+
+function loadTicker(theme) {
+  const symbols = [
+    ["BSE:SENSEX","Sensex"], ["FOREXCOM:DJI","Dow Jones"], ["FOREXCOM:NSXUSD","Nasdaq 100"], ["INDEX:NKY","Nikkei"],
+    ["TVC:USOIL","Crude Oil"], ["CAPITALCOM:NATURALGAS","Natural Gas"], ["TVC:GOLD","Gold"], ["TVC:SILVER","Silver"], ["FX_IDC:USDINR","USD/INR"]
+  ].map(([proName, title]) => ({ proName, title }));
+  const wrap = document.createElement("div");
+  wrap.className = "tradingview-widget-container";
+  wrap.innerHTML = '<div class="tradingview-widget-container__widget"></div>';
+  const script = document.createElement("script");
+  script.src = "https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js";
+  script.async = true;
+  script.textContent = JSON.stringify({ symbols, showSymbolLogo:true, isTransparent:false, displayMode:"adaptive", colorTheme:theme, locale:"en" });
+  wrap.appendChild(script);
+  $("ticker").replaceChildren(wrap);
+}
+
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  $("themeBtn").textContent = theme === "dark" ? "☀️ White" : "🌙 Black";
+  try { localStorage.setItem("theme", theme); } catch (e) {}
+  loadTicker(theme);
+}
+
+let saved = "dark";
+try { saved = localStorage.getItem("theme") || "dark"; } catch (e) {}
+setTheme(saved);
+$("themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+$("refreshBtn").onclick = refresh;
+refresh();
+setInterval(refresh, 30000);
+</script>
+</body>
+</html>
