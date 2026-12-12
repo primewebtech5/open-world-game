@@ -1,731 +1,122 @@
 <!DOCTYPE html>
-<html lang="gu">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Game Zone</title>
 <style>
-:root{
-  --bg:#0a0e1a; --panel:#121829; --panel2:#182036; --line:#232c47;
-  --text:#e9edf7; --muted:#8a94b2; --accent:#4f8cff; --gold:#ffc542;
-  --green:#22c55e; --red:#ef4444; --orange:#ff8a2b;
-}
+:root{--bg:#0a0e1a;--panel:#121829;--line:#232c47;--text:#e9edf7;--muted:#8a94b2;--accent:#4f8cff}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
-button{font-family:inherit;cursor:pointer}
-button:disabled{opacity:.5;cursor:default}
-.app{display:flex;height:100%}
-
-/* Sidebar */
-.side{width:230px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:20px 14px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;letter-spacing:1px;margin-bottom:28px;padding:0 8px}
-.logo .mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#8b5cf6);display:grid;place-items:center;font-size:18px}
-.nav{display:flex;flex-direction:column;gap:4px}
-.nav button{position:relative;display:flex;align-items:center;gap:12px;background:none;border:none;color:var(--muted);padding:12px 14px;border-radius:10px;font-size:15px;font-weight:600;text-align:left;transition:.15s}
-.nav button:hover{background:var(--panel2);color:var(--text)}
-.nav button.active{background:rgba(79,140,255,.14);color:var(--accent)}
-.nav .ic{font-size:18px;width:22px;text-align:center}
-.side .ver{margin-top:auto;color:var(--muted);font-size:12px;padding:0 8px}
-.badge{display:none;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--red);color:#fff;font-size:11px;font-weight:800;align-items:center;justify-content:center;margin-left:auto}
-.badge.on{display:inline-flex}
-
-/* Main */
-.main{flex:1;display:flex;flex-direction:column;min-width:0}
-.top{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;border-bottom:1px solid var(--line);background:rgba(10,14,26,.8)}
-.top h2{font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px}
-.net{width:9px;height:9px;border-radius:50%;background:var(--muted)}
-.net.ok{background:var(--green);box-shadow:0 0 8px var(--green)}
-.net.bad{background:var(--red)}
-.chips{display:flex;gap:10px;align-items:center}
-.chip{display:flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);padding:7px 12px;border-radius:999px;font-weight:700;font-size:14px}
-.avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#ef4444);display:grid;place-items:center;font-weight:800}
-.content{flex:1;overflow-y:auto;padding:22px}
-.view{display:none;animation:fade .25s}
-.view.show{display:block}
-@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-
-.welcome{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:20px}
-.welcome h1{font-size:clamp(22px,4vw,30px)}
-.welcome p{color:var(--muted);margin-top:4px}
-.xp{min-width:220px}
-.xp .row{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:6px}
-.bar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#8b5cf6);border-radius:99px;transition:width .6s}
-
-.games{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:22px}
-.game{position:relative;border-radius:18px;overflow:hidden;min-height:230px;border:1px solid var(--line);display:flex;flex-direction:column;justify-content:flex-end;padding:20px;transition:transform .2s,box-shadow .2s}
-.game:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(0,0,0,.45)}
-.game .art{position:absolute;inset:0;z-index:0}
-.game > *:not(.art){position:relative;z-index:1}
-.game .tag{align-self:flex-start;font-size:11px;font-weight:800;letter-spacing:1px;padding:4px 9px;border-radius:6px;background:rgba(0,0,0,.45);margin-bottom:auto}
-.game h3{font-size:clamp(22px,3.4vw,30px);font-weight:900;letter-spacing:.5px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+body{min-height:100vh;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:radial-gradient(ellipse at top,#1a2140,var(--bg) 65%);color:var(--text);padding:28px 16px 40px}
+.wrap{max-width:1000px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.mark{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#8b5cf6);display:grid;place-items:center;font-size:22px}
+h1{font-size:clamp(24px,5vw,36px);font-weight:900;letter-spacing:2px}
+.sub{color:var(--muted);margin:0 0 26px 54px;font-size:15px}
+.games{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.game{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:300px;padding:20px;border-radius:18px;overflow:hidden;border:1px solid var(--line);color:#fff;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.game:hover{transform:translateY(-4px);box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.game:active{transform:translateY(0)}
+.art,.shade{position:absolute;inset:0}
+.shade{background:linear-gradient(180deg,transparent 30%,rgba(5,10,25,.88))}
+.game>*:not(.art):not(.shade){position:relative}
+.tag{align-self:flex-start;margin-bottom:auto;font-size:11px;font-weight:800;letter-spacing:1px;padding:4px 9px;border-radius:6px;background:rgba(0,0,0,.45)}
+.game h2{font-size:clamp(22px,3vw,28px);font-weight:900;letter-spacing:.5px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
 .game p{color:#dbe3ff;font-size:14px;margin:4px 0 14px;text-shadow:0 1px 6px rgba(0,0,0,.7)}
-.game .acts{display:flex;gap:10px;flex-wrap:wrap}
-.play{border:none;padding:12px 26px;border-radius:12px;font-weight:800;font-size:15px;letter-spacing:1px;color:#0a0e1a;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.35);transition:transform .1s}
-.play:active{transform:translateY(3px);box-shadow:none}
-.play.ghost{background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.4)}
-.inGame{font-size:12px;color:#dbe3ff;margin-top:10px;text-shadow:0 1px 4px #000}
+.play{align-self:flex-start;padding:12px 26px;border-radius:12px;font-weight:800;letter-spacing:1px;color:#0a0e1a;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.35)}
 
-.city{background:linear-gradient(180deg,#0f2a6b 0%,#2a4fb8 55%,#ff9e6b 100%)}
-.city .bld{position:absolute;bottom:0;background:#0b1530;border-radius:3px 3px 0 0}
-.city .bld::after{content:"";position:absolute;inset:8px 6px;background-image:radial-gradient(#ffd56b 1.4px,transparent 1.6px);background-size:9px 12px;opacity:.75}
-.city .moon{position:absolute;top:22px;right:30px;width:38px;height:38px;border-radius:50%;background:#fff6d6;box-shadow:0 0 30px #fff6d6}
-.city .shade,.rig .shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,rgba(5,10,25,.85))}
-.rig{background:linear-gradient(180deg,#7dd3fc 0%,#fde68a 100%)}
-.rig .hill{position:absolute;bottom:0;left:-10%;width:120%;height:45%;background:#8b5a2b;border-radius:50% 50% 0 0}
-.rig .hill2{position:absolute;bottom:0;right:-20%;width:80%;height:60%;background:#6b4320;border-radius:60% 40% 0 0}
-.rig .grass{position:absolute;bottom:44%;left:-10%;width:120%;height:10px;background:#4caf50;border-radius:50%}
-.rig .car{position:absolute;bottom:42%;left:22%;width:90px;height:34px;transform:rotate(-8deg)}
-.rig .car .body{position:absolute;bottom:12px;width:90px;height:22px;background:#ff6b1a;border-radius:6px;border:2px solid #7a2e00}
-.rig .car .cab{position:absolute;bottom:32px;left:14px;width:30px;height:16px;background:#9c6b3c;border:2px solid #5a3a1a}
-.rig .car .w{position:absolute;bottom:0;width:24px;height:24px;border-radius:50%;background:#222;border:4px solid #555}
-.rig .car .w1{left:4px}.rig .car .w2{right:4px}
+/* Prime City art */
+.city{background:linear-gradient(180deg,#0f2a6b,#2a4fb8 55%,#ff9e6b)}
+.moon{position:absolute;top:22px;right:26px;width:36px;height:36px;border-radius:50%;background:#fff6d6;box-shadow:0 0 30px #fff6d6}
+.b{position:absolute;bottom:0;background:#0b1530;border-radius:3px 3px 0 0}
+.b::after{content:"";position:absolute;inset:8px 6px;background-image:radial-gradient(#ffd56b 1.4px,transparent 1.6px);background-size:9px 12px;opacity:.75}
 
-.sec-title{font-size:16px;font-weight:700;margin:4px 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.sec-title a{font-size:13px;color:var(--accent);cursor:pointer;font-weight:600}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
-.stat .k{color:var(--muted);font-size:13px}
-.stat .v{font-size:24px;font-weight:800;margin-top:6px}
-.stat .d{font-size:12px;color:var(--green);margin-top:2px}
-.two{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
-.news li{list-style:none;display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
-.news li:last-child{border:none}
-.news .b{font-size:20px}
-.news .t{font-weight:600;font-size:14px}
-.news .s{color:var(--muted);font-size:12px;margin-top:2px}
+/* Scrap Rig art */
+.rig{background:linear-gradient(180deg,#7dd3fc,#fde68a)}
+.hill{position:absolute;bottom:0;left:-10%;width:120%;height:45%;background:#8b5a2b;border-radius:50% 50% 0 0}
+.hill2{position:absolute;bottom:0;right:-20%;width:80%;height:60%;background:#6b4320;border-radius:60% 40% 0 0}
+.grass{position:absolute;bottom:44%;left:-10%;width:120%;height:10px;background:#4caf50;border-radius:50%}
+.car{position:absolute;bottom:42%;left:22%;width:90px;height:34px;transform:rotate(-8deg)}
+.car .body{position:absolute;bottom:12px;width:90px;height:22px;background:#ff6b1a;border-radius:6px;border:2px solid #7a2e00}
+.car .cab{position:absolute;bottom:32px;left:14px;width:30px;height:16px;background:#9c6b3c;border:2px solid #5a3a1a}
+.car .w{position:absolute;bottom:0;width:24px;height:24px;border-radius:50%;background:#222;border:4px solid #555}
+.car .w1{left:4px}.car .w2{right:4px}
 
-.fr{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
-.fr:last-child{border:none}
-.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;position:relative;flex-shrink:0}
-.av .dot{position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;border:2px solid var(--panel)}
-.fr .info{flex:1;min-width:0}
-.fr .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fr .st{font-size:12px;color:var(--muted)}
-.fr .btns{display:flex;gap:6px}
-.sbtn{padding:8px 14px;border-radius:9px;font-weight:700;font-size:13px;background:var(--panel2);color:var(--text);border:1px solid var(--line)}
-.sbtn.p{background:var(--accent);border-color:var(--accent);color:#fff}
-.sbtn.g{background:var(--green);border-color:var(--green);color:#fff}
-.sbtn.r{color:var(--red)}
-.addbox{display:flex;gap:10px;margin-bottom:6px}
-.inp{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:11px 14px;border-radius:10px;font-size:14px;outline:none}
-.inp:focus{border-color:var(--accent)}
-.tabs{display:flex;gap:6px;background:var(--panel2);padding:4px;border-radius:12px;margin-bottom:14px;width:max-content;max-width:100%;overflow-x:auto}
-.tabs button{border:none;background:none;color:var(--muted);padding:8px 16px;border-radius:9px;font-weight:700;font-size:13px;white-space:nowrap}
-.tabs button.on{background:var(--panel);color:var(--text);box-shadow:0 2px 6px rgba(0,0,0,.3)}
-.empty{color:var(--muted);padding:22px;text-align:center;font-size:14px}
+/* Market art */
+.market{background:linear-gradient(180deg,#5b2a86,#c2410c 70%,#f59e0b)}
+.stall{position:absolute;left:50%;bottom:30%;transform:translateX(-50%);width:170px;height:100px}
+.awning{position:absolute;top:0;left:0;right:0;height:34px;border-radius:8px 8px 0 0;background:repeating-linear-gradient(90deg,#ef4444 0 22px,#fff 22px 44px)}
+.post{position:absolute;top:34px;width:6px;height:66px;background:#4a2a12}
+.post.l{left:6px}.post.r{right:6px}
+.counter{position:absolute;bottom:0;left:0;right:0;height:26px;background:#7c4a1d;border-radius:4px;border:2px solid #4a2a12}
+.goods{position:absolute;bottom:24px;left:18px;right:18px;display:flex;justify-content:space-around;font-size:22px}
+.coin{position:absolute;font-size:20px}
+.ground{position:absolute;left:0;right:0;bottom:0;height:30%;background:#3b1d0a}
 
-.podium{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;align-items:end;margin-bottom:18px}
-.pod{background:var(--panel);border:1px solid var(--line);border-radius:14px;text-align:center;padding:16px 8px;min-width:0}
-.pod .medal{font-size:30px}
-.pod .n{font-weight:800;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pod .sc{color:var(--gold);font-weight:800;font-size:17px;margin-top:2px}
-.pod.p1{padding-top:28px;border-color:var(--gold)}
-table{width:100%;border-collapse:collapse}
-th{text-align:left;color:var(--muted);font-size:12px;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
-td{padding:12px 10px;border-bottom:1px solid var(--line);font-size:14px}
-tr.me td{background:rgba(79,140,255,.12);font-weight:700}
-.rk{font-weight:800;color:var(--muted);width:40px}
-
-.set-group{margin-bottom:18px}
-.set-group h4{font-size:12px;letter-spacing:1px;color:var(--muted);margin-bottom:8px;text-transform:uppercase}
-.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
-.set:last-child{border:none}
-.set .l .t{font-weight:600}
-.set .l .s{font-size:12px;color:var(--muted);margin-top:2px}
-.sw{position:relative;width:46px;height:26px;flex-shrink:0}
-.sw input{opacity:0;width:0;height:0}
-.sw span{position:absolute;inset:0;background:var(--line);border-radius:99px;transition:.2s;cursor:pointer}
-.sw span::before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
-.sw input:checked + span{background:var(--accent)}
-.sw input:checked + span::before{transform:translateX(20px)}
-select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:14px}
-input[type=range]{accent-color:var(--accent);width:140px}
-
-/* Modal + overlays */
-.ov{position:fixed;inset:0;background:rgba(3,6,14,.75);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
-.ov.show{display:flex}
-.modal{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;animation:fade .2s}
-.modal h3{font-size:20px;margin-bottom:6px}
-.modal p{color:var(--muted);font-size:14px;margin-bottom:16px}
-.modal .inp{width:100%;margin-bottom:10px}
-.modal .full{width:100%;padding:13px;font-size:15px}
-.modal .err{color:var(--red);font-size:13px;min-height:18px;margin-bottom:8px}
-.gpick{display:grid;gap:10px;margin-bottom:12px}
-.gpick button{display:flex;align-items:center;gap:12px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-weight:700;font-size:15px;text-align:left}
-.gpick button:hover{border-color:var(--accent)}
-.gpick .e{font-size:24px}
-
-.invite-pop{position:fixed;top:16px;right:16px;width:min(340px,calc(100% - 32px));background:var(--panel);border:1px solid var(--accent);border-radius:16px;padding:16px;z-index:70;box-shadow:0 12px 40px rgba(0,0,0,.6);transform:translateY(-150%);transition:transform .35s}
-.invite-pop.show{transform:none}
-.invite-pop .t{font-weight:800;margin-bottom:4px}
-.invite-pop .s{color:var(--muted);font-size:13px;margin-bottom:12px}
-.invite-pop .btns{display:flex;gap:8px}
-.invite-pop .btns button{flex:1}
-
-.setup{background:rgba(255,197,66,.1);border:1px solid var(--gold);color:var(--gold);padding:12px 14px;border-radius:12px;margin-bottom:18px;font-size:14px;display:none}
-.setup.show{display:block}
-
-.bnav{display:none}
-.toast{position:fixed;bottom:90px;left:50%;transform:translate(-50%,160px);background:#1f2a44;border:1px solid var(--accent);padding:10px 18px;border-radius:12px;font-weight:600;transition:transform .3s;z-index:80;max-width:90%;text-align:center}
-.toast.show{transform:translate(-50%,0)}
-.toast.err{border-color:var(--red)}
-
-@media (max-width:820px){
-  .side{display:none}
-  .content{padding:16px 16px 90px}
-  .top{padding:12px 16px}
+@media (max-width:860px){
   .games{grid-template-columns:1fr}
-  .game{min-height:200px}
-  .stats{grid-template-columns:1fr 1fr}
-  .two{grid-template-columns:1fr}
-  .chip.hide-m{display:none}
-  .bnav{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:40}
-  .bnav button{position:relative;flex:1;background:none;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:6px 0}
-  .bnav button .ic{font-size:20px}
-  .bnav button.active{color:var(--accent)}
-  .bnav .badge{position:absolute;top:0;left:55%;margin:0}
+  .game{min-height:230px}
+  .sub{margin-left:0}
 }
 </style>
 </head>
 <body>
-<div class="app">
-  <aside class="side">
-    <div class="logo"><div class="mark">🎮</div>GAME ZONE</div>
-    <nav class="nav">
-      <button data-v="home" class="active"><span class="ic">🏠</span>Home</button>
-      <button data-v="friends"><span class="ic">👥</span>Friends<span class="badge" data-badge></span></button>
-      <button data-v="leaderboard"><span class="ic">🏆</span>Leaderboard</button>
-      <button data-v="settings"><span class="ic">⚙️</span>Settings</button>
-    </nav>
-    <div class="ver">Version 2.0 • Online</div>
-  </aside>
+<div class="wrap">
+  <header><div class="mark">🎮</div><h1>GAME ZONE</h1></header>
+  <p class="sub">Choose where you want to go.</p>
 
-  <div class="main">
-    <header class="top">
-      <h2><span class="net" id="net" title="Server connection"></span><span id="title">Home</span></h2>
-      <div class="chips">
-        <div class="chip">🪙 <span id="coins">0</span></div>
-        <div class="chip hide-m">👥 <span id="onlineCount">0</span> online</div>
-        <div class="avatar" id="avatar">?</div>
+  <main class="games">
+    <a class="game" href="dashboard.html">
+      <div class="art city">
+        <div class="moon"></div>
+        <div class="b" style="left:2%;width:11%;height:42%"></div>
+        <div class="b" style="left:14%;width:9%;height:62%"></div>
+        <div class="b" style="left:24%;width:12%;height:35%"></div>
+        <div class="b" style="left:37%;width:10%;height:70%"></div>
+        <div class="b" style="left:48%;width:13%;height:48%"></div>
+        <div class="b" style="left:62%;width:9%;height:58%"></div>
+        <div class="b" style="left:72%;width:12%;height:40%"></div>
+        <div class="b" style="left:85%;width:13%;height:66%"></div>
       </div>
-    </header>
+      <div class="shade"></div>
+      <span class="tag">🌐 MULTIPLAYER</span>
+      <h2>PRIME CITY</h2>
+      <p>Explore the open world, drive cars and complete missions.</p>
+      <span class="play">▶ PLAY</span>
+    </a>
 
-    <div class="content">
-      <div class="setup" id="setupMsg">⚠️ Server set nathi. <b>home.html</b> ma <b>API_URL</b> ma tamari Apps Script web app ni URL nakho.</div>
+    <a class="game" href="rig.html">
+      <div class="art rig">
+        <div class="hill2"></div><div class="hill"></div><div class="grass"></div>
+        <div class="car"><div class="cab"></div><div class="body"></div><div class="w w1"></div><div class="w w2"></div></div>
+      </div>
+      <div class="shade"></div>
+      <span class="tag">🔧 BUILD &amp; FIGHT</span>
+      <h2>SCRAP RIG GARAGE</h2>
+      <p>Build your vehicle, climb the hills and blast your enemies.</p>
+      <span class="play">▶ PLAY</span>
+    </a>
 
-      <!-- HOME -->
-      <section class="view show" id="v-home">
-        <div class="welcome">
-          <div>
-            <h1 id="greet">Kem chho! 👋</h1>
-            <p>Aaje kai game ramvi chhe? Friends ne bolavo ane sathe ramo.</p>
-          </div>
-          <div class="xp">
-            <div class="row"><span>Level <b style="color:var(--text)" id="lvl">1</b></span><span id="xpTxt">0 / 500 XP</span></div>
-            <div class="bar"><i id="xpBar"></i></div>
-          </div>
+    <a class="game" href="market.html">
+      <div class="art market">
+        <div class="coin" style="top:26px;left:18%">🪙</div>
+        <div class="coin" style="top:48px;right:16%">💎</div>
+        <div class="coin" style="top:20px;right:38%">🪙</div>
+        <div class="ground"></div>
+        <div class="stall">
+          <div class="awning"></div>
+          <div class="post l"></div><div class="post r"></div>
+          <div class="goods">🛞 ⛽ 🚀</div>
+          <div class="counter"></div>
         </div>
-
-        <div class="games">
-          <div class="game">
-            <div class="art city" id="cityArt"><div class="moon"></div><div class="shade"></div></div>
-            <span class="tag">🌐 MULTIPLAYER</span>
-            <h3>PRIME CITY</h3>
-            <p>Open world ma friends sathe faro, gadi chalavo ane mission karo.</p>
-            <div class="acts">
-              <button class="play" onclick="openGame('prime')">▶ PLAY</button>
-              <button class="play ghost" onclick="pickFriendFor('prime')">👥 Invite</button>
-            </div>
-            <div class="inGame" id="in-prime"></div>
-          </div>
-          <div class="game">
-            <div class="art rig">
-              <div class="hill2"></div><div class="hill"></div><div class="grass"></div>
-              <div class="car"><div class="cab"></div><div class="body"></div><div class="w w1"></div><div class="w w2"></div></div>
-              <div class="shade"></div>
-            </div>
-            <span class="tag">🔧 BUILD & FIGHT</span>
-            <h3>SCRAP RIG GARAGE</h3>
-            <p>Tari potani gadi banavo, hill par chalavo ane dushman ne udavo.</p>
-            <div class="acts">
-              <button class="play" onclick="openGame('garage')">▶ PLAY</button>
-              <button class="play ghost" onclick="pickFriendFor('garage')">👥 Invite</button>
-            </div>
-            <div class="inGame" id="in-garage"></div>
-          </div>
-        </div>
-
-        <div class="sec-title">Tara Stats</div>
-        <div class="stats">
-          <div class="stat"><div class="k">🎮 Games Ramya</div><div class="v" id="sGames">0</div><div class="d" id="sGamesD"></div></div>
-          <div class="stat"><div class="k">🏁 Best Distance</div><div class="v" id="sDist">0 m</div><div class="d">Scrap Rig Garage</div></div>
-          <div class="stat"><div class="k">💰 Best Money</div><div class="v" id="sMoney">₹ 0</div><div class="d">Prime City</div></div>
-          <div class="stat"><div class="k">🏆 Rank</div><div class="v" id="sRank">—</div><div class="d" id="sFr">0 friends</div></div>
-        </div>
-
-        <div class="two">
-          <div class="card">
-            <div class="sec-title">📢 Navu Shu Chhe</div>
-            <ul class="news">
-              <li><span class="b">👥</span><div><div class="t">Have sacha friends add thay chhe</div><div class="s">Username shodho, request moklo ane game ma bolavo</div></div></li>
-              <li><span class="b">🏆</span><div><div class="t">Live Leaderboard</div><div class="s">Game puri thay etle score sidho leaderboard ma jay</div></div></li>
-              <li><span class="b">🌙</span><div><div class="t">Scrap Rig Garage ma Day/Night</div><div class="s">Raat padse etle gadi ni headlight chalu thase</div></div></li>
-            </ul>
-          </div>
-          <div class="card">
-            <div class="sec-title">🟢 Online Friends <a onclick="show('friends')">Badha jovo</a></div>
-            <div id="miniFriends"><div class="empty">Load thay chhe…</div></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- FRIENDS -->
-      <section class="view" id="v-friends">
-        <div class="card" style="margin-bottom:18px">
-          <div class="sec-title">🔍 Player Shodho</div>
-          <div class="addbox">
-            <input class="inp" id="searchInp" placeholder="Username lakho (2 akshar thi vadhu)…" autocomplete="off">
-            <button class="sbtn p" onclick="doSearch()">Shodho</button>
-          </div>
-          <div style="color:var(--muted);font-size:12px;margin-bottom:6px">Tamaro username: <b id="myUser" style="color:var(--text)">—</b> (friend ne aa kaho)</div>
-          <div id="searchRes"></div>
-        </div>
-
-        <div class="tabs" id="frTabs">
-          <button class="on" data-f="all">Badha</button>
-          <button data-f="online">Online</button>
-          <button data-f="req">Requests</button>
-          <button data-f="sent">Mokleli</button>
-        </div>
-        <div class="card" id="friendList"><div class="empty">Load thay chhe…</div></div>
-      </section>
-
-      <!-- LEADERBOARD -->
-      <section class="view" id="v-leaderboard">
-        <div class="tabs" id="lbTabs">
-          <button class="on" data-g="garage">🔧 Scrap Rig Garage</button>
-          <button data-g="prime">🏙️ Prime City</button>
-        </div>
-        <div class="tabs" id="lbTime">
-          <button class="on" data-t="week">Aa Week</button>
-          <button data-t="all">All Time</button>
-        </div>
-        <div class="podium" id="podium"></div>
-        <div class="card" style="padding:6px 8px">
-          <table>
-            <thead><tr><th>#</th><th>Player</th><th id="lbCol">Distance</th><th>Level</th></tr></thead>
-            <tbody id="lbBody"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- SETTINGS -->
-      <section class="view" id="v-settings">
-        <div class="card">
-          <div class="set-group">
-            <h4>Account</h4>
-            <div class="set"><div class="l"><div class="t">👤 Username</div><div class="s">Aa naam badha ne dekhay chhe</div></div><b id="setUser">—</b></div>
-            <div class="set"><div class="l"><div class="t" style="color:var(--red)">🚪 Logout</div><div class="s">Aa phone mathi bahar nikdo</div></div>
-              <button class="sbtn r" onclick="logout()">Logout</button></div>
-          </div>
-          <div class="set-group">
-            <h4>Sound & Vibration</h4>
-            <div class="set"><div class="l"><div class="t">🔊 Sound Effects</div><div class="s">Gun, engine, blast no awaaz</div></div><label class="sw"><input type="checkbox" data-k="sound" checked><span></span></label></div>
-            <div class="set"><div class="l"><div class="t">🎵 Music</div></div><label class="sw"><input type="checkbox" data-k="music" checked><span></span></label></div>
-            <div class="set"><div class="l"><div class="t">🔈 Volume</div></div><input type="range" min="0" max="100" value="70" data-k="volume"></div>
-            <div class="set"><div class="l"><div class="t">📳 Vibration</div></div><label class="sw"><input type="checkbox" data-k="vibrate" checked><span></span></label></div>
-          </div>
-          <div class="set-group">
-            <h4>Graphics & Controls</h4>
-            <div class="set"><div class="l"><div class="t">🖼️ Graphics Quality</div><div class="s">Phone dhimo chale to Low rakho</div></div><select data-k="graphics"><option>Low</option><option selected>Medium</option><option>High</option></select></div>
-            <div class="set"><div class="l"><div class="t">🎮 Control Size</div></div><select data-k="ctrl"><option>Nanu</option><option selected>Medium</option><option>Motu</option></select></div>
-          </div>
-          <div class="set-group">
-            <h4>Online</h4>
-            <div class="set"><div class="l"><div class="t">🔔 Invite Popup</div><div class="s">Friend bolave tyare popup batavo</div></div><label class="sw"><input type="checkbox" data-k="invPop" checked><span></span></label></div>
-            <div class="set"><div class="l"><div class="t">📳 Invite par Vibrate</div></div><label class="sw"><input type="checkbox" data-k="invVib" checked><span></span></label></div>
-          </div>
-        </div>
-      </section>
-    </div>
-  </div>
+      </div>
+      <div class="shade"></div>
+      <span class="tag">🛒 SHOP</span>
+      <h2>MARKET</h2>
+      <p>Buy parts, upgrades and gear for your vehicles.</p>
+      <span class="play">🛒 OPEN</span>
+    </a>
+  </main>
 </div>
-
-<nav class="bnav">
-  <button data-v="home" class="active"><span class="ic">🏠</span>Home</button>
-  <button data-v="friends"><span class="ic">👥</span>Friends<span class="badge" data-badge></span></button>
-  <button data-v="leaderboard"><span class="ic">🏆</span>Leaderboard</button>
-  <button data-v="settings"><span class="ic">⚙️</span>Settings</button>
-</nav>
-
-<!-- Login / Register -->
-<div class="ov" id="authOv">
-  <div class="modal">
-    <h3>🎮 Game Zone</h3>
-    <p id="authSub">Login karo ane friends sathe ramo</p>
-    <div class="tabs" id="authTabs" style="width:100%">
-      <button class="on" data-a="login" style="flex:1">Login</button>
-      <button data-a="register" style="flex:1">Navu Account</button>
-    </div>
-    <input class="inp" id="aUser" placeholder="Username" autocomplete="username" maxlength="14">
-    <input class="inp" id="aPass" type="password" placeholder="Password" autocomplete="current-password">
-    <div class="err" id="aErr"></div>
-    <button class="sbtn p full" id="aBtn" onclick="doAuth()">Login</button>
-  </div>
-</div>
-
-<!-- Invite: friend/game picker -->
-<div class="ov" id="pickOv" onclick="if(event.target===this)closePick()">
-  <div class="modal">
-    <h3 id="pickTitle">Invite</h3>
-    <p id="pickSub"></p>
-    <div class="gpick" id="pickList"></div>
-    <button class="sbtn full" onclick="closePick()">Band karo</button>
-  </div>
-</div>
-
-<!-- Incoming invite -->
-<div class="invite-pop" id="invPop">
-  <div class="t" id="invT"></div>
-  <div class="s" id="invS"></div>
-  <div class="btns">
-    <button class="sbtn" onclick="answerInvite(false)">Na</button>
-    <button class="sbtn g" onclick="answerInvite(true)">✅ Join</button>
-  </div>
-</div>
-
-<div class="toast" id="toast"></div>
-
-<script>
-/* ======================================================
-   1) AHIYA TAMARI APPS SCRIPT WEB APP URL NAKHO
-   ====================================================== */
-const API_URL = "https://script.google.com/macros/s/AKfycbzda7r_-x8kRsOfquMBywledl7Unpyv0Til5MRnKWzZpNPgFPvU66U3oNN8LIlUfFehcg/exec";   // e.g. "https://script.google.com/macros/s/XXXX/exec"
-
-const LINKS = { prime:"dashboard.html", garage:"rig.html" };
-const GAME_NAME = { prime:"Prime City", garage:"Scrap Rig Garage" };
-const GAME_EMOJI = { prime:"🏙️", garage:"🔧" };
-const POLL_MS = 8000;
-
-/* ---------- storage ---------- */
-const store = {
-  get(k,d){ try{ const v=localStorage.getItem("gz_"+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
-  set(k,v){ try{ localStorage.setItem("gz_"+k,JSON.stringify(v)); }catch(e){} },
-  del(k){ try{ localStorage.removeItem("gz_"+k); }catch(e){} }
-};
-if (API_URL) store.set("api", API_URL);   // biji pages (rig.html, dashboard.html) aa URL vapre chhe
-
-let TOKEN = store.get("token", "");
-let ME = store.get("user", "");
-let state = { friends:[], incoming:[], outgoing:[], invites:[] };
-const shownInvites = new Set();
-
-/* ---------- helpers ---------- */
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmtN = n => Number(n||0).toLocaleString("en-IN");
-const COLORS=["#ef4444","#f59e0b","#22c55e","#06b6d4","#8b5cf6","#ec4899","#3b82f6"];
-const colorOf = n => COLORS[[...String(n)].reduce((a,c)=>a+c.charCodeAt(0),0) % COLORS.length];
-const dotC = {online:"var(--green)",away:"var(--gold)",offline:"#555"};
-function ago(ms){
-  if(!ms) return "kyarey nahi";
-  const s=Math.floor((Date.now()-ms)/1000);
-  if(s<60) return "hamnaj"; if(s<3600) return Math.floor(s/60)+" min pehla";
-  if(s<86400) return Math.floor(s/3600)+" kalak pehla"; return Math.floor(s/86400)+" divas pehla";
-}
-function statusText(f){
-  if(f.status==="online") return f.game ? `🟢 ${GAME_NAME[f.game]||f.game} ramto` : "🟢 Online — Lobby ma";
-  if(f.status==="away") return "🟡 Thodi vaar pehla";
-  return "⚫ " + ago(f.lastSeen);
-}
-function avatar(n, status){
-  return `<div class="av" style="background:${colorOf(n)}">${esc(n[0].toUpperCase())}${status?`<span class="dot" style="background:${dotC[status]}"></span>`:""}</div>`;
-}
-function toast(m, err){ const t=$("toast"); t.textContent=m; t.classList.toggle("err",!!err); t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2200); }
-
-/* ---------- API ---------- */
-async function api(action, data={}){
-  if(!API_URL) throw new Error("API_URL set nathi");
-  let res;
-  try{
-    res = await fetch(API_URL, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body: JSON.stringify(Object.assign({action, token:TOKEN}, data)) });
-  }catch(e){ $("net").className="net bad"; throw new Error("Internet ke server ma problem"); }
-  const j = await res.json();
-  $("net").className="net ok";
-  if(!j.ok){
-    if(/login|Session/i.test(j.error) && action!=="login" && action!=="register"){ clearSession(); showAuth(); }
-    throw new Error(j.error);
-  }
-  return j.data;
-}
-
-/* ---------- views ---------- */
-const TITLES={home:"Home",friends:"Friends",leaderboard:"Leaderboard",settings:"Settings"};
-function show(v){
-  document.querySelectorAll(".view").forEach(e=>e.classList.toggle("show",e.id==="v-"+v));
-  document.querySelectorAll("[data-v]").forEach(b=>b.classList.toggle("active",b.dataset.v===v));
-  $("title").textContent=TITLES[v];
-  document.querySelector(".content").scrollTop=0;
-  if(v==="leaderboard") loadLB();
-}
-document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>show(b.dataset.v));
-
-/* ---------- auth ---------- */
-let authMode="login";
-document.querySelectorAll("#authTabs button").forEach(b=>b.onclick=()=>{
-  document.querySelectorAll("#authTabs button").forEach(x=>x.classList.remove("on")); b.classList.add("on");
-  authMode=b.dataset.a; $("aBtn").textContent = authMode==="login"?"Login":"Account Banavo"; $("aErr").textContent="";
-});
-$("aPass").addEventListener("keydown",e=>{ if(e.key==="Enter") doAuth(); });
-function showAuth(){ $("authOv").classList.add("show"); }
-async function doAuth(){
-  const u=$("aUser").value.trim(), p=$("aPass").value;
-  if(!u||!p){ $("aErr").textContent="Username ane password banne lakho"; return; }
-  $("aBtn").disabled=true; $("aErr").textContent="";
-  try{
-    const r = await api(authMode, {username:u, password:p});
-    TOKEN=r.token; ME=r.username; store.set("token",TOKEN); store.set("user",ME);
-    $("authOv").classList.remove("show"); $("aPass").value="";
-    toast(authMode==="login" ? `Welcome back, ${ME}! 🎉` : `Account bani gayu, ${ME}! 🎉`);
-    start();
-  }catch(e){ $("aErr").textContent=e.message; }
-  $("aBtn").disabled=false;
-}
-function clearSession(){ TOKEN=""; ME=""; store.del("token"); store.del("user"); clearInterval(pollT); }
-async function logout(){ try{ await api("logout"); }catch(e){} clearSession(); location.reload(); }
-
-/* ---------- profile ---------- */
-async function loadMe(){
-  try{
-    const m = await api("me");
-    ME = m.username; store.set("user", ME);
-    $("greet").textContent=`Kem chho, ${m.username}! 👋`;
-    $("avatar").textContent=m.username[0].toUpperCase();
-    $("avatar").style.background=colorOf(m.username);
-    $("myUser").textContent=m.username; $("setUser").textContent=m.username;
-    $("coins").textContent=fmtN(m.coins);
-    $("lvl").textContent=m.level;
-    $("xpTxt").textContent=`${fmtN(m.xp)} / ${fmtN(m.xpNext)} XP`;
-    $("xpBar").style.width=Math.min(100, m.xp/m.xpNext*100)+"%";
-    $("sGames").textContent=fmtN(m.gamesPlayed);
-    $("sGamesD").textContent=m.gamesThisWeek?`▲ ${m.gamesThisWeek} aa week`:"Aa week haji nathi ramya";
-    $("sDist").textContent=fmtN(m.bestDistance)+" m";
-    $("sMoney").textContent="₹ "+fmtN(m.bestMoney);
-    $("sRank").textContent=m.rank?"#"+m.rank:"—";
-    $("sFr").textContent=m.friendCount+" friends";
-  }catch(e){}
-}
-
-/* ---------- sync (friends, requests, invites) ---------- */
-let pollT=null;
-async function sync(game){
-  try{
-    const d = await api("sync", game!==undefined ? {game} : {game:""});
-    state=d;
-    $("coins").textContent=fmtN(d.coins);
-    renderFriends(); renderMini(); renderBadges(); renderInGame(); handleInvites();
-  }catch(e){}
-}
-
-/* ---------- friends ---------- */
-let frFilter="all";
-document.querySelectorAll("#frTabs button").forEach(b=>b.onclick=()=>{
-  document.querySelectorAll("#frTabs button").forEach(x=>x.classList.remove("on")); b.classList.add("on");
-  frFilter=b.dataset.f; renderFriends();
-});
-function friendRow(f){
-  const act = f.status==="online"
-    ? `<button class="sbtn p" onclick="pickGameFor('${esc(f.username)}')">Invite</button>`
-    : `<button class="sbtn" onclick="pickGameFor('${esc(f.username)}')">Invite</button>`;
-  return `<div class="fr">${avatar(f.username,f.status)}
-    <div class="info"><div class="n">${esc(f.username)} <span style="color:var(--muted);font-weight:500;font-size:12px">Lv ${f.level}</span></div><div class="st">${statusText(f)}</div></div>
-    <div class="btns">${act}<button class="sbtn r" title="Remove" onclick="removeFriend('${esc(f.username)}')">✕</button></div></div>`;
-}
-function renderFriends(){
-  const box=$("friendList"); let html="";
-  if(frFilter==="req"){
-    html = state.incoming.map(r=>`<div class="fr">${avatar(r.from)}
-      <div class="info"><div class="n">${esc(r.from)}</div><div class="st">Friend request • ${ago(r.time)}</div></div>
-      <div class="btns"><button class="sbtn g" onclick="respondReq('${r.id}',true)">Accept</button><button class="sbtn" onclick="respondReq('${r.id}',false)">✕</button></div></div>`).join("")
-      || `<div class="empty">Koi navi request nathi 🙂</div>`;
-  } else if(frFilter==="sent"){
-    html = state.outgoing.map(r=>`<div class="fr">${avatar(r.to)}
-      <div class="info"><div class="n">${esc(r.to)}</div><div class="st">Request mokli • ${ago(r.time)}</div></div>
-      <button class="sbtn" onclick="cancelReq('${r.id}')">Cancel</button></div>`).join("")
-      || `<div class="empty">Tame koi ne request nathi mokli</div>`;
-  } else {
-    const list = state.friends.filter(f=>frFilter==="all"||f.status==="online");
-    html = list.map(friendRow).join("") ||
-      `<div class="empty">${frFilter==="online"?"Atyare koi friend online nathi":"Haji koi friend nathi. Upar username shodhi ne request moklo 👆"}</div>`;
-  }
-  box.innerHTML=html;
-  document.querySelector('[data-f="req"]').textContent=`Requests (${state.incoming.length})`;
-  document.querySelector('[data-f="sent"]').textContent=`Mokleli (${state.outgoing.length})`;
-}
-function renderMini(){
-  const on = state.friends.filter(f=>f.status==="online");
-  $("onlineCount").textContent=on.length;
-  const inc = state.incoming.slice(0,2).map(r=>`<div class="fr">${avatar(r.from)}
-      <div class="info"><div class="n">${esc(r.from)}</div><div class="st">📨 Friend request</div></div>
-      <div class="btns"><button class="sbtn g" onclick="respondReq('${r.id}',true)">Accept</button></div></div>`).join("");
-  const fr = on.slice(0,4).map(f=>`<div class="fr">${avatar(f.username,"online")}
-      <div class="info"><div class="n">${esc(f.username)}</div><div class="st">${statusText(f)}</div></div>
-      <button class="sbtn p" onclick="pickGameFor('${esc(f.username)}')">Invite</button></div>`).join("");
-  $("miniFriends").innerHTML = inc+fr || `<div class="empty">Koi friend online nathi.<br><a style="color:var(--accent);cursor:pointer" onclick="show('friends')">Friends add karo →</a></div>`;
-}
-function renderBadges(){
-  const n=state.incoming.length;
-  document.querySelectorAll("[data-badge]").forEach(b=>{ b.textContent=n; b.classList.toggle("on",n>0); });
-}
-function renderInGame(){
-  ["prime","garage"].forEach(g=>{
-    const p = state.friends.filter(f=>f.status==="online"&&f.game===g).map(f=>f.username);
-    $("in-"+g).textContent = p.length ? `🟢 ${p.slice(0,3).join(", ")}${p.length>3?` +${p.length-3}`:""} atyare ahiya rame chhe` : "";
-  });
-}
-
-async function doSearch(){
-  const q=$("searchInp").value.trim();
-  if(q.length<2){ toast("Ochha ma ochha 2 akshar lakho",1); return; }
-  $("searchRes").innerHTML=`<div class="empty">Shodhe chhe…</div>`;
-  try{
-    const list = await api("search",{query:q});
-    $("searchRes").innerHTML = list.map(u=>{
-      let b;
-      if(u.rel==="friend") b=`<button class="sbtn" disabled>✓ Friend</button>`;
-      else if(u.rel==="sent") b=`<button class="sbtn" disabled>Mokli</button>`;
-      else if(u.rel==="received") b=`<button class="sbtn g" onclick="sendReq('${esc(u.username)}')">Accept</button>`;
-      else b=`<button class="sbtn p" onclick="sendReq('${esc(u.username)}')">➕ Add</button>`;
-      return `<div class="fr">${avatar(u.username,u.status)}<div class="info"><div class="n">${esc(u.username)}</div><div class="st">Level ${u.level}</div></div>${b}</div>`;
-    }).join("") || `<div class="empty">"${esc(q)}" naam no koi player nathi</div>`;
-  }catch(e){ $("searchRes").innerHTML=""; toast(e.message,1); }
-}
-$("searchInp").addEventListener("keydown",e=>{ if(e.key==="Enter") doSearch(); });
-
-async function sendReq(name){
-  try{ const r=await api("sendRequest",{to:name}); toast(r.friend?`${r.to} have tamaro friend chhe 🎉`:`${r.to} ne request mokli ✅`); doSearch(); sync(); }
-  catch(e){ toast(e.message,1); }
-}
-async function respondReq(id,accept){
-  try{ const r=await api("respondRequest",{id,accept}); toast(accept?`${r.from} have tamaro friend chhe 🎉`:"Request kadhi nakhi"); sync(); loadMe(); }
-  catch(e){ toast(e.message,1); }
-}
-async function cancelReq(id){ try{ await api("cancelRequest",{id}); sync(); }catch(e){ toast(e.message,1); } }
-async function removeFriend(name){
-  if(!confirm(`${name} ne friend list mathi kadhvo chhe?`)) return;
-  try{ await api("removeFriend",{username:name}); toast(`${name} ne kadhi nakhyo`); sync(); loadMe(); }catch(e){ toast(e.message,1); }
-}
-
-/* ---------- invites (send) ---------- */
-function closePick(){ $("pickOv").classList.remove("show"); }
-function pickGameFor(friend){           // friend nakki → game pasand karo
-  $("pickTitle").textContent=`${friend} ne bolavo`;
-  $("pickSub").textContent="Kai game ma sathe ramvu chhe?";
-  $("pickList").innerHTML=["prime","garage"].map(g=>
-    `<button onclick="sendInvite('${esc(friend)}','${g}')"><span class="e">${GAME_EMOJI[g]}</span>${GAME_NAME[g]}</button>`).join("");
-  $("pickOv").classList.add("show");
-}
-function pickFriendFor(game){           // game nakki → friend pasand karo
-  $("pickTitle").textContent=`${GAME_NAME[game]} ma bolavo`;
-  const list=[...state.friends].sort((a,b)=>(a.status==="online"?0:1)-(b.status==="online"?0:1));
-  $("pickSub").textContent = list.length ? "Kone bolavvo chhe?" : "Pehla friends add karo.";
-  $("pickList").innerHTML=list.map(f=>
-    `<button onclick="sendInvite('${esc(f.username)}','${game}')">${avatar(f.username,f.status)}<span>${esc(f.username)}<br><small style="color:var(--muted);font-weight:500">${statusText(f)}</small></span></button>`).join("")
-    || `<button onclick="closePick();show('friends')"><span class="e">➕</span>Friends add karo</button>`;
-  $("pickOv").classList.add("show");
-}
-async function sendInvite(friend, game){
-  closePick();
-  try{
-    const r=await api("invite",{to:friend, game});
-    toast(r.status==="online" ? `${r.to} ne invite mokli 📨` : `${r.to} offline chhe — online aavse tyare dekhase 📨`);
-  }catch(e){ toast(e.message,1); }
-}
-
-/* ---------- invites (receive) ---------- */
-let curInvite=null;
-function handleInvites(){
-  if(curInvite) return;
-  const inv = state.invites.find(i=>!shownInvites.has(i.id));
-  if(!inv) return;
-  shownInvites.add(inv.id);
-  if(!getSet("invPop",true)) return;
-  curInvite=inv;
-  $("invT").textContent=`📨 ${inv.from} tamne bolave chhe!`;
-  $("invS").textContent=`${GAME_EMOJI[inv.game]} ${GAME_NAME[inv.game]||inv.game} ma sathe ramvanu invite`;
-  $("invPop").classList.add("show");
-  if(getSet("invVib",true) && navigator.vibrate) try{ navigator.vibrate([150,80,150]); }catch(e){}
-}
-async function answerInvite(accept){
-  const inv=curInvite; curInvite=null; $("invPop").classList.remove("show");
-  if(!inv) return;
-  try{
-    const r=await api("respondInvite",{id:inv.id, accept});
-    if(accept) openGame(r.game, {invite:inv.id, with:r.from});
-    else setTimeout(handleInvites,400);
-  }catch(e){ toast(e.message,1); }
-}
-
-/* ---------- play ---------- */
-async function openGame(g, extra){
-  store.set("lastGame", g);
-  try{ await api("sync",{game:g}); }catch(e){}
-  const q = extra ? "?"+new URLSearchParams(extra).toString() : "";
-  window.location.href = LINKS[g] + q;
-}
-
-/* ---------- leaderboard ---------- */
-let lbG="garage", lbT="week";
-function tabs(id,key,fn){ document.querySelectorAll(`#${id} button`).forEach(b=>b.onclick=()=>{
-  document.querySelectorAll(`#${id} button`).forEach(x=>x.classList.remove("on")); b.classList.add("on"); fn(b.dataset[key]); loadLB(); }); }
-tabs("lbTabs","g",v=>lbG=v); tabs("lbTime","t",v=>lbT=v);
-async function loadLB(){
-  $("lbCol").textContent = lbG==="garage" ? "Distance" : "Money";
-  $("lbBody").innerHTML=`<tr><td colspan="4" class="empty">Load thay chhe…</td></tr>`; $("podium").innerHTML="";
-  try{
-    const d=await api("leaderboard",{game:lbG, period:lbT});
-    const fmt=v=> lbG==="garage" ? fmtN(v)+" m" : "₹ "+fmtN(v);
-    const isMe=n=> n.toLowerCase()===String(ME).toLowerCase();
-    const nm=n=> esc(n)+(isMe(n)?" (Tame)":"");
-    const m=["🥇","🥈","🥉"];
-    $("podium").innerHTML=[1,0,2].map(i=>{ const r=d.top[i];
-      return r ? `<div class="pod ${i===0?"p1":""}"><div class="medal">${m[i]}</div><div class="n">${nm(r.username)}</div><div class="sc">${fmt(r.value)}</div></div>`
-               : `<div class="pod"><div class="medal" style="opacity:.3">${m[i]}</div><div class="n" style="color:var(--muted)">Khali</div><div class="sc">—</div></div>`;
-    }).join("");
-    let rows=d.top.map(r=>`<tr class="${isMe(r.username)?"me":""}"><td class="rk">${r.rank}</td><td>${nm(r.username)}</td><td>${fmt(r.value)}</td><td>Lv ${r.level}</td></tr>`).join("");
-    if(d.me && d.me.rank>50) rows+=`<tr class="me"><td class="rk">${d.me.rank}</td><td>${nm(d.me.username)}</td><td>${fmt(d.me.value)}</td><td>Lv ${d.me.level}</td></tr>`;
-    $("lbBody").innerHTML = rows || `<tr><td colspan="4" class="empty">Haji koi score nathi. Pehla tame ramo ane #1 bano! 🏆</td></tr>`;
-  }catch(e){ $("lbBody").innerHTML=`<tr><td colspan="4" class="empty">${esc(e.message)}</td></tr>`; }
-}
-
-/* ---------- settings (phone ma save) ---------- */
-function getSet(k,d){ return store.get("set_"+k,d); }
-document.querySelectorAll("#v-settings [data-k]").forEach(el=>{
-  const k=el.dataset.k, v=getSet(k,null);
-  if(v!==null){ if(el.type==="checkbox") el.checked=v; else el.value=v; }
-  el.onchange=()=>{ store.set("set_"+k, el.type==="checkbox"?el.checked:el.value); toast("Setting save thai ✅"); };
-});
-
-/* ---------- city art ---------- */
-(function(){ const a=$("cityArt"), sh=a.querySelector(".shade"); let x=0;
-  while(x<100){ const w=6+Math.random()*9, h=25+Math.random()*55, b=document.createElement("div");
-    b.className="bld"; b.style.cssText=`left:${x}%;width:${w}%;height:${h}%`; a.insertBefore(b,sh); x+=w+0.8; } })();
-
-/* ---------- start ---------- */
-function start(){
-  loadMe(); sync("");
-  clearInterval(pollT);
-  pollT=setInterval(()=>{ if(!document.hidden) sync(); }, POLL_MS);
-}
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden && TOKEN) sync(); });
-
-if(!API_URL){ $("setupMsg").classList.add("show"); $("net").className="net bad"; }
-else if(!TOKEN) showAuth();
-else start();
-</script>
 </body>
 </html>
