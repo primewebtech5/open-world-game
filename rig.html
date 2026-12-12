@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Gadi Garage</title>
+<title>Vehicle Garage</title>
 <meta name="claude:search" content="A 2D hill-climb vehicle builder and combat game. Build a vehicle block by block in a garage with wheels, engines, fuel tanks, thrusters and weapons, then drive it over hills and shoot raiders. Touch controls for phones. Similar to Scrap Rig, Hill Climb Racing and Besiege.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#1b2a49">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Gadi Garage">
+<meta name="apple-mobile-web-app-title" content="Vehicle Garage">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 <style>
 /* Layout: one full-height rounded stage; canvas behind, chunky toy-style DOM buttons on top. Garage UI and Play UI swap. */
@@ -34,7 +34,7 @@ body{background:var(--navy);font-family:var(--body);font-weight:900;color:var(--
 .btn.orange{background:var(--orange);color:#fff}
 .btn[disabled]{opacity:.55;cursor:default}
 .gtop .row .btn{min-height:36px;padding:4px 10px;font-size:13px}
-.logo{font-family:var(--display);font-size:22px;background:var(--yellow);border:3px solid var(--navy);border-radius:14px;padding:6px 12px;box-shadow:0 4px 0 var(--navy);transform:rotate(-2deg);white-space:nowrap}
+.logo{font-family:var(--display);font-size:19px;background:var(--yellow);border:3px solid var(--navy);border-radius:14px;padding:6px 12px;box-shadow:0 4px 0 var(--navy);transform:rotate(-2deg);white-space:nowrap}
 .seg{display:flex;border:3px solid var(--navy);border-radius:14px;overflow:hidden;background:var(--cream)}
 .seg button{border:0;border-radius:0;box-shadow:none;font-family:var(--display);font-size:15px;padding:10px 12px;background:transparent;color:var(--navy)}
 .seg button.on{background:var(--orange);color:#fff}
@@ -96,7 +96,7 @@ body{background:var(--navy);font-family:var(--body);font-weight:900;color:var(--
 
 <div class="ui" id="gUI">
  <div class="gtop">
-  <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="logo">GADI GARAGE</div><div class="chip" id="coins">0 COINS</div></div>
+  <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="logo">VEHICLE GARAGE</div><div class="chip" id="coins">0 COINS</div></div>
   <div class="row" style="margin-top:8px;flex-wrap:nowrap"><button class="btn orange" id="bShop" style="flex:1;padding:4px 6px;font-size:13px">UPGRADES</button><button class="btn" id="bMis" style="flex:1;padding:4px 6px;font-size:13px">MISSIONS</button><button class="btn" id="bSet" style="flex:1;padding:4px 6px;font-size:13px">SETTINGS</button></div>
  </div>
  <div class="zoom"><button class="btn" id="zIn" aria-label="Zoom in">+</button><button class="btn" id="zOut" aria-label="Zoom out">&minus;</button><button class="btn" id="bUndo" aria-label="Undo">&#8630;</button><button class="btn sm" id="bFiles">FILES</button></div>
