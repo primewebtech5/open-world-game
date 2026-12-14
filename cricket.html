@@ -85,6 +85,7 @@ button[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px 
 .coin{font-size:90px;text-align:center;animation:spin 1s ease-out}@keyframes spin{from{transform:rotateY(1440deg) translateY(-60px)}}
 .motm{width:180px;margin:0 auto}
 @media(prefers-reduced-motion:reduce){.coin,.shout span,.ground.fell{animation:none!important}}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;background:#fff;color:#111;border:3px solid var(--gold);border-radius:12px;padding:12px;text-align:center;font:700 17px var(--body)}
 .pin{width:100%;font:700 16px var(--body);padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);margin-bottom:10px}
 .gallery input,.bulk input{position:absolute;opacity:0;width:1px;height:1px}
 .bulk{display:block;text-align:center;margin-top:12px;padding:12px;border:1px solid var(--gold);border-radius:10px;cursor:pointer}
@@ -272,7 +273,12 @@ function result(){
   el(`<h1 style="margin-top:60px">${w===null?"Match <b>Tied</b>":G.teams[w].name+" <b>Wins!</b>"}</h1><p class="msg">${G.teams[0].name} ${a} : ${b} ${G.teams[1].name}</p><button class="big" id="re">PLAY AGAIN</button><button id="h" class="wide">Change teams</button>`);
   top0();on("#re",start);on("#h",()=>{home();top0()});
 }
-const say=m=>{document.getElementById("note").textContent=m};
+function say(m){
+  const note=document.getElementById("note");if(note)note.textContent=m;
+  let t=document.getElementById("toast");
+  if(!t){t=document.createElement("div");t.id="toast";t.setAttribute("role","alert");t.onclick=()=>t.remove();document.body.appendChild(t)}
+  t.textContent=m;clearTimeout(say.timer);say.timer=setTimeout(()=>t.remove(),8000);
+}
 const API_URL="https://script.google.com/macros/s/AKfycbzsxbZ53dsPCQbXfarcWDoi99pKu4Y8F7h3TCkxjcRcPxcHQ6QvmyMLlbiB39pL0HtZ/exec";
 function server(fn,...args){
   if(window.google&&google.script&&google.script.run)return new Promise((ok,fail)=>google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[fn](...args));
