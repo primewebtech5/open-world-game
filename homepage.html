@@ -61,6 +61,14 @@ h1{font-size:clamp(24px,5vw,36px);font-weight:900;letter-spacing:2px}
 .ball{position:absolute;top:30%;right:22%;width:26px;height:26px;border-radius:50%;background:#dc2626;box-shadow:inset -4px -4px 0 rgba(0,0,0,.25),0 0 18px rgba(255,255,255,.5)}
 .ball::after{content:"";position:absolute;left:3px;right:3px;top:50%;border-top:2px dashed #fff;transform:translateY(-1px)}
 
+/* Chatbot art */
+.chatbot{background:linear-gradient(160deg,#0f172a,#1e3a8a 55%,#0ea5e9)}
+.bub{position:absolute;padding:8px 12px;border-radius:14px;font-size:12px;font-weight:600;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.bub.u{top:26px;right:18px;background:#4f8cff;border-bottom-right-radius:4px}
+.bub.a{top:70px;left:18px;background:#1f2a44;border:1px solid #3b4a75;border-bottom-left-radius:4px}
+.bub.t{top:116px;left:18px;background:#1f2a44;border:1px solid #3b4a75;border-bottom-left-radius:4px;letter-spacing:3px}
+.robot{position:absolute;right:20px;bottom:34%;font-size:54px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+
 @media (max-width:860px){
   .games{grid-template-columns:1fr}
   .game{min-height:230px}
@@ -138,6 +146,19 @@ h1{font-size:clamp(24px,5vw,36px);font-weight:900;letter-spacing:2px}
       <h2>CRICKET</h2>
       <p>Pick your players and battle team vs team.</p>
       <span class="play">▶ PLAY</span>
+    </a>
+    <a class="game" href="chatbot.html">
+      <div class="art chatbot">
+        <div class="bub u">Hi! 👋</div>
+        <div class="bub a">How can I help you?</div>
+        <div class="bub t">• • •</div>
+        <div class="robot">🤖</div>
+      </div>
+      <div class="shade"></div>
+      <span class="tag">💬 AI</span>
+      <h2>CHATBOT</h2>
+      <p>Ask anything and get instant answers.</p>
+      <span class="play">💬 CHAT</span>
     </a>
   </main>
 </div>
