@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="gu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mitra AI</title>
+<style>
+:root{--bg:#0e1020;--card:#1a1d33;--me:#5b5ff0;--tx:#eef0ff;--mut:#9aa0c3}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column;max-width:720px;margin:auto}
+header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #2a2e4d}
+header b{flex:1;font-size:18px}
+button,select,input,textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid #333860;border-radius:12px;padding:8px 12px}
+button{cursor:pointer}
+#chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:85%;padding:10px 14px;border-radius:16px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
+.m.user{align-self:flex-end;background:var(--me)}
+.m code{background:#0006;border-radius:4px;padding:0 4px}
+.m pre{background:#0008;border-radius:8px;padding:10px;overflow-x:auto;white-space:pre}
+.say{display:block;margin-top:4px;background:none;border:0;padding:2px;color:var(--mut)}
+footer{display:flex;gap:6px;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+footer textarea{flex:1;min-width:0;resize:none;height:44px}
+.on{background:#e0455a!important}
+dialog{margin:auto;width:min(92vw,440px);background:var(--bg);color:var(--tx);border:1px solid #333860;border-radius:16px;padding:18px}
+dialog::backdrop{background:#000a}
+dialog label{display:block;margin:12px 0 4px;color:var(--mut);font-size:14px}
+dialog input:not([type=checkbox]),dialog textarea,dialog select{width:100%}
+.row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header>
+  <b>🤖 Mitra AI</b>
+  <select id="lang" aria-label="Bhasha">
+    <option value="gu-IN">ગુજરાતી</option>
+    <option value="hi-IN">हिन्दी</option>
+    <option value="en-IN">English</option>
+  </select>
+  <button id="newBtn" title="Navi chat">＋</button>
+  <button id="setBtn" title="Settings">⚙️</button>
+</header>
+<div id="chat" aria-live="polite"></div>
+<footer>
+  <button id="micBtn" title="Bolo">🎤</button>
+  <button id="talkBtn" title="Saline vaat karo">🎧</button>
+  <textarea id="txt" placeholder="Kai pan puchho..."></textarea>
+  <button id="sendBtn" title="Moklo">➤</button>
+</footer>
+
+<dialog id="dlg">
+  <b>Settings</b>
+  <label for="url">Apps Script Web App URL (/exec vadu)</label>
+  <input id="url" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
+  <label><input type="checkbox" id="auto"> Darek jawab bole</label>
+  <div class="row">
+    <button id="save">Save</button>
+    <button id="close">Bandh</button>
+    <button id="teachBtn">📚 Sikhvado</button>
+    <button id="wipe">Phone ni chat bhuso</button>
+  </div>
+</dialog>
+
+<dialog id="teach">
+  <b>📚 Bot ne sikhvado</b>
+  <label for="tq">Sawal (alag rite puchhva | thi judo)</label>
+  <input id="tq">
+  <label for="ta">Jawab</label>
+  <textarea id="ta" rows="4"></textarea>
+  <label for="pin">Tamaro PIN</label>
+  <input id="pin" type="password" autocomplete="off">
+  <div class="row"><button id="tsave">Save</button><button id="tclose">Bandh</button></div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const load = (k, d) => { try { const v = localStorage.getItem('mitra_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem('mitra_' + k, JSON.stringify(v)); } catch {} };
+
+let history = load('history', []), url = load('url', ''), auto = load('auto', false), busy = false, rec = null;
+const user = load('user', '') || 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+save('user', user);
+$('lang').value = load('lang', 'gu-IN');
+$('lang').onchange = () => save('lang', $('lang').value);
+
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const format = s => esc(s).split('```').map((p, i) => i % 2
+  ? '<pre>' + p.replace(/^\w*\n/, '') + '</pre>'
+  : p.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>')).join('');
+
+function bubble(role, text) {
+  const d = document.createElement('div');
+  d.className = 'm ' + role;
+  setBubble(d, role, text);
+  $('chat').appendChild(d);
+  scrollDown();
+  return d;
+}
+function setBubble(d, role, text) {
+  d.innerHTML = format(text);
+  if (role === 'model' && text !== '…') {
+    const b = document.createElement('button');
+    b.className = 'say'; b.textContent = '🔊 Sambhlo / roko';
+    b.onclick = () => speechSynthesis.speaking ? speechSynthesis.cancel() : speak(text);
+    d.appendChild(b);
+  }
+}
+const scrollDown = () => $('chat').scrollTop = $('chat').scrollHeight;
+
+function render() {
+  $('chat').innerHTML = '';
+  if (!history.length) bubble('model', 'Kem chho! Hu Mitra chhu. Lakho ke bolo (🎤).' + (url ? '' : '\n\nPehla ⚙️ ma tamaru Web App URL nakho.'));
+  history.forEach(m => bubble(m.role, m.text));
+}
+
+function speak(text, done) {
+  if (!window.speechSynthesis) return done?.();
+  speechSynthesis.cancel();
+  const plain = text.replace(/```[\s\S]*?```/g, ' ').replace(/[*`#_]/g, '');
+  const lang = /[\u0A80-\u0AFF]/.test(plain) ? 'gu-IN' : /[\u0900-\u097F]/.test(plain) ? 'hi-IN' : 'en-IN';
+  const u = new SpeechSynthesisUtterance(plain);
+  u.lang = lang;
+  const voice = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-') === lang);
+  if (voice) u.voice = voice;
+  if (done) {
+    let called = false;
+    const once = () => { if (!called) { called = true; clearTimeout(timer); done(); } };
+    const timer = setTimeout(once, 4000 + plain.length * 120);
+    u.onend = u.onerror = once;
+  }
+  speechSynthesis.speak(u);
+}
+
+async function api(data) {
+  const res = await fetch(url, {method: 'POST', body: JSON.stringify(data), signal: AbortSignal.timeout(30000)});
+  if (!res.ok) throw new Error('Error ' + res.status);
+  return res.json();
+}
+
+async function send() {
+  const text = $('txt').value.trim();
+  if (!text || busy) return;
+  if (!url) { openSettings(); return; }
+  if (!history.length) $('chat').innerHTML = '';
+  bubble('user', text);
+  $('txt').value = '';
+  const out = bubble('model', '…');
+  busy = true;
+  let reply = null;
+  try {
+    const r = await api({action: 'chat', user, text});
+    setBubble(out, 'model', r.reply);
+    if (!r.error) reply = r.reply;
+    if (r.unknown) {
+      const b = document.createElement('button');
+      b.className = 'say'; b.textContent = '📚 Sikhvado';
+      b.onclick = () => openTeach(text);
+      out.appendChild(b);
+    }
+    if (!r.error) {
+      history.push({role: 'user', text}, {role: 'model', text: r.reply});
+      history = history.slice(-60);
+      save('history', history);
+      if (auto && !talking) speak(r.reply);
+    }
+  } catch (e) {
+    setBubble(out, 'model', '⚠️ Sheet sudhi pahochi na shakyo. URL ane internet check karo.');
+    $('txt').value = text;
+  }
+  busy = false;
+  scrollDown();
+  return reply;
+}
+
+function openTeach(q) {
+  if (!url) return openSettings();
+  $('dlg').close(); $('tq').value = q || ''; $('ta').value = ''; $('teach').showModal();
+}
+$('teachBtn').onclick = () => openTeach('');
+$('tclose').onclick = () => $('teach').close();
+$('tsave').onclick = async () => {
+  $('tsave').disabled = true;
+  try {
+    const r = await api({action: 'teach', q: $('tq').value, a: $('ta').value, pin: $('pin').value});
+    if (!r.error) $('teach').close();
+    alert(r.reply);
+  } catch { alert('Save na thayu. URL ane internet check karo.'); }
+  $('tsave').disabled = false;
+};
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+// ---- Saline vaat: sambhlo -> jawab bolo -> pachhu sambhlo ----
+let talking = false, ear = null, silent = 0;
+function stopTalk() {
+  if (!talking) return;
+  talking = false;
+  ear?.abort();
+  window.speechSynthesis?.cancel();
+  $('talkBtn').classList.remove('on');
+  $('txt').placeholder = 'Kai pan puchho...';
+}
+function listen() {
+  if (!talking || ear) return;
+  let heard = '';
+  const r = ear = new SR();
+  r.lang = $('lang').value;
+  r.onresult = e => { heard = e.results[0][0].transcript; };
+  r.onerror = e => {
+    if (['not-allowed', 'service-not-allowed', 'audio-capture', 'network', 'language-not-supported'].includes(e.error)) {
+      stopTalk(); alert('Mic na chalyu (' + e.error + ').');
+    }
+  };
+  r.onend = async () => {
+    ear = null;
+    if (!talking) return;
+    if (!heard) {
+      if (++silent >= 4) return stopTalk();
+      return setTimeout(listen, 300);
+    }
+    silent = 0;
+    if (/^(bandh karo|stop|बंद करो|બંધ કરો)[.!]?$/i.test(heard.trim())) return stopTalk();
+    $('txt').value = heard;
+    $('txt').placeholder = '🤔 Vicharu chhu...';
+    const reply = await send();
+    if (!talking) return;
+    if (reply === null || reply === undefined) return stopTalk();
+    $('txt').placeholder = '🔊 Bolu chhu...';
+    speak(reply, () => setTimeout(listen, 300));
+  };
+  $('txt').placeholder = '🎧 Sambhlu chhu... bolo';
+  r.start();
+}
+$('talkBtn').onclick = () => {
+  if (talking) return stopTalk();
+  if (!SR || !window.speechSynthesis) return alert('Aa browser ma voice nathi chaltu. Chrome vapro.');
+  if (!url) return openSettings();
+  rec?.abort();
+  talking = true; silent = 0;
+  $('talkBtn').classList.add('on');
+  speak('Bolo', () => setTimeout(listen, 200));
+};
+
+$('micBtn').onclick = () => {
+  stopTalk();
+  if (!SR) return alert('Aa browser ma voice nathi chaltu. Chrome vapro.');
+  if (rec) return rec.stop();
+  window.speechSynthesis?.cancel();
+  rec = new SR();
+  rec.lang = $('lang').value;
+  rec.interimResults = true;
+  let final = false;
+  rec.onresult = e => {
+    $('txt').value = [...e.results].map(r => r[0].transcript).join('');
+    final = e.results[e.results.length - 1].isFinal;
+  };
+  rec.onerror = e => { if (e.error === 'not-allowed') alert('Mic ni permission aapo.'); };
+  rec.onend = () => { rec = null; $('micBtn').classList.remove('on'); if (final) send(); };
+  $('micBtn').classList.add('on');
+  rec.start();
+};
+
+function openSettings() { $('url').value = url; $('auto').checked = auto; $('dlg').showModal(); }
+$('setBtn').onclick = () => { stopTalk(); openSettings(); };
+$('close').onclick = () => $('dlg').close();
+$('save').onclick = () => {
+  url = $('url').value.trim(); auto = $('auto').checked;
+  if (url && !/^https:\/\/script\.google\.com\/.*\/exec$/.test(url)) return alert('URL https://script.google.com/ thi sharu ane /exec par puru thavu joiye.');
+  save('url', url); save('auto', auto);
+  $('dlg').close();
+  if (!history.length) render();
+};
+$('wipe').onclick = () => {
+  if (!confirm('Aa phone ni chat bhusai jashe. Pakku?')) return;
+  history = []; save('history', history); $('dlg').close(); render();
+};
+$('newBtn').onclick = () => {
+  stopTalk();
+  if (busy || (history.length && !confirm('Navi chat?'))) return;
+  history = []; save('history', history); window.speechSynthesis?.cancel(); render();
+};
+$('sendBtn').onclick = send;
+$('txt').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
+render();
+</script>
+</body>
+</html>
