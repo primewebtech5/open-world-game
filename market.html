@@ -62,6 +62,9 @@
   #clock { font-size:1rem; font-weight:700; font-variant-numeric:tabular-nums; }
   #clockDate { font-size:.72rem; }
   @media (max-width:600px) { #clockBox { margin-left:auto; } #updated { order:-1; } }
+  #scoreBox table { min-width:0; }
+  #giftManual { display:none; margin-top:12px; }
+  #giftInput { display:block; margin-top:6px; padding:10px; width:100%; max-width:220px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:1rem; }
 </style>
 </head>
 <body>
@@ -79,7 +82,7 @@
 <div id="ticker"></div>
 
 <div class="box none" id="trade">
-  <div class="muted">NIFTY SIGNAL (10 indicators + global cues)</div>
+  <div class="muted">NIFTY SIGNAL (heavyweights + GIFT + global + commodities + 10 indicators)</div>
   <div id="tradeText">CHECKING...</div>
   <div id="tradeDir"></div>
   <div class="grid" id="levels"></div>
@@ -88,10 +91,13 @@
 
 <div class="box" id="errorBox"><div id="errorText"></div><a id="testLink" target="_blank" rel="noopener">Open the Apps Script link to check it</a></div>
 
-<div class="box none" id="overall">
-  <div class="muted">GLOBAL + INDIA MOOD (today's % change)</div>
-  <div id="overallText">CHECKING...</div>
-  <div class="muted" id="overallReason"></div>
+<div class="box" id="scoreBox">
+  <h2>🧮 What is moving the signal</h2>
+  <div class="table-wrap"><table><thead><tr><th>Factor</th><th>Weight</th><th>Effect on Nifty</th></tr></thead><tbody id="scoreRows"></tbody></table></div>
+  <div id="giftManual">
+    <label for="giftInput">GIFT Nifty not received. Type today's % change (example: 0.35 or -0.40)</label>
+    <input id="giftInput" type="number" step="0.01" inputmode="text">
+  </div>
 </div>
 
 <div class="box" id="indBox">
@@ -168,9 +174,56 @@ function card(data, key) {
     <div class="${cls}"><b>${change}</b></div></div>`;
 }
 
-function renderTrade(sig, mood, hasData) {
+// approximate Nifty weights of the 8 heavyweights
+const HEAVY = { HDFCBANK:13, ICICIBANK:9, RELIANCE:8, INFY:5, BHARTIARTL:5, LT:4, ITC:3.5, TCS:2.5 };
+const clamp = v => Math.max(-1, Math.min(1, v));
+const today = () => new Date().toLocaleDateString("en-CA", { timeZone:"Asia/Kolkata" });
+
+function manualGift() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("gift"));
+    if (saved && saved.date === today()) return saved.value;
+  } catch (e) {}
+  return null;
+}
+
+// each factor gives a score from -1 (bearish) to +1 (bullish); null = no data
+function factors(sig, data) {
+  // a 1% average move counts as full strength
+  const move = (keys, sign = 1) => {
+    const a = average(keys.map(k => pctOf(data, k)).filter(v => v !== null));
+    return a === null ? null : clamp(a * sign);
+  };
+  let sum = 0, w = 0;
+  for (const k in HEAVY) {
+    const p = pctOf(data, k);
+    if (p !== null) { sum += p * HEAVY[k]; w += HEAVY[k]; }
+  }
+  let gift = pctOf(data, "GIFT");
+  if (gift === null) gift = manualGift();
+  return [
+    { name:"10 indicators", weight:35, score: sig ? sig.indicators.reduce((t, i) => t + i.vote, 0) / 10 : null },
+    { name:"8 heavyweight stocks", weight:25, score: w ? clamp(sum / w) : null },
+    { name:"GIFT Nifty", weight:15, score: gift === null ? null : clamp(gift) },
+    { name:"US market", weight:10, score: move(["DOWJONES","NASDAQ","SP500"]) },
+    { name:"Asian market", weight:10, score: move(["NIKKEI","HANGSENG","SHANGHAI","KOSPI"]) },
+    { name:"Crude, Gas, Gold, Silver", weight:5, score: move(["CRUDE","NATGAS","GOLD","SILVER"], -1) }
+  ];
+}
+
+function renderScores(list) {
+  $("scoreRows").innerHTML = list.map(f => {
+    const c = f.score === null ? ["none","No data"] : f.score > 0.2 ? ["up","▲ UP"] : f.score < -0.2 ? ["down","▼ DOWN"] : ["side","◆ FLAT"];
+    return `<tr><td>${f.name}</td><td>${f.weight}%</td><td class="${c[0]}"><b>${c[1]}</b></td></tr>`;
+  }).join("");
+}
+
+function renderTrade(sig, data, hasData) {
   const box = $("trade");
-  if (!sig) {
+  const list = factors(sig, data);
+  renderScores(list);
+  $("giftManual").style.display = hasData && pctOf(data, "GIFT") === null ? "block" : "none";
+  if (!sig || list[1].score === null) {
     box.className = "box none";
     $("tradeText").textContent = "NO SIGNAL";
     $("tradeDir").textContent = hasData ? "Signal not received from Apps Script" : "Live data is not available";
@@ -179,10 +232,10 @@ function renderTrade(sig, mood, hasData) {
   }
   const buys = sig.indicators.filter(i => i.vote > 0).length;
   const sells = sig.indicators.filter(i => i.vote < 0).length;
-  let side = buys - sells >= 3 ? 1 : sells - buys >= 3 ? -1 : 0;
-  // do not give BUY/SELL when today's mood points the opposite way
-  const conflict = side !== 0 && mood !== null && side * mood < -0.2;
-  if (conflict) side = 0;
+  const ready = list.filter(f => f.score !== null);
+  // -100 to +100, missing factors are left out
+  const score = Math.round(100 * ready.reduce((t, f) => t + f.score * f.weight, 0) / ready.reduce((t, f) => t + f.weight, 0));
+  const side = score >= 25 ? 1 : score <= -25 ? -1 : 0;
 
   const price = sig.price;
   const n = v => Math.round(v).toLocaleString("en-IN");
@@ -206,8 +259,9 @@ function renderTrade(sig, mood, hasData) {
   }
   cards += item("Usual day range", n(sig.prevClose - sig.atr / 2) + " - " + n(sig.prevClose + sig.atr / 2));
   $("levels").innerHTML = cards;
-  $("tradeNote").textContent = `${buys} Buy | ${sells} Sell | ${10 - buys - sells} Neutral. Data date: ${sig.dataDate}.` +
-    (conflict ? " Indicators and today's global mood disagree, so WAIT." : "");
+  const missing = list.filter(f => f.score === null).map(f => f.name);
+  $("tradeNote").textContent = `Score ${score > 0 ? "+" : ""}${score} (BUY +25, SELL -25). Indicators: ${buys} Buy, ${sells} Sell. Data date: ${sig.dataDate}.` +
+    (missing.length ? " Not counted: " + missing.join(", ") + "." : "");
 
   $("indRows").innerHTML = sig.indicators.map(i => {
     const c = i.vote > 0 ? ["up","▲ BUY"] : i.vote < 0 ? ["down","▼ SELL"] : ["side","◆ NEUTRAL"];
@@ -226,35 +280,35 @@ function showError(err) {
 }
 
 function render(data) {
-  let total = 0, used = 0;
-  const reasons = [];
+  let hasData = false;
 
   $("sections").innerHTML = SECTIONS.map(s => {
     const values = (s.signal || s.keys).map(k => pctOf(data, k)).filter(v => v !== null);
     let score = average(values);
     if (score !== null && s.inverse) score = -score;
     const sig = classify(score);
-    if (score !== null) {
-      // cap at +/-1.5 so one big move cannot dominate
-      total += Math.max(-1.5, Math.min(1.5, score)) * s.weight;
-      used += s.weight;
-      reasons.push(`${s.title.replace(/ \(.*/, "")}: ${sig.text}`);
-    }
+    if (score !== null) hasData = true;
     return `<div class="box"><div class="row"><h2>${s.title}</h2><span class="badge ${sig.cls}">${sig.text}</span></div>
       <div class="grid">${s.keys.map(k => card(data, k)).join("")}</div></div>`;
   }).join("");
 
-  const mood = used ? total / used : null;
-  const all = classify(mood);
-  renderTrade(data.SIGNAL, mood, used > 0);
-  $("overall").className = "box " + all.cls;
-  $("overallText").textContent = all.text;
-  $("overallReason").textContent = reasons.join("  |  ");
+  lastData = data;
+  renderTrade(data.SIGNAL, data, hasData);
   $("errorBox").style.display = "none";
   $("updated").textContent = "Updated: " + new Date().toLocaleTimeString("en-IN") + " (every 30s)";
 }
 
-let lastLive = null;
+let lastLive = null, lastData = {};
+$("giftInput").onchange = () => {
+  const value = parseFloat($("giftInput").value);
+  try {
+    if (Number.isFinite(value)) localStorage.setItem("gift", JSON.stringify({ date:today(), value }));
+    else localStorage.removeItem("gift");
+  } catch (e) {}
+  render(lastData);
+};
+const savedGift = manualGift();
+if (savedGift !== null) $("giftInput").value = savedGift;
 async function refresh() {
   try {
     const res = await fetch(APPS_SCRIPT_URL);
