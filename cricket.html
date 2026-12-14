@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><base target="_top">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>
+:root{color-scheme:dark;--bg:#07090f;--panel:#121724;--line:#2a3247;--fg:#f4f6fb;--mute:#97a1b8;--gold:#ffcc4d;--ink:#17120a;
+--head:'Teko','Arial Narrow',sans-serif;--body:'Rajdhani',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{background:radial-gradient(90% 40% at 50% 0,#26345c,transparent 70%),var(--bg);color:var(--fg);font:600 16px/1.35 var(--body);min-height:100vh}
+main{max-width:680px;margin:0 auto;padding-block:18px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:700 46px/.95 var(--head);margin:0;text-align:center;text-transform:uppercase}
+h1 b{color:var(--gold);text-shadow:0 0 24px #ffb30088}
+h2{font:600 26px/1.1 var(--head);margin:20px 0 8px;text-transform:uppercase;letter-spacing:.04em}
+p{margin:6px 0}.mute{color:var(--mute);text-align:center}
+button{font:700 16px var(--body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+button:focus-visible,.gallery label:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{cursor:default}
+button[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold),0 0 16px #ffcc4d55}
+.big{width:100%;font:700 28px var(--head);letter-spacing:.06em;background:linear-gradient(#ffe08a,#e59a0e);color:var(--ink);border:0;margin-top:14px;box-shadow:0 4px 0 #7d5204}
+.big:disabled{opacity:.35}
+.wide{width:100%;margin-top:12px}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.teams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.teams button{font-size:12px;padding:8px 4px;min-width:0;overflow-wrap:anywhere}
+.teams button{display:flex;align-items:center;gap:6px;text-align:left}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;background:var(--c1);border:3px solid var(--c2)}
+.score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;font:600 22px/1 var(--head);text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px}
+.score big{font:700 46px/.9 var(--head);color:var(--gold);display:block}
+.arena{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:14px auto;max-width:460px}
+.vs{font:700 34px var(--head);color:var(--gold)}
+.slot{aspect-ratio:5/7.6;border:2px dashed var(--line);border-radius:14px;display:grid;place-items:center;color:var(--mute);text-align:center;padding:8px}
+.msg{text-align:center;font:600 25px/1.1 var(--head);min-height:52px;text-transform:uppercase}
+.hand,.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(min-width:560px){.hand,.gallery{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.pickc{padding:0;border:0;background:none;min-width:0;text-align:inherit;border-radius:14px}
+.pickc[aria-pressed="true"]{box-shadow:none;transform:translateY(-4px)}
+.pickc[aria-pressed="true"] .card{box-shadow:0 0 0 3px #fff,0 0 20px var(--gold)}
+.cw{container-type:inline-size;min-width:0}
+.card{--a:#ffd768;--b:#8a5a06;padding:3cqw;border-radius:9cqw;background:linear-gradient(145deg,var(--a),var(--b) 35%,var(--a) 55%,var(--b) 80%,var(--a));box-shadow:0 3cqw 8cqw #000a;color:#fff;text-align:center}
+.card.legend{--a:#fff1b8;--b:#b8860b}.card.elite{--a:#f0b4ff;--b:#5b1a8b}.card.pro{--a:#dfe8f2;--b:#5d6b7e}
+.in{border-radius:7cqw;overflow:hidden;background:#0a0d15}
+.pic{aspect-ratio:1/.86;position:relative;background:repeating-conic-gradient(from 0deg at 50% 70%,#ffffff14 0 8deg,transparent 8deg 18deg),radial-gradient(circle at 50% 55%,var(--c1),#05070c 85%)}
+.pic img,.pic svg{width:100%;height:100%;object-fit:cover;display:block}
+.ovr{position:absolute;left:4cqw;top:3cqw;font:700 21cqw/.8 var(--head);color:var(--a);text-shadow:0 2px 6px #000}
+.ovr small{display:block;font:700 7cqw/1.3 var(--body);color:#fff}
+.code{position:absolute;right:4cqw;top:4cqw;font:700 8cqw var(--body);background:var(--c2);color:#0a0d15;border-radius:2cqw;padding:0 3cqw}
+.name{font:700 12cqw/.95 var(--head);text-transform:uppercase;min-height:2.3em;display:flex;align-items:center;justify-content:center;padding:1cqw 2cqw;background:linear-gradient(90deg,transparent,var(--c1),transparent);border-block:1px solid var(--a)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:1.5cqw;padding:2.5cqw}
+.stat{display:flex;justify-content:space-between;align-items:center;padding:0 3cqw;border-radius:2.5cqw;background:#ffffff12;font:700 8cqw/1.5 var(--body);color:#cfd6e6}
+.stat strong{font:700 11.5cqw/1.3 var(--head);color:#fff}
+.stat.on{background:var(--gold);color:var(--ink)}.stat.on strong{color:var(--ink)}
+.era{font:700 6cqw/2 var(--body);letter-spacing:.2em;color:var(--a)}
+.card.win{box-shadow:0 0 0 3px #fff,0 0 34px var(--gold)}
+.card.lose{filter:grayscale(.85) brightness(.6)}
+.slam{animation:slam .35s ease-out}
+@keyframes slam{from{transform:scale(1.35) rotate(-6deg)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.slam{animation:none}}
+.statpick{position:sticky;bottom:env(safe-area-inset-bottom,0px);z-index:5;background:var(--bg);padding-block:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--line)}
+.statpick .big{margin:0;font-size:22px}
+.statpick .full{grid-column:1/-1}
+.gallery label{display:block;text-align:center;border:1px dashed var(--line);border-radius:8px;padding:6px;margin-top:6px;cursor:pointer;font-size:14px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-block:8px}.chips button{flex:none}
+.pickc.in-xi{position:relative}.pickc.in-xi::after{content:"✓ IN XI";position:absolute;left:0;right:0;top:36%;background:var(--gold);color:var(--ink);font:700 14px var(--body)}
+.pickc.full-xi{opacity:.4}
+.count{text-align:center;color:var(--mute)}.count strong{font:700 28px var(--head);color:var(--gold);margin-right:8px}
+.board{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px;border-radius:12px;background:linear-gradient(100deg,var(--c1),#0a0d15 75%);border:1px solid var(--c2)}
+.board big{display:block;font:700 48px/1 var(--head)}.board .mute{display:block;text-align:left;color:#fff}.board .right,.board .right .mute{text-align:right}
+.need{text-align:center;font:600 22px var(--head);color:var(--gold);text-transform:uppercase}
+.vsrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mini{display:flex;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--c1);border-radius:10px;padding:5px;min-width:0;font-size:13px}
+.mini>div:last-child{min-width:0}.mini span,.mini strong{display:block;text-align:left;line-height:1.2}.mini strong{font:700 19px/1 var(--head);text-transform:uppercase}
+.face{width:50px;flex:none;border-radius:8px;overflow:hidden;background:#05070c}.face img,.face svg{width:100%;display:block}
+.ground{position:relative;margin-top:10px;border-radius:14px;overflow:hidden;border:2px solid #fff4;touch-action:manipulation}
+.ground svg{display:block;width:100%;user-select:none}
+.shout{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font:700 34px/1 var(--head);text-shadow:0 3px 8px #000;padding:8px 24px}
+.shout span{animation:slam .35s ease-out}.shout .gold{color:var(--gold);font-size:72px}.shout .red{color:#ff4d5e;font-size:72px}.shout small{font:700 15px var(--body)}
+.ground.fell{animation:shake .4s 2}@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.over{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:30px;margin-top:8px}
+.over i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 16px var(--body);font-style:normal;background:var(--panel);border:1px solid var(--line)}
+.over .r4,.over .r6{background:var(--gold);color:var(--ink)}.over .rW{background:#d3233a}
+.shot{font:700 22px var(--head);text-transform:uppercase;padding:14px 4px}
+.meter{position:relative;height:40px;border-radius:10px;background:#2a3247;overflow:hidden}
+.meter span{position:absolute;top:0;bottom:0}.zone{background:var(--gold)}.zone.near{background:#4d7d45}.needle{width:5px;margin-left:-2px;background:#fff;box-shadow:0 0 8px #fff}
+#tap{touch-action:none;user-select:none;padding:20px;font-size:34px}
+.coin{font-size:90px;text-align:center;animation:spin 1s ease-out}@keyframes spin{from{transform:rotateY(1440deg) translateY(-60px)}}
+.motm{width:180px;margin:0 auto}
+@media(prefers-reduced-motion:reduce){.coin,.shout span,.ground.fell{animation:none!important}}
+.pin{width:100%;font:700 16px var(--body);padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);margin-bottom:10px}
+.gallery input,.bulk input{position:absolute;opacity:0;width:1px;height:1px}
+.bulk{display:block;text-align:center;margin-top:12px;padding:12px;border:1px solid var(--gold);border-radius:10px;cursor:pointer}
+.bulk:focus-within{outline:3px solid var(--gold)}
+</style>
+</head><body>
+
+<main id="app"></main>
+<script>
+const INTL=[
+["India","IND","#1557b0","#ff8a1f","Sachin Tendulkar|BAT|98|55|84|90;Virender Sehwag|BAT|92|42|76|97;Gautam Gambhir|BAT|87|10|82|80;Virat Kohli|BAT|98|25|94|91;Rohit Sharma|BAT|94|22|84|97;Yuvraj Singh|AR|88|68|91|96;MS Dhoni|WK|91|8|97|96;Ravindra Jadeja|AR|80|89|99|78;Harbhajan Singh|BOWL|52|90|80|74;Zaheer Khan|BOWL|36|91|74|56;Jasprit Bumrah|BOWL|18|98|80|34;Rahul Dravid|BAT|96|8|90|68;Sourav Ganguly|BAT|91|48|72|86;VVS Laxman|BAT|90|5|84|62;Mohammad Kaif|BAT|77|5|97|66;Shikhar Dhawan|BAT|89|8|86|87;KL Rahul|WK|89|5|86|88;Suresh Raina|AR|85|58|96|88;Ajinkya Rahane|BAT|83|5|94|66;Cheteshwar Pujara|BAT|90|5|78|45;Shreyas Iyer|BAT|83|15|84|84;Suryakumar Yadav|BAT|89|12|90|97;Dinesh Karthik|WK|78|5|85|84;Parthiv Patel|WK|70|5|78|62;Rishabh Pant|WK|87|5|84|97;Irfan Pathan|AR|70|85|78|80;Hardik Pandya|AR|80|82|92|93;Ravichandran Ashwin|AR|70|96|72|62;Anil Kumble|BOWL|34|96|68|40;Ashish Nehra|BOWL|18|86|66|30;Ajit Agarkar|BOWL|52|82|76|70;Sreesanth|BOWL|24|82|68|42;Praveen Kumar|BOWL|46|80|70|62;Ishant Sharma|BOWL|28|87|66|40;Mohammed Shami|BOWL|34|94|72|58;Umesh Yadav|BOWL|34|82|76|62;Bhuvneshwar Kumar|BOWL|48|90|80|54;Kuldeep Yadav|BOWL|28|89|74|36;Yuzvendra Chahal|BOWL|14|89|72|22;Axar Patel|AR|70|85|90|76;Shubman Gill|BAT|91|10|84|85;Yashasvi Jaiswal|BAT|90|20|82|93;Ruturaj Gaikwad|BAT|83|5|82|84;Sanju Samson|WK|86|5|85|93;Tilak Varma|BAT|85|35|84|87;Abhishek Sharma|AR|86|55|78|97;Rinku Singh|BAT|82|15|90|92;Shivam Dube|AR|79|58|68|94;Washington Sundar|AR|70|82|80|68;Mohammed Siraj|BOWL|16|90|80|34;Arshdeep Singh|BOWL|22|88|70|36;Prasidh Krishna|BOWL|14|83|68|30;Varun Chakaravarthy|BOWL|12|90|62|20;Ravi Bishnoi|BOWL|16|84|82|26;Harshit Rana|AR|52|82|76|76;Akash Deep|BOWL|34|83|70|62;Nitish Kumar Reddy|AR|76|70|82|84;Dhruv Jurel|WK|80|5|86|76;Prithvi Shaw|BAT|76|5|68|92;Wasim Jaffer|BAT|80|10|72|56;Aakash Chopra|BAT|68|5|80|42;Javagal Srinath|BOWL|36|90|70|56;RP Singh|BOWL|18|80|62|28;Munaf Patel|BOWL|14|80|52|24;Murali Kartik|BOWL|30|82|68|36"],
+["Australia","AUS","#e8b400","#0b5d3b","Adam Gilchrist|WK|93|5|95|98;Matthew Hayden|BAT|92|8|86|95;David Warner|BAT|93|10|91|95;Ricky Ponting|BAT|97|20|98|91;Michael Clarke|BAT|90|45|92|78;Michael Hussey|BAT|91|22|93|85;Andrew Symonds|AR|85|74|97|93;Shane Warne|BOWL|58|98|84|66;Brett Lee|BOWL|48|93|86|70;Mitchell Starc|BOWL|42|95|76|72;Glenn McGrath|BOWL|20|98|74|28;Justin Langer|BAT|90|5|78|70;Damien Martyn|BAT|87|25|84|72;Simon Katich|BAT|83|40|80|62;Darren Lehmann|BAT|84|55|70|78;Michael Bevan|BAT|90|40|86|74;Brad Haddin|WK|79|5|86|87;Tim Paine|WK|70|5|90|55;Matthew Wade|WK|77|5|82|86;Shane Watson|AR|88|82|84|95;Aaron Finch|BAT|87|20|84|94;Usman Khawaja|BAT|89|5|78|70;Marnus Labuschagne|BAT|92|45|94|66;Steve Smith|BAT|97|45|95|82;Glenn Maxwell|AR|87|74|97|99;Marcus Stoinis|AR|80|75|80|91;Mitchell Marsh|AR|83|76|84|92;Cameron Green|AR|83|78|90|86;David Hussey|BAT|79|45|86|85;Brad Hogg|BOWL|48|86|82|58;Jason Gillespie|BOWL|44|90|74|50;Andy Bichel|BOWL|58|82|88|66;Nathan Bracken|BOWL|22|87|70|40;Stuart Clark|BOWL|24|87|68|38;Mitchell Johnson|BOWL|54|94|78|82;Peter Siddle|BOWL|38|84|72|48;Ryan Harris|BOWL|40|89|76|66;Nathan Lyon|BOWL|30|93|84|44;Pat Cummins|AR|66|96|90|76;Josh Hazlewood|BOWL|22|93|78|36;Adam Zampa|BOWL|20|89|72|28;Steve Waugh|BAT|92|50|80|70;Mark Waugh|BAT|89|62|96|76;Travis Head|BAT|93|45|82|96;Alex Carey|WK|82|5|92|80;Josh Inglis|WK|84|5|84|90;Tim David|BAT|80|20|86|98;Cameron White|BAT|78|40|84|90;Shaun Marsh|BAT|83|5|78|80;George Bailey|BAT|83|5|84|82;Chris Rogers|BAT|80|5|64|48;Phillip Hughes|BAT|79|5|72|70;James Faulkner|AR|70|83|80|87;Ashton Agar|AR|60|80|90|66;Scott Boland|BOWL|22|90|68|34;Jhye Richardson|BOWL|30|84|82|48;Spencer Johnson|BOWL|14|82|70|36;Sean Abbott|AR|52|81|90|68;Kane Richardson|BOWL|24|82|76|36;Nathan Coulter-Nile|AR|54|84|84|80"],
+["New Zealand","NZL","#20242a","#cfd8e0","Brendon McCullum|WK|89|5|93|97;Martin Guptill|BAT|86|20|96|92;Kane Williamson|BAT|95|35|92|76;Ross Taylor|BAT|91|18|88|87;Stephen Fleming|BAT|87|5|93|74;Scott Styris|AR|80|76|82|80;Jacob Oram|AR|75|80|84|89;Daniel Vettori|AR|74|91|80|68;Shane Bond|BOWL|22|94|78|44;Tim Southee|BOWL|46|89|90|80;Trent Boult|BOWL|26|93|94|46;Nathan Astle|BAT|85|62|82|82;Craig McMillan|AR|78|66|76|86;Chris Cairns|AR|82|85|80|95;Jamie How|BAT|72|20|80|68;Peter Fulton|BAT|74|5|72|76;Jesse Ryder|BAT|84|45|78|93;Tom Latham|WK|85|5|90|66;BJ Watling|WK|80|5|92|50;Luke Ronchi|WK|74|5|82|91;Devon Conway|WK|87|5|86|80;Henry Nicholls|BAT|79|5|80|66;Colin Munro|BAT|78|40|80|94;Colin de Grandhomme|AR|77|76|72|93;James Neesham|AR|75|74|82|90;Mitchell Santner|AR|68|86|93|68;Daryl Mitchell|AR|85|62|86|85;Glenn Phillips|AR|81|52|99|93;Corey Anderson|AR|77|72|78|95;Kyle Mills|BOWL|40|85|76|58;James Franklin|AR|68|74|78|66;Jeetan Patel|BOWL|28|82|70|40;Nathan McCullum|AR|58|78|92|72;Chris Martin|BOWL|4|82|56|8;Iain O'Brien|BOWL|14|78|62|24;Neil Wagner|BOWL|30|89|80|52;Matt Henry|BOWL|34|89|84|54;Lockie Ferguson|BOWL|22|89|74|38;Ish Sodhi|BOWL|30|84|70|44;Adam Milne|BOWL|20|82|82|40;Kyle Jamieson|AR|56|88|78|74;Rachin Ravindra|AR|87|68|84|84;Will Young|BAT|80|5|86|70;Finn Allen|WK|80|5|76|97;Mark Chapman|BAT|81|30|86|84;Tim Seifert|WK|80|5|78|91;Michael Bracewell|AR|70|78|86|84;Mark Richardson|BAT|82|5|60|32;Hamish Marshall|BAT|72|10|84|72;Chris Harris|AR|72|72|96|66;Will O'Rourke|BOWL|8|86|70|24;Jacob Duffy|BOWL|14|86|70|28;Blair Tickner|BOWL|14|76|72|32;Ben Sears|BOWL|16|80|72|40"],
+["West Indies","WIN","#7b1232","#f3b51b","Chris Gayle|BAT|93|66|74|99;Brian Lara|BAT|98|10|82|92;Ramnaresh Sarwan|BAT|86|30|84|72;Shivnarine Chanderpaul|BAT|92|12|78|68;Nicholas Pooran|WK|83|5|88|94;Kieron Pollard|AR|82|68|96|98;Andre Russell|AR|83|80|86|99;Dwayne Bravo|AR|78|87|95|84;Darren Sammy|AR|68|76|88|87;Sunil Narine|BOWL|62|94|76|86;Jerome Taylor|BOWL|34|85|74|58;Marlon Samuels|BAT|85|62|72|86;Carl Hooper|AR|82|68|84|74;Wavell Hinds|BAT|76|45|74|76;Ricardo Powell|BAT|72|40|82|90;Devon Smith|BAT|72|5|72|62;Darren Bravo|BAT|83|5|80|72;Lendl Simmons|BAT|80|30|84|86;Evin Lewis|BAT|81|5|74|93;Shimron Hetmyer|BAT|82|5|82|91;Shai Hope|WK|88|5|86|76;Denesh Ramdin|WK|74|5|84|70;Ridley Jacobs|WK|72|5|84|66;Johnson Charles|WK|76|5|74|87;Dwayne Smith|AR|76|66|88|90;Carlos Brathwaite|AR|66|77|82|94;Jason Holder|AR|76|89|90|82;Rovman Powell|BAT|77|30|90|93;Kraigg Brathwaite|BAT|82|40|76|40;Roston Chase|AR|76|78|80|66;Romario Shepherd|AR|70|78|80|93;Fidel Edwards|BOWL|14|84|66|30;Ravi Rampaul|BOWL|36|82|70|54;Kemar Roach|BOWL|34|90|76|40;Sulieman Benn|BOWL|38|79|70|50;Samuel Badree|BOWL|14|89|72|22;Akeal Hosein|BOWL|42|87|84|55;Shannon Gabriel|BOWL|12|85|66|28;Alzarri Joseph|BOWL|34|86|78|60;Sheldon Cottrell|BOWL|14|82|90|28;Brandon King|BAT|80|5|76|89;Kyle Mayers|AR|76|72|80|88;Sherfane Rutherford|BAT|76|40|76|93;Alick Athanaze|BAT|72|30|78|72;Keacy Carty|BAT|76|5|82|68;Odean Smith|AR|54|72|80|93;Fabian Allen|AR|62|74|96|86;Gudakesh Motie|BOWL|40|84|76|52;Jomel Warrican|BOWL|30|84|66|42;Jayden Seales|BOWL|10|86|68|24;Shamar Joseph|BOWL|22|85|74|50;Obed McCoy|BOWL|14|80|66|30;Mervyn Dillon|BOWL|26|80|68|46;Pedro Collins|BOWL|12|79|62|26;Corey Collymore|BOWL|14|80|66|20;Daren Powell|BOWL|24|76|62|40;Tino Best|BOWL|30|76|66|62"],
+["South Africa","RSA","#00703c","#ffd23f","Graeme Smith|BAT|92|20|86|82;Hashim Amla|BAT|94|5|82|72;Jacques Kallis|AR|96|91|92|82;AB de Villiers|WK|97|15|99|99;Herschelle Gibbs|BAT|86|5|95|89;David Miller|BAT|85|5|91|94;Mark Boucher|WK|78|5|94|79;Shaun Pollock|AR|74|93|86|68;Dale Steyn|BOWL|36|98|84|60;Kagiso Rabada|BOWL|40|93|84|62;Imran Tahir|BOWL|16|90|78|30;Gary Kirsten|BAT|89|5|76|62;Boeta Dippenaar|BAT|76|5|74|58;Ashwell Prince|BAT|80|5|86|55;Faf du Plessis|BAT|91|10|97|86;JP Duminy|AR|82|68|92|82;Jonty Rhodes|BAT|78|5|99|74;Neil McKenzie|BAT|77|5|76|58;Rilee Rossouw|BAT|81|5|80|93;Aiden Markram|AR|85|60|94|84;Dean Elgar|BAT|83|30|78|50;Temba Bavuma|BAT|79|5|92|56;Rassie van der Dussen|BAT|85|5|86|80;Quinton de Kock|WK|91|5|90|93;Heinrich Klaasen|WK|83|5|82|95;Lance Klusener|AR|82|76|80|96;Albie Morkel|AR|70|74|82|94;Chris Morris|AR|62|82|84|92;Wayne Parnell|AR|56|80|76|66;Vernon Philander|AR|62|91|74|56;Marco Jansen|AR|68|86|84|82;Makhaya Ntini|BOWL|14|91|78|30;Andre Nel|BOWL|24|84|72|40;Morne Morkel|BOWL|26|91|80|44;Lonwabo Tsotsobe|BOWL|8|82|60|16;Johan Botha|BOWL|50|81|84|56;Robin Peterson|BOWL|52|78|78|64;Keshav Maharaj|BOWL|46|88|80|58;Tabraiz Shamsi|BOWL|8|87|62|14;Lungi Ngidi|BOWL|16|85|72|32;Anrich Nortje|BOWL|20|89|76|36;Tristan Stubbs|BAT|82|30|94|93;Dewald Brevis|BAT|81|30|86|96;Ryan Rickelton|WK|84|5|80|85;Reeza Hendricks|BAT|80|5|80|80;Tony de Zorzi|BAT|77|5|76|70;David Bedingham|BAT|78|5|76|72;Wiaan Mulder|AR|76|78|82|72;Corbin Bosch|AR|64|80|82|76;Gerald Coetzee|BOWL|36|85|74|70;Nandre Burger|BOWL|12|83|70|30;Simon Harmer|AR|52|88|86|52;Senuran Muthusamy|AR|66|76|74|54;Allan Donald|BOWL|16|93|72|30;Charl Langeveldt|BOWL|14|80|66|24;Nicky Boje|AR|62|80|78|54;Justin Kemp|AR|70|66|84|94"],
+["Sri Lanka","SRI","#123c8c","#f2b705","Sanath Jayasuriya|AR|90|78|84|97;Tillakaratne Dilshan|AR|89|66|94|89;Kumar Sangakkara|WK|97|5|91|86;Mahela Jayawardene|BAT|93|20|96|80;Marvan Atapattu|BAT|83|5|80|66;Angelo Mathews|AR|86|76|84|84;Thisara Perera|AR|70|74|86|91;Chaminda Vaas|BOWL|50|92|76|54;Muttiah Muralitharan|BOWL|30|99|80|50;Lasith Malinga|BOWL|24|95|70|46;Rangana Herath|BOWL|32|91|68|34;Aravinda de Silva|BAT|91|68|80|80;Russel Arnold|BAT|74|45|80|66;Thilan Samaraweera|BAT|84|30|74|56;Chamara Silva|BAT|74|20|76|68;Upul Tharanga|BAT|82|5|78|76;Dimuth Karunaratne|BAT|84|10|80|50;Lahiru Thirimanne|BAT|75|10|82|56;Dinesh Chandimal|WK|83|5|86|72;Romesh Kaluwitharana|WK|68|5|80|82;Niroshan Dickwella|WK|72|5|86|74;Kusal Perera|WK|80|5|76|91;Kusal Mendis|WK|84|5|86|87;Pathum Nissanka|BAT|83|5|86|78;Charith Asalanka|AR|80|55|80|82;Dhananjaya de Silva|AR|80|76|84|72;Chamara Kapugedera|BAT|68|20|88|78;Jeevan Mendis|AR|66|74|84|70;Dasun Shanaka|AR|72|66|82|90;Wanindu Hasaranga|AR|70|91|88|86;Farveez Maharoof|AR|62|80|76|68;Dilhara Fernando|BOWL|14|82|62|28;Nuwan Zoysa|BOWL|32|80|66|48;Nuwan Kulasekara|BOWL|48|85|76|64;Ajantha Mendis|BOWL|16|90|62|24;Suraj Randiv|BOWL|28|79|70|36;Dilruwan Perera|AR|56|82|70|54;Suranga Lakmal|BOWL|28|83|76|44;Dushmantha Chameera|BOWL|26|85|76|46;Maheesh Theekshana|BOWL|30|87|70|38;Akila Dananjaya|BOWL|26|81|68|40;Kamindu Mendis|AR|90|62|86|78;Sadeera Samarawickrama|WK|77|5|82|76;Nishan Madushka|WK|72|5|78|62;Avishka Fernando|BAT|78|5|72|84;Bhanuka Rajapaksa|BAT|72|5|68|89;Hashan Tillakaratne|BAT|80|20|78|54;Upul Chandana|AR|66|76|90|74;Isuru Udana|AR|54|78|80|82;Dunith Wellalage|AR|68|82|86|64;Prabath Jayasuriya|BOWL|20|88|68|34;Asitha Fernando|BOWL|8|84|66|16;Dilshan Madushanka|BOWL|8|82|66|16;Matheesha Pathirana|BOWL|10|88|68|22"],
+["England","ENG","#c8102e","#e9eef5","Marcus Trescothick|BAT|85|5|84|86;Alastair Cook|BAT|91|5|84|62;Joe Root|BAT|95|52|91|78;Kevin Pietersen|BAT|92|35|82|94;Eoin Morgan|BAT|86|5|89|92;Ben Stokes|AR|90|84|97|95;Jos Buttler|WK|90|5|91|97;Andrew Flintoff|AR|82|90|88|94;Graeme Swann|BOWL|54|90|86|66;Stuart Broad|BOWL|58|92|80|70;James Anderson|BOWL|22|96|88|30;Michael Vaughan|BAT|87|40|80|66;Nasser Hussain|BAT|82|5|76|50;Andrew Strauss|BAT|87|5|84|66;Graham Thorpe|BAT|87|5|80|62;Ian Bell|BAT|88|10|92|68;Paul Collingwood|AR|82|62|98|76;Jonathan Trott|BAT|87|20|74|56;Ravi Bopara|AR|77|66|80|80;Alex Hales|BAT|82|5|78|93;Jason Roy|BAT|83|5|86|95;Jonny Bairstow|WK|88|5|88|95;Alec Stewart|WK|82|5|86|68;Matt Prior|WK|80|5|84|80;Craig Kieswetter|WK|73|5|78|86;Dawid Malan|BAT|83|20|72|78;Liam Livingstone|AR|77|68|86|98;Moeen Ali|AR|82|84|80|89;Chris Woakes|AR|70|89|86|74;Sam Curran|AR|72|84|86|80;Ashley Giles|BOWL|56|80|76|50;Matthew Hoggard|BOWL|24|87|66|26;Steve Harmison|BOWL|24|88|68|46;Simon Jones|BOWL|26|85|66|44;Darren Gough|BOWL|40|87|72|58;Ryan Sidebottom|BOWL|26|82|68|34;Monty Panesar|BOWL|14|85|40|20;Tim Bresnan|AR|58|80|76|70;Jofra Archer|BOWL|40|93|86|68;Mark Wood|BOWL|36|89|76|62;Adil Rashid|BOWL|36|90|70|42;Phil Salt|WK|85|5|90|95;Ben Duckett|BAT|86|5|76|88;Zak Crawley|BAT|81|10|86|82;Ollie Pope|BAT|82|5|88|74;Jamie Smith|WK|83|5|84|90;Jacob Bethell|AR|82|55|86|86;Will Jacks|AR|79|72|80|90;Liam Dawson|AR|62|82|80|60;Rehan Ahmed|AR|58|80|82|70;Nick Knight|BAT|80|5|92|72;Owais Shah|BAT|74|25|68|74;Gus Atkinson|AR|62|86|76|74;Brydon Carse|AR|56|84|78|72;Ollie Robinson|BOWL|36|86|64|48;Matthew Potts|BOWL|20|80|74|36;Josh Tongue|BOWL|14|82|66|30;Shoaib Bashir|BOWL|8|78|54|14;Reece Topley|BOWL|10|84|52|16;Olly Stone|BOWL|24|80|68|40"],
+["Bangladesh","BAN","#006a4e","#e8303f","Tamim Iqbal|BAT|87|5|74|85;Liton Das|WK|81|5|86|80;Shakib Al Hasan|AR|90|93|82|82;Mushfiqur Rahim|WK|87|5|82|78;Mahmudullah|AR|82|62|84|83;Mohammad Ashraful|BAT|77|48|74|78;Habibul Bashar|BAT|76|8|70|62;Mashrafe Mortaza|BOWL|48|85|76|74;Mehidy Hasan|AR|64|83|86|62;Abdur Razzak|BOWL|30|82|68|44;Mustafizur Rahman|BOWL|16|90|70|26;Khaled Mashud|WK|62|5|80|40;Javed Omar|BAT|66|5|66|34;Aftab Ahmed|BAT|72|40|76|82;Shahriar Nafees|BAT|74|5|72|68;Alok Kapali|AR|68|58|76|68;Rajin Saleh|BAT|66|30|76|46;Imrul Kayes|BAT|77|5|70|72;Soumya Sarkar|AR|76|58|86|84;Sabbir Rahman|BAT|72|35|88|85;Nasir Hossain|AR|72|70|84|72;Anamul Haque|WK|72|5|68|70;Nurul Hasan|WK|68|5|88|76;Mominul Haque|BAT|82|30|76|56;Najmul Hossain Shanto|BAT|76|20|82|68;Afif Hossain|BAT|72|40|92|80;Towhid Hridoy|BAT|76|15|80|80;Mosaddek Hossain|AR|68|70|76|72;Mahedi Hasan|AR|62|82|80|66;Mohammad Rafique|AR|64|85|68|72;Enamul Haque Jr|BOWL|24|76|62|26;Tapash Baisya|BOWL|36|70|62|44;Syed Rasel|BOWL|14|76|62|22;Shahadat Hossain|BOWL|22|74|58|40;Rubel Hossain|BOWL|16|80|62|30;Shafiul Islam|BOWL|26|77|68|44;Al-Amin Hossain|BOWL|10|79|60|18;Taijul Islam|BOWL|28|86|72|34;Nasum Ahmed|BOWL|30|82|74|46;Taskin Ahmed|BOWL|28|88|76|48;Shoriful Islam|BOWL|24|84|76|40;Tanzid Hasan|BAT|78|5|72|86;Parvez Hossain Emon|BAT|74|5|72|84;Jaker Ali|WK|74|5|80|80;Saif Hassan|AR|76|55|74|80;Shamim Hossain|BAT|70|35|88|80;Shadman Islam|BAT|74|5|68|44;Zakir Hasan|BAT|72|5|74|56;Rishad Hossain|AR|54|82|80|76;Tanzim Hasan Sakib|BOWL|30|82|76|52;Nahid Rana|BOWL|6|86|60|14;Hasan Mahmud|BOWL|14|83|66|24;Khaled Ahmed|BOWL|10|76|58|16;Ebadot Hossain|BOWL|4|80|56|12"],
+["Afghanistan","AFG","#1f4fbf","#e0362c","Mohammad Shahzad|WK|80|5|72|91;Hazratullah Zazai|BAT|76|5|66|93;Rahmanullah Gurbaz|WK|83|5|80|92;Asghar Afghan|BAT|78|25|74|76;Rahmat Shah|BAT|81|32|72|64;Najibullah Zadran|BAT|80|5|87|89;Mohammad Nabi|AR|80|85|82|88;Gulbadin Naib|AR|70|73|76|78;Rashid Khan|AR|66|97|88|86;Mujeeb Ur Rahman|BOWL|18|88|68|32;Hamid Hassan|BOWL|16|84|78|36;Nowroz Mangal|BAT|72|40|70|66;Noor Ali Zadran|BAT|68|5|66|60;Javed Ahmadi|BAT|66|45|70|66;Usman Ghani|BAT|70|5|70|74;Ibrahim Zadran|BAT|85|5|80|74;Hashmatullah Shahidi|BAT|82|5|74|52;Samiullah Shinwari|AR|72|66|76|68;Karim Sadiq|AR|62|60|66|80;Shafiqullah|WK|64|5|66|92;Afsar Zazai|WK|64|5|80|56;Ikram Alikhil|WK|70|5|80|54;Mirwais Ashraf|AR|54|74|68|58;Karim Janat|AR|66|72|76|80;Azmatullah Omarzai|AR|78|82|80|86;Sharafuddin Ashraf|AR|56|76|78|60;Sediqullah Atal|BAT|70|5|74|80;Darwish Rasooli|BAT|68|10|72|72;Qais Ahmad|BOWL|34|80|76|56;Dawlat Zadran|BOWL|26|79|64|48;Shapoor Zadran|BOWL|12|80|58|26;Aftab Alam|BOWL|24|76|62|40;Yamin Ahmadzai|BOWL|16|78|62|26;Zahir Khan|BOWL|8|79|60|12;Amir Hamza|BOWL|30|80|70|40;Naveen-ul-Haq|BOWL|16|85|70|30;Fazalhaq Farooqi|BOWL|10|87|66|20;Noor Ahmad|BOWL|16|86|72|26;Fareed Ahmad|BOWL|14|77|66|30;Riaz Hassan|BAT|66|5|70|62;AM Ghazanfar|BOWL|14|84|66|30;Nangeyalia Kharote|AR|48|78|74|54;Abdullah Ahmadzai|BOWL|14|76|66|30;Mohammad Saleem|BOWL|8|76|60|18"],
+["Pakistan","PAK","#01542c","#e9f5ee","Mohammad Hafeez|AR|84|80|80|78;Babar Azam|BAT|94|8|84|82;Younis Khan|BAT|92|18|90|74;Mohammad Yousuf|BAT|94|5|74|78;Inzamam-ul-Haq|BAT|93|10|68|86;Shoaib Malik|AR|85|66|84|83;Shahid Afridi|AR|80|86|84|99;Mohammad Rizwan|WK|87|5|90|80;Saeed Ajmal|BOWL|20|93|68|32;Shoaib Akhtar|BOWL|24|96|64|58;Shaheen Afridi|BOWL|38|93|74|68;Saeed Anwar|BAT|92|5|68|80;Taufeeq Umar|BAT|74|5|72|52;Imran Farhat|BAT|74|25|72|66;Salman Butt|BAT|80|5|66|64;Nasir Jamshed|BAT|74|5|62|76;Misbah-ul-Haq|BAT|89|5|80|82;Asad Shafiq|BAT|80|5|80|56;Azhar Ali|BAT|85|20|68|46;Umar Akmal|BAT|80|5|76|90;Fakhar Zaman|BAT|83|15|80|91;Imam-ul-Haq|BAT|82|5|70|62;Fawad Alam|BAT|79|30|84|54;Kamran Akmal|WK|78|5|72|87;Moin Khan|WK|70|5|80|70;Sarfaraz Ahmed|WK|78|5|86|62;Rashid Latif|WK|66|5|86|50;Abdul Razzaq|AR|80|82|74|93;Azhar Mahmood|AR|68|78|80|82;Imad Wasim|AR|72|82|80|80;Shadab Khan|AR|70|84|93|80;Mohammad Nawaz|AR|64|80|80|78;Wasim Akram|BOWL|66|96|74|78;Waqar Younis|BOWL|40|92|68|56;Mohammad Sami|BOWL|24|82|68|46;Umar Gul|BOWL|34|89|68|60;Mohammad Asif|BOWL|12|91|56|20;Mohammad Amir|BOWL|36|90|70|56;Wahab Riaz|BOWL|44|85|66|74;Yasir Shah|BOWL|34|89|62|46;Haris Rauf|BOWL|16|87|74|28;Saim Ayub|AR|84|70|82|89;Sahibzada Farhan|BAT|82|5|74|88;Salman Agha|AR|82|68|82|76;Abdullah Shafique|BAT|80|5|84|68;Saud Shakeel|BAT|86|20|74|56;Iftikhar Ahmed|AR|74|62|74|87;Khushdil Shah|AR|68|64|72|88;Asif Ali|BAT|68|5|72|93;Haider Ali|BAT|68|5|74|82;Usman Khan|WK|74|5|72|86;Faheem Ashraf|AR|68|78|78|80;Hasan Ali|BOWL|40|86|76|68;Naseem Shah|BOWL|30|90|70|54;Abrar Ahmed|BOWL|10|87|58|16;Noman Ali|BOWL|24|87|60|40;Sajid Khan|BOWL|30|85|68|52;Rana Naved-ul-Hasan|BOWL|40|80|66|70;Shabbir Ahmed|BOWL|12|80|58|24"],
+["Zimbabwe","ZIM","#c8102e","#f2c500","Andy Flower|WK|92|5|84|76;Grant Flower|AR|82|66|82|70;Alistair Campbell|BAT|76|10|82|70;Heath Streak|AR|68|88|76|74;Tatenda Taibu|WK|74|20|90|62;Brendan Taylor|WK|85|30|80|85;Hamilton Masakadza|BAT|80|30|72|80;Elton Chigumbura|AR|72|68|80|88;Sean Williams|AR|82|72|82|78;Craig Ervine|BAT|77|5|78|72;Sikandar Raza|AR|84|80|86|92;Ryan Burl|AR|70|66|90|84;Brian Bennett|BAT|74|40|72|82;Prosper Utseya|AR|48|80|76|48;Ray Price|BOWL|34|82|70|36;Graeme Cremer|BOWL|46|78|72|46;Kyle Jarvis|BOWL|22|78|66|38;Tendai Chatara|BOWL|18|77|68|34;Blessing Muzarabani|BOWL|12|84|66|26;Richard Ngarava|BOWL|26|80|68|48;Wellington Masakadza|BOWL|30|76|78|44"],
+["Ireland","IRE","#169b62","#ff883e","William Porterfield|BAT|78|5|90|66;Paul Stirling|BAT|84|55|70|92;Andrew Balbirnie|BAT|80|10|76|72;Ed Joyce|BAT|85|10|74|66;Harry Tector|BAT|81|40|80|80;Kevin O'Brien|AR|77|66|76|93;Niall O'Brien|WK|75|5|80|70;Gary Wilson|WK|68|5|78|64;Lorcan Tucker|WK|76|5|82|74;Curtis Campher|AR|72|68|82|78;Trent Johnston|AR|62|76|82|74;John Mooney|AR|66|68|88|74;Alex Cusack|AR|62|74|76|66;Mark Adair|AR|58|80|76|78;George Dockrell|AR|62|76|86|68;Andy McBrine|AR|60|76|76|58;Boyd Rankin|BOWL|10|80|56|22;Tim Murtagh|BOWL|30|84|60|46;Barry McCarthy|BOWL|26|76|90|48;Josh Little|BOWL|12|82|68|28"],
+["Netherlands","NED","#f36c21","#21468b","Max O'Dowd|BAT|76|20|74|74;Stephan Myburgh|BAT|72|5|70|86;Tom Cooper|BAT|77|40|80|76;Vikramjit Singh|BAT|68|30|72|68;Wesley Barresi|WK|70|5|74|66;Scott Edwards|WK|76|5|84|70;Ryan ten Doeschate|AR|84|70|86|87;Peter Borren|AR|66|66|78|70;Bas de Leede|AR|74|76|82|80;Roelof van der Merwe|AR|62|82|88|72;Logan van Beek|AR|58|78|82|72;Pieter Seelaar|AR|52|76|76|52;Mudassar Bukhari|AR|50|74|62|60;Timm van der Gugten|BOWL|30|78|70|48;Paul van Meekeren|BOWL|14|79|68|30;Fred Klaassen|BOWL|12|76|66|24;Aryan Dutt|BOWL|26|76|68|40"],
+["Scotland","SCO","#0a3a82","#e9eef5","Kyle Coetzer|BAT|78|30|86|74;George Munsey|BAT|76|5|76|90;Calum MacLeod|BAT|77|10|78|78;Richie Berrington|AR|76|58|82|80;Preston Mommsen|BAT|70|40|76|68;Matthew Cross|WK|72|5|84|70;Gavin Hamilton|AR|68|68|70|62;Brandon McMullen|AR|74|74|80|80;Michael Leask|AR|66|68|78|86;Chris Greaves|AR|62|70|82|72;Majid Haq|BOWL|34|76|64|40;Mark Watt|BOWL|32|80|74|42;Josh Davey|AR|48|78|70|46;Safyaan Sharif|BOWL|30|78|72|52;Brad Wheal|BOWL|14|76|66|28;Alasdair Evans|BOWL|10|74|62|20"],
+["Kenya","KEN","#006600","#bb0000","Steve Tikolo|AR|80|68|80|78;Ravindu Shah|BAT|66|5|68|60;Alex Obanda|BAT|64|5|70|70;Hitesh Modi|BAT|62|5|66|60;Kennedy Otieno|WK|62|5|70|62;David Obuya|WK|60|5|72|66;Irfan Karim|WK|60|5|72|52;Collins Obuya|AR|72|62|82|72;Thomas Odoyo|AR|66|74|76|70;Rakep Patel|AR|62|56|72|78;Tony Suji|AR|54|60|68|64;Martin Suji|BOWL|30|72|62|44;Peter Ongondo|BOWL|34|74|66|46;Aasif Karim|AR|46|74|62|40;Nehemiah Odhiambo|AR|52|70|68|70;Hiren Varaiya|BOWL|16|72|62|24"],
+["Nepal","NEP","#c8102e","#003893","Kushal Bhurtel|BAT|72|30|80|82;Gyanendra Malla|BAT|68|10|74|62;Paras Khadka|AR|76|66|80|80;Rohit Paudel|BAT|74|40|82|70;Dipendra Singh Airee|AR|78|68|92|94;Kushal Malla|AR|70|58|76|90;Aasif Sheikh|WK|74|5|86|72;Aarif Sheikh|BAT|66|30|82|66;Sharad Vesawkar|BAT|62|20|70|62;Sompal Kami|AR|56|76|74|74;Karan KC|AR|54|76|70|76;Gulsan Jha|AR|58|68|80|76;Basant Regmi|AR|42|74|66|38;Lalit Rajbanshi|BOWL|12|78|62|22"],
+["Namibia","NAM","#003580","#d21034","Stephan Baard|BAT|66|30|70|66;Michael van Lingen|BAT|68|40|72|74;Craig Williams|BAT|72|30|74|72;Nicol Loftie-Eaton|AR|72|56|78|90;Zane Green|WK|66|5|80|70;Gerhard Erasmus|AR|78|66|90|76;JJ Smit|AR|70|74|80|88;Jan Frylinck|AR|70|76|74|80;David Wiese|AR|74|78|82|90;Ruben Trumpelmann|BOWL|36|80|74|66;Bernard Scholtz|BOWL|18|78|66|30;Ben Shikongo|BOWL|14|72|64|30;Tangeni Lungameni|BOWL|10|74|62|22;Jack Brassell|BOWL|14|70|66|28"],
+["UAE","UAE","#00732f","#c8102e","Muhammad Waseem|BAT|78|30|72|92;Alishan Sharafu|BAT|72|10|78|80;Khurram Khan|AR|74|60|70|66;Asif Khan|BAT|70|10|72|88;CP Rizwan|BAT|68|20|72|68;Vriitya Aravind|WK|70|5|80|68;Swapnil Patil|WK|60|5|74|52;Rohan Mustafa|AR|66|72|86|76;Amjad Javed|AR|60|70|68|78;Basil Hameed|AR|62|64|72|72;Ahmed Raza|BOWL|20|77|72|28;Junaid Siddique|BOWL|24|77|66|58;Zahoor Khan|BOWL|8|78|56|14;Karthik Meiyappan|BOWL|14|76|70|24"],
+["USA","USA","#0a3161","#b31942","Steven Taylor|BAT|72|40|74|88;Aaron Jones|BAT|75|20|76|90;Nitish Kumar|BAT|68|30|80|68;Milind Kumar|AR|72|58|76|70;Monank Patel|WK|74|5|76|72;Andries Gous|WK|76|5|82|82;Corey Anderson|AR|77|70|76|93;Harmeet Singh|AR|58|78|76|80;Shadley van Schalkwyk|AR|54|78|74|66;Saurabh Netravalkar|BOWL|16|82|62|28;Ali Khan|BOWL|14|80|68|34;Jasdeep Singh|BOWL|26|72|66|52;Nosthush Kenjige|BOWL|16|77|66|24;Jessy Singh|BOWL|10|70|58|24"],
+["Oman","OMA","#c8102e","#007a3d","Jatinder Singh|BAT|72|10|72|80;Kashyap Prajapati|BAT|66|5|70|68;Shoaib Khan|BAT|66|20|68|70;Suraj Kumar|WK|58|5|74|52;Naseem Khushi|WK|60|5|70|72;Aqib Ilyas|AR|74|68|74|68;Zeeshan Maqsood|AR|70|72|84|68;Ayaan Khan|AR|70|66|76|70;Khawar Ali|AR|64|66|72|62;Mohammad Nadeem|AR|60|66|70|72;Mehran Khan|AR|54|68|70|76;Bilal Khan|BOWL|14|82|62|30;Kaleemullah|BOWL|16|76|64|34;Fayyaz Butt|BOWL|22|76|70|42"],
+["Canada","CAN","#d80621","#e9eef5","Navneet Dhaliwal|BAT|68|10|74|68;Aaron Johnson|BAT|72|5|68|88;Nicholas Kirton|BAT|70|30|82|76;Dilpreet Bajwa|AR|68|56|74|76;Ashish Bagai|WK|68|5|78|56;Shreyas Movva|WK|60|5|76|68;John Davison|AR|68|74|68|90;Rizwan Cheema|AR|66|62|66|94;Saad Bin Zafar|AR|56|76|76|60;Henry Osinde|BOWL|12|74|60|28;Dilon Heyliger|BOWL|30|76|74|58;Jeremy Gordon|BOWL|14|74|64|30;Kaleem Sana|BOWL|20|76|66|38;Junaid Siddiqui|BOWL|14|66|60|26"]
+].map(([name,code,c1,c2,s])=>({name,code,c1,c2,players:s.split(";").map((x,id)=>{const[n,r,...v]=x.split("|");return make(id,n,r,v.map(Number))})}));
+function make(id,n,r,v){
+  const[b,w,f,p]=v,o=r==="BOWL"?w*.85+f*.15:r==="AR"?Math.max(b,w)*.6+Math.min(b,w)*.25+f*.15:b*.75+f*.1+p*.15;
+  return{id,n,r,v,o:Math.round(o)};
+}
+const KNOWN={};INTL.forEach(t=>t.players.forEach(p=>KNOWN[p.n]=KNOWN[p.n]||p));
+const IPL=[
+["Chennai Super Kings","CSK","#e0a800","#173f8f","MS Dhoni;Suresh Raina;Ravichandran Ashwin;Ravindra Jadeja;Mohit Sharma|L 14 84 72 28;Pawan Negi|A 62 76 80 82;Ashish Nehra;Baba Aparajith|A 64 62 74 58;Ishwar Pandey|L 14 76 62 24;Mithun Manhas|B 70 30 76 66;Ronit More|L 10 70 60 18;Rahul Sharma|L 16 76 58 30;Ankush Bains|W 58 5 72 60;Irfan Pathan;Pratyush Singh|B 56 10 68 60;Eklavya Dwivedi|W 62 5 70 70;Brendon McCullum;Dwayne Bravo;Dwayne Smith;Faf du Plessis;Matt Henry;Samuel Badree;Michael Hussey;Kyle Abbott|L 24 83 74 40;Andrew Tye|L 30 82 80 46"],
+["Delhi Daredevils","DD","#17479e","#d71920","JP Duminy;Yuvraj Singh;Manoj Tiwary|B 76 40 78 76;Kedar Jadhav|W 78 45 80 85;Mayank Agarwal|B 76 5 82 80;Mohammed Shami;Amit Mishra|L 36 86 66 40;Jaydev Unadkat|L 26 77 74 44;Zaheer Khan;Shahbaz Nadeem|L 30 79 68 36;Saurabh Tiwary|B 70 5 68 82;Jayant Yadav|A 56 74 78 52;Shreyas Iyer;CM Gautam|W 62 5 74 60;Srikar Bharat|W 62 5 80 62;KK Jiyas|L 8 66 58 14;Domnic Joseph|L 12 68 60 20;Quinton de Kock;Imran Tahir;Nathan Coulter-Nile|A 54 86 86 80;Angelo Mathews;Gurinder Sandhu|L 24 74 66 36;Travis Head|B 93 45 80 95;Albie Morkel;Marcus Stoinis"],
+["Kings XI Punjab","KXIP","#c8102e","#d1a949","George Bailey|B 80 5 82 82;Virender Sehwag;Manan Vohra|B 75 5 74 82;Wriddhiman Saha|W 74 5 92 76;Murali Vijay|B 82 10 76 74;Axar Patel;Anureet Singh|L 26 76 62 40;Gurkeerat Mann Singh|A 66 58 84 70;Karanveer Singh|L 16 72 60 28;Parvinder Awana|L 8 73 56 16;Rishi Dhawan|A 62 77 74 68;Sandeep Sharma|L 14 84 68 22;Shardul Thakur|A 54 82 72 78;Shivam Sharma|L 14 72 60 24;Nikhil Naik|W 56 5 72 74;Yogesh Golwalkar|L 12 64 56 20;Beuran Hendricks|L 14 76 66 26;David Miller;Glenn Maxwell;Mitchell Johnson;Shaun Marsh|B 82 5 78 82;Thisara Perera"],
+["Kolkata Knight Riders","KKR","#3a225d","#d4af37","Gautam Gambhir;Robin Uthappa|W 82 5 80 86;Piyush Chawla|L 48 84 70 56;Yusuf Pathan|A 78 66 72 97;Manish Pandey|B 80 5 93 80;Suryakumar Yadav;Umesh Yadav;Veer Pratap Singh|L 8 68 58 14;Kuldeep Yadav;Sumit Narwal|A 54 68 64 66;Sheldon Jackson|W 66 5 76 72;Aditya Garhwal|B 58 30 68 66;KC Cariappa|L 14 72 62 22;Vaibhav Rawal|B 56 10 68 62;Sunil Narine;Shakib Al Hasan;Morne Morkel;Pat Cummins;Ryan ten Doeschate|A 80 64 86 86;Andre Russell;Brad Hogg;Azhar Mahmood;Johan Botha;James Neesham"],
+["Mumbai Indians","MI","#004ba0","#d1ab3e","Rohit Sharma;Ambati Rayudu|B 81 5 80 80;Parthiv Patel;Aditya Tare|W 66 5 76 72;Harbhajan Singh;Vinay Kumar|L 38 78 74 46;Jasprit Bumrah;Pawan Suyal|L 8 70 58 14;Shreyas Gopal|A 52 76 70 50;Pragyan Ojha|L 10 83 52 12;Abhimanyu Mithun|L 32 74 68 48;Akshay Wakhare|L 18 70 60 24;Nitish Rana|B 74 35 78 80;Siddhesh Lad|B 62 20 72 66;Hardik Pandya;Jagadeesha Suchith|L 36 74 84 44;Unmukt Chand|B 68 5 74 72;Lasith Malinga;Kieron Pollard;Corey Anderson;Josh Hazlewood;Marchant de Lange|L 26 78 66 50;Lendl Simmons;Aaron Finch;Mitchell McClenaghan|L 26 84 74 52;Aiden Blizzard|B 68 5 72 85;Ben Hilfenhaus|L 26 84 66 36;Colin Munro;Alex Hales"],
+["Rajasthan Royals","RR","#254aa5","#ea1a85","Shane Watson;Stuart Binny|A 68 70 74 76;Ajinkya Rahane;Karun Nair|B 76 10 78 72;Sanju Samson|W 86 10 82 90;Rajat Bhatia|A 60 74 72 54;Dhawal Kulkarni|L 24 80 68 36;Abhishek Nayar|A 68 62 70 76;Deepak Hooda|A 70 58 82 80;Dishant Yagnik|W 56 5 74 60;Vikramjeet Malik|L 12 72 58 22;Ankit Sharma|A 50 70 78 48;Rahul Tewatia|A 58 68 78 76;Pravin Tambe|L 10 82 58 14;Dinesh Salunkhe|L 14 66 66 22;Pardeep Sahu|L 10 70 60 18;Barinder Sran|L 14 76 64 24;Sagar Trivedi|L 12 68 56 18;James Faulkner|A 70 83 80 87;Steve Smith;Tim Southee;Kane Richardson|L 24 82 76 36;Ben Cutting|A 66 74 82 90;Chris Morris;Rusty Theron|L 26 78 66 40"],
+["Royal Challengers Bangalore","RCB","#b3121b","#c9a227","Virat Kohli;Dinesh Karthik;Subramaniam Badrinath|B 76 10 80 66;Vijay Zol|B 60 10 70 68;Manvinder Bisla|W 68 5 72 74;Varun Aaron|L 16 80 64 32;Ashok Dinda|L 14 74 54 22;Harshal Patel|A 56 80 76 66;Abu Nechim|L 20 68 62 30;Sandeep Warrier|L 10 74 60 16;Yogesh Takawale|W 58 5 72 58;Yuzvendra Chahal;Iqbal Abdulla|A 48 74 68 46;Mandeep Singh|B 70 20 84 68;Sarfaraz Khan|B 76 20 66 84;Jalaj Saxena|A 68 74 72 58;Shishir Bhavane|B 58 5 68 66;AB de Villiers;Chris Gayle;Mitchell Starc;Nic Maddinson|B 70 25 80 78;Rilee Rossouw;Darren Sammy;Sean Abbott|A 56 80 84 62;Adam Milne;David Wiese|A 68 74 80 86;Sreenath Aravind|L 14 74 60 22"],
+["Sunrisers Hyderabad","SRH","#e8630a","#171717","David Warner;Shikhar Dhawan;KL Rahul;Naman Ojha|W 70 5 82 78;Parveez Rasool|A 62 70 70 62;Karn Sharma|L 46 78 70 66;Bhuvneshwar Kumar;Ishant Sharma;Ashish Reddy|A 60 62 78 80;Ricky Bhui|B 64 10 74 68;Chama Milind|L 16 70 62 26;Laxmi Ratan Shukla|A 58 62 70 64;Praveen Kumar;Hanuma Vihari|B 70 35 78 60;Prasanth Padmanabhan|B 56 10 70 58;Siddarth Kaul|L 16 79 66 24;Kane Williamson;Dale Steyn;Moises Henriques|A 76 76 84 80;Eoin Morgan;Ravi Bopara;Trent Boult;Kevin Pietersen;Bipul Sharma|A 56 66 72 66"]
+].map(([name,code,c1,c2,s])=>({name,code,c1,c2,players:s.split(";").map((x,id)=>{const[n,own]=x.split("|");
+  if(!own){const p=KNOWN[n];if(!p)throw new Error("Missing card "+n);return{...p,id}}
+  const[r,...v]=own.split(" ");return make(id,n,{B:"BAT",W:"WK",A:"AR",L:"BOWL"}[r],v.map(Number))})}));
+let league="intl",T=INTL;
+const STATS=["BAT","BOWL","FIELD","POWER"],FULL=["Batting","Bowling","Fielding","Power"];
+const app=document.getElementById("app");
+let photos={},adminPin="";try{adminPin=localStorage.getItem("takkar-pin")||""}catch(e){}
+let kind="match",fmt="t20",overs=2,xi=[[],[]],filter="ALL",pick=[null,null],vs="cpu",G=null,galleryTeam=0;
+function el(html){app.innerHTML=html}
+const top0=()=>scrollTo(0,0);
+const on=(sel,fn)=>app.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
+const vars=t=>`--c1:${t.c1};--c2:${t.c2}`;
+const side=i=>vs==="cpu"?(i?"Computer":"You"):"Player "+(i+1);
+
+function art(t,p){
+  const pic=photos[p.n]||INTL.map(q=>photos[q.name+p.n]).find(Boolean);
+  if(pic)return `<img alt="${p.n}" src="${pic}">`;
+  const ini=p.n.split(/[ -]/).map(w=>w[0].toUpperCase()).join("").slice(0,3);
+  const gear=p.r==="BOWL"?`<circle cx="79" cy="24" r="6" fill="#c3162c" stroke="#fff" stroke-width="1"/><path d="M66 55L76 31" stroke="${t.c1}" stroke-width="9" stroke-linecap="round"/>`
+    :p.r==="WK"?`<path d="M72 48q14-4 13 10t-15 9z" fill="${t.c2}" stroke="#000" stroke-width="1.5"/>`
+    :`<path d="M68 62L86 17" stroke="#e0b878" stroke-width="9" stroke-linecap="round"/><path d="M63 75L68 62" stroke="#222" stroke-width="4" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 100 86" role="img" aria-label="${p.n}">${gear}<circle cx="50" cy="32" r="13" fill="#d9b99a"/><path d="M36 31Q36 14 50 14T64 31Z" fill="${t.c1}" stroke="${t.c2}" stroke-width="2"/><path d="M50 27L72 31 64 34 50 31Z" fill="${t.c2}"/><path d="M20 86Q22 52 40 47L50 54 60 47Q78 52 80 86Z" fill="${t.c1}" stroke="${t.c2}" stroke-width="2.5"/><text x="50" y="76" text-anchor="middle" font-family="Teko,sans-serif" font-weight="700" font-size="19" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">${ini}</text></svg>`;
+}
+const tier=o=>o>=91?"legend":o>=86?"elite":o>=80?"gold":"pro";
+function card(t,p,stat=null,cls=""){
+  return `<div class="cw" style="${vars(t)}"><div class="card ${tier(p.o)} ${cls}"><div class="in"><div class="pic">${art(t,p)}<span class="ovr">${p.o}<small>${p.r}</small></span><span class="code">${t.code}</span></div><div class="name">${p.n}</div><div class="stats">${STATS.map((s,i)=>`<div class="stat ${stat===i?"on":""}"><span>${s}</span><strong>${p.v[i]}</strong></div>`).join("")}</div><div class="era">${league==="ipl"?"IPL 2015":"2001–2025"}</div></div></div></div>`;
+}
+function home(){
+  const y=scrollY;
+  const grid=n=>`<div class="teams">${T.map((t,i)=>`<button data-side="${n}" data-t="${i}" aria-pressed="${pick[n]===i}" ${pick[1-n]===i?'disabled style="opacity:.3"':""}><span class="dot" style="${vars(t)}"></span>${t.name}</button>`).join("")}</div>`;
+  el(`<h1>Cricket Card <b>Takkar</b></h1><p class="mute">${league==="ipl"?"The eight IPL teams of 2015":"International players of 2001–2025"}. 11 vs 11.</p>
+  <div class="row" style="margin-top:12px"><button data-l="intl" aria-pressed="${league==="intl"}">International</button><button data-l="ipl" aria-pressed="${league==="ipl"}">National (IPL 2015)</button></div>
+  <h2>Game</h2><div class="row"><button data-kind="match" aria-pressed="${kind==="match"}">🏏 Live Match</button><button data-kind="clash" aria-pressed="${kind==="clash"}">Card Clash</button></div>
+  ${kind!=="match"?"":`${league==="intl"?`<div class="row" style="margin-top:8px">${Object.keys(FMT).map(f=>`<button data-f="${f}" aria-pressed="${fmt===f}">${FMT[f]}</button>`).join("")}</div>`:""}<div class="row" style="margin-top:8px">${OVERS[fmt].map(o=>`<button data-o="${o}" aria-pressed="${overs===o}">${o} overs</button>`).join("")}</div>${fmt==="test"?'<p class="mute">Two innings each. Overs are per innings. Unfinished chase is a draw.</p>':""}`}
+  <h2>Players</h2><div class="row"><button data-vs="cpu" aria-pressed="${vs==="cpu"}">Vs Computer</button><button data-vs="two" aria-pressed="${vs==="two"}">2 Players, 1 phone</button></div>
+  <h2>${vs==="cpu"?"Your team":"Player 1 team"}</h2>${grid(0)}<h2>${vs==="cpu"?"Opponent team":"Player 2 team"}</h2>${grid(1)}
+  <button class="big" id="go" ${pick.includes(null)?"disabled":""}>PICK MY XI</button>
+  <button id="gal" class="wide">All players and photos</button>`);
+  scrollTo(0,y);
+  on("[data-l]",b=>{if(b.dataset.l===league)return;league=b.dataset.l;T=league==="ipl"?IPL:INTL;pick=[null,null];galleryTeam=0;fmt="t20";overs=2;home()});
+  on("[data-kind]",b=>{kind=b.dataset.kind;home()});on("[data-o]",b=>{overs=+b.dataset.o;home()});on("[data-f]",b=>{fmt=b.dataset.f;overs=OVERS[fmt][0];home()});
+  on("[data-vs]",b=>{vs=b.dataset.vs;home()});
+  on("[data-t]",b=>{pick[+b.dataset.side]=+b.dataset.t;home()});
+  on("#go",()=>{xi=[[],[]];filter="ALL";chooseXI(0);top0()});on("#gal",()=>{gallery();top0()});
+}
+const OVERS={t20:[2,5,20],odi:[5,10,50],test:[5,15,30]},FMT={t20:"T20",odi:"ODI",test:"Test"};
+const ROLES=[["ALL","All"],["BAT","Batters"],["AR","All-rounders"],["WK","Keepers"],["BOWL","Bowlers"]];
+function bestXI(t,jitter){
+  const list=t.players.map(p=>({p,x:p.o+Math.random()*jitter})).sort((a,b)=>b.x-a.x).map(q=>q.p),out=[];
+  for(const[r,n]of[["WK",1],["BAT",4],["AR",2],["BOWL",4]])out.push(...list.filter(p=>p.r===r).slice(0,n));
+  out.push(...list.filter(p=>!out.includes(p)).slice(0,11-out.length));
+  return out;
+}
+function chooseXI(k){
+  const t=T[pick[k]],sel=xi[k],y=scrollY,n=r=>sel.filter(id=>t.players[id].r===r).length;
+  const list=t.players.filter(p=>filter==="ALL"||p.r===filter).sort((a,b)=>b.o-a.o);
+  const done=sel.length===11,last=vs==="cpu"||k===1;
+  el(`<h1>Pick ${vs==="cpu"?"your":side(k)+"'s"} <b>XI</b></h1><p class="mute">${t.name}: ${t.players.length} players. Tap a card to add or remove it.</p>
+  <div class="chips">${ROLES.map(([r,l])=>`<button data-r="${r}" aria-pressed="${filter===r}">${l}</button>`).join("")}</div>
+  <div class="hand">${list.map(p=>`<button class="pickc ${sel.includes(p.id)?"in-xi":done?"full-xi":""}" data-p="${p.id}" aria-pressed="${sel.includes(p.id)}" aria-label="${p.n}">${card(t,p)}</button>`).join("")}</div>
+  <div class="statpick"><div class="full count" role="status"><strong>${sel.length}/11</strong> BAT ${n("BAT")} · AR ${n("AR")} · WK ${n("WK")} · BOWL ${n("BOWL")}</div>
+  <button id="auto">Auto pick</button><button id="clear">Clear</button>
+  <button class="big full" id="s" ${done?"":"disabled"}>${done?(last?"START MATCH":"PLAYER 2 PICKS NOW"):"PICK "+(11-sel.length)+" MORE"}</button></div>
+  <button id="h" class="wide">Change teams</button>`);
+  scrollTo(0,y);
+  on("[data-r]",b=>{filter=b.dataset.r;chooseXI(k)});
+  on("[data-p]",b=>{const id=+b.dataset.p,i=sel.indexOf(id);if(i>=0)sel.splice(i,1);else if(sel.length<11)sel.push(id);chooseXI(k)});
+  on("#auto",()=>{xi[k]=bestXI(t,0).map(p=>p.id);chooseXI(k)});
+  on("#clear",()=>{xi[k]=[];chooseXI(k)});
+  on("#s",()=>{filter="ALL";if(last)start();else handoff(1,()=>{chooseXI(1);top0()})});
+  on("#h",()=>{home();top0()});
+}
+function start(){
+  if(kind==="match")return startMatch();
+  const hands=[0,1].map(k=>{const t=T[pick[k]];return vs==="cpu"&&k===1?bestXI(t,8):xi[k].map(id=>t.players[id])});
+  G={teams:pick.map(i=>T[i]),left:hands,round:0,score:[0,0],lead:0,move:null,sel:null};
+  newRound();top0();
+}
+function handoff(k,then){
+  el(`<p class="msg" style="margin-top:30vh">Pass the phone to ${side(k)}</p><button class="big" id="ok">I AM ${side(k).toUpperCase()}</button>`);
+  top0();on("#ok",then);
+}
+function head(){
+  const t=G.teams;
+  return `<div class="score"><div><big>${G.score[0]}</big>${t[0].name}<br><span class="mute">${side(0)}</span></div><div class="mute">ROUND<br>${G.round+1}/11</div><div><big>${G.score[1]}</big>${t[1].name}<br><span class="mute">${side(1)}</span></div></div>`;
+}
+const slot=txt=>`<div class="slot">${txt}</div>`;
+function arena(a,b){return `<div class="arena">${a}<span class="vs">VS</span>${b}</div>`}
+function newRound(){
+  G.move=null;G.sel=null;
+  if(vs==="cpu"){
+    if(G.lead===1)G.move=cpuLead();
+    turn(0);
+  }else handoff(G.lead,()=>turn(G.lead));
+}
+function turn(k){
+  const t=G.teams[k],m=G.move,leading=!m;
+  const sel=G.left[k].find(p=>p.id===G.sel);
+  const y=scrollY;
+  const mine=sel?card(t,sel,m?m.s:null):slot("Pick a player below");
+  const theirs=m?card(G.teams[1-k],m.p,m.s,"slam"):slot(side(1-k)+(vs==="cpu"?" answers after you":" answers next"));
+  const actions=!sel?"":leading
+    ?`<div class="statpick"><div class="full mute">Attack with ${sel.n}. Choose a stat:</div>${FULL.map((s,i)=>`<button class="big" data-s="${i}">${s} ${sel.v[i]}</button>`).join("")}</div>`
+    :`<div class="statpick"><button class="big full" id="play">PLAY ${sel.n.toUpperCase()}</button></div>`;
+  el(`${head()}${arena(mine,theirs)}<p class="msg">${leading?side(k)+(k===0&&vs==="cpu"?" attack":" attacks"):"Beat "+m.p.n+" in "+FULL[m.s]+": "+m.p.v[m.s]}</p><h2>${vs==="cpu"?"Your":side(k)+"'s"} players (${G.left[k].length})</h2><div class="hand">${G.left[k].map(p=>`<button class="pickc" data-p="${p.id}" aria-pressed="${p.id===G.sel}" aria-label="${p.n}">${card(t,p,m?m.s:null)}</button>`).join("")}</div>${actions}`);
+  scrollTo(0,y);
+  on("[data-p]",b=>{G.sel=+b.dataset.p;turn(k)});
+  on("[data-s]",b=>{
+    const s=+b.dataset.s;G.move={p:sel,s,k};G.sel=null;
+    if(vs==="cpu")reveal(0,sel,cpuAnswer(sel.v[s],s));
+    else handoff(1-k,()=>{turn(1-k);top0()});
+  });
+  on("#play",()=>k===0?reveal(0,sel,m.p):reveal(1,m.p,sel));
+}
+const total=p=>p.o*10+p.v.reduce((a,b)=>a+b)/40;
+function cpuAnswer(val,s){
+  const h=G.left[1],better=h.filter(p=>p.v[s]>val).sort((a,b)=>a.v[s]-b.v[s]||total(a)-total(b));
+  return better[0]||h.slice().sort((a,b)=>total(a)-total(b))[0];
+}
+function cpuLead(){
+  let best=null;
+  for(const p of G.left[1])for(let s=0;s<4;s++){
+    const score=G.left[0].filter(q=>p.v[s]>q.v[s]).length/G.left[0].length-total(p)/4000+Math.random()*.15;
+    if(!best||score>best.score)best={p,s,score,k:1};
+  }
+  return best;
+}
+function reveal(_,p0,p1){
+  const s=G.move.s,pl=[p0,p1],x=p0.v[s],y=p1.v[s],w=x===y?null:x>y?0:1;
+  if(w!==null)G.score[w]++;
+  pl.forEach((p,k)=>G.left[k]=G.left[k].filter(q=>q.id!==p.id));
+  const last=G.round>=10;
+  el(`${head()}${arena(...[0,1].map(k=>card(G.teams[k],pl[k],s,"slam "+(w===null?"":w===k?"win":"lose"))))}<p class="msg" role="status">${FULL[s]}: ${x} vs ${y}<br>${w===null?"Tie. No point":pl[w].n+" wins the clash"}</p><button class="big" id="n">${last?"SEE RESULT":"NEXT ROUND"}</button>`);
+  top0();
+  on("#n",()=>{if(last)return result();G.round++;G.lead=1-G.lead;newRound();top0()});
+}
+function result(){
+  const[a,b]=G.score,w=a===b?null:a>b?0:1;
+  el(`<h1 style="margin-top:60px">${w===null?"Match <b>Tied</b>":G.teams[w].name+" <b>Wins!</b>"}</h1><p class="msg">${G.teams[0].name} ${a} : ${b} ${G.teams[1].name}</p><button class="big" id="re">PLAY AGAIN</button><button id="h" class="wide">Change teams</button>`);
+  top0();on("#re",start);on("#h",()=>{home();top0()});
+}
+const say=m=>{document.getElementById("note").textContent=m};
+const API_URL="https://script.google.com/macros/s/AKfycbzsxbZ53dsPCQbXfarcWDoi99pKu4Y8F7h3TCkxjcRcPxcHQ6QvmyMLlbiB39pL0HtZ/exec";
+function server(fn,...args){
+  if(window.google&&google.script&&google.script.run)return new Promise((ok,fail)=>google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[fn](...args));
+  const req=fn==="getPhotos"?fetch(API_URL+"?action=photos"):fetch(API_URL,{method:"POST",body:JSON.stringify({pin:args[0],name:args[1],data:args[2]})});
+  return req.then(r=>r.json()).then(d=>{if(d.error)throw new Error(d.error);return d.result});
+}
+async function upload(name,data){
+  await server("savePhoto",adminPin,name,data);
+  photos[name]=data;
+}
+const why=e=>String(e&&e.message||e).replace(/^Error: /,"");
+function shrink(f){
+  return new Promise((done,fail)=>{
+    const img=new Image(),url=URL.createObjectURL(f);
+    img.onload=()=>{
+      const c=document.createElement("canvas");c.width=240;c.height=206;
+      const k=Math.max(240/img.width,206/img.height),w=img.width*k,h=img.height*k;
+      c.getContext("2d").drawImage(img,(240-w)/2,(206-h)*.2,w,h);
+      URL.revokeObjectURL(url);let q=.8,out=c.toDataURL("image/jpeg",q);while(out.length>45000&&q>.3)out=c.toDataURL("image/jpeg",q-=.1);done(out);
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);fail()};
+    img.src=url;
+  });
+}
+const key=x=>x.toLowerCase().replace(/[^a-z]/g,"");
+async function addMany(files){
+  const who={};[...INTL,...IPL].forEach(t=>t.players.forEach(p=>who[key(p.n)]=p.n));
+  who[key("Lokesh Rahul")]="KL Rahul";
+  if(!adminPin)return say("Type the admin PIN first.");
+  let added=0,error="";const missed=[];
+  for(const f of files){
+    const id=who[key(f.name.replace(/\.[^.]*$/,""))];
+    if(!id){missed.push(f.name);continue}
+    say("Saving "+f.name+"...");
+    let data;try{data=await shrink(f)}catch(e){missed.push(f.name);continue}
+    try{await upload(id,data);added++}catch(e){error=why(e);break}
+  }
+  gallery();
+  say(added+" photos saved."+(error?" Stopped: "+error:"")+(missed.length?" Not matched: "+missed.join(", "):""));
+}
+function gallery(){
+  const t=T[galleryTeam],y=scrollY;
+  el(`<button id="h">Back</button><h2>${t.name} (${t.players.length})</h2><div class="teams">${T.map((q,i)=>`<button data-g="${i}" aria-pressed="${i===galleryTeam}"><span class="dot" style="${vars(q)}"></span>${q.name}</button>`).join("")}</div>
+  <label class="bulk">Add many photos at once<input type="file" accept="image/*" id="bulk" multiple></label><p class="mute">Name each file after the player, for example Virat Kohli.jpg</p>
+  <p class="mute" id="note" role="status">Photos you save are seen by everyone who opens the game.</p>
+  <input class="pin" id="pin" type="password" placeholder="Admin PIN" aria-label="Admin PIN">
+  <div class="gallery">${t.players.map((p,i)=>`<div style="min-width:0">${card(t,p)}<label>Add photo<input type="file" accept="image/*" id="f${i}" data-i="${i}"></label></div>`).join("")}</div>`);
+  scrollTo(0,y);
+  const pin=document.getElementById("pin");pin.value=adminPin;pin.oninput=()=>{adminPin=pin.value;try{localStorage.setItem("takkar-pin",adminPin)}catch(e){}};
+  on("#h",()=>{home();top0()});on("[data-g]",b=>{galleryTeam=+b.dataset.g;gallery()});
+  document.getElementById("bulk").onchange=e=>addMany([...e.target.files]);
+  app.querySelectorAll("input[data-i]").forEach(inp=>inp.onchange=()=>{
+    const f=inp.files[0];if(!f)return;
+    const name=t.players[inp.dataset.i].n;
+    if(!adminPin)return say("Type the admin PIN first.");
+    say("Saving "+name+"...");
+    shrink(f).then(data=>upload(name,data).then(()=>{gallery();say(name+" saved. Everyone will see it.")},e=>say("Not saved: "+why(e))),()=>say("That file did not open. Choose a JPG or PNG photo."));
+  });
+}
+/* ---------- Live Match mode ---------- */
+let M=null,sound=true,ac=null,raf=0;
+function tone(f,d,type="square",vol=.12,to){
+  if(!sound)return;
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+    o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}
+}
+function crowd(d,vol){
+  if(!sound||!ac)return;
+  try{const n=ac.sampleRate*d,b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);
+    for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/n);
+    const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+    s.buffer=b;f.type="bandpass";f.frequency.value=900;g.gain.value=vol;s.connect(f).connect(g).connect(ac.destination);s.start()}catch(e){}
+}
+const rnd=a=>a[Math.random()*a.length|0];
+const roll=w=>{let r=Math.random();for(const[k,p]of w)if((r-=p)<0)return k;return w[w.length-1][0]};
+const SHOTS={safe:"Defend",drive:"Drive",big:"Big Hit"};
+const TABLE={
+ safe:{perfect:[[1,.25],[2,.3],[4,.45]],good:[[0,.2],[1,.6],[2,.2]],ok:[[0,.6],[1,.38],["W",.02]],miss:[[0,.82],["W",.18]]},
+ drive:{perfect:[[4,.65],[6,.22],[2,.13]],good:[[1,.35],[2,.3],[4,.35]],ok:[[0,.4],[1,.4],[2,.08],["W",.12]],miss:[[0,.55],["W",.45]]},
+ big:{perfect:[[6,.85],[4,.15]],good:[[6,.32],[4,.33],[2,.15],["W",.2]],ok:[[0,.3],[1,.2],[4,.07],["W",.43]],miss:[[0,.25],["W",.75]]}};
+const TALK={0:["Dot ball. Pressure builds.","Straight to the fielder.","Beaten! No run."],1:["Quick single.","Pushed into the gap for one."],2:["Good running, two.","Placed nicely, they come back for the second."],4:["Cracked to the rope!","That raced away for FOUR.","Gorgeous timing!"],6:["That is OUT of the ground!","Huge! Into the crowd.","The bowler can only watch."],W:["Clean bowled!","Taken in the deep!","Edged and caught!","Gone! What a moment."]};
+
+const isCpu=k=>vs==="cpu"&&k===1;
+function startMatch(){
+  const sq=[0,1].map(k=>{const t=T[pick[k]];return isCpu(k)?bestXI(t,8):xi[k].map(id=>t.players[id])});
+  M={teams:pick.map(i=>T[i]),sq,balls:overs*6,inn:0,first:0,score:[0,0],wk:[0,0],total:[0,0],n:fmt==="test"?4:2,fmt,stats:[{},{}],target:null};
+  const won=Math.random()<.5?0:1;
+  if(isCpu(won)){const bat=Math.random()<.5;M.first=bat?1:0;toss(won,"Computer won the toss and chose to "+(bat?"bat":"bowl")+".")}
+  else toss(won,null);
+}
+function toss(won,done){
+  el(`<h1 style="margin-top:40px">The <b>Toss</b></h1><div class="coin" aria-hidden="true">🪙</div><p class="msg">${done||side(won)+" won the toss"}</p>${done?'<button class="big" id="go2">PLAY BALL</button>':'<div class="row"><button class="big" data-c="0">BAT FIRST</button><button class="big" data-c="1">BOWL FIRST</button></div>'}`);
+  top0();tone(900,.5,"sine",.1,300);
+  on("#go2",innings);on("[data-c]",b=>{M.first=+b.dataset.c?1-won:won;innings()});
+}
+function innings(){
+  const bat=M.inn%2?1-M.first:M.first,bowl=1-bat;
+  M.score[bat]=0;M.wk[bat]=0;M.target=M.inn===M.n-1?M.total[bowl]-M.total[bat]+1:null;
+  Object.assign(M,{bat,bowl,yet:M.sq[bat].slice().sort((a,b)=>b.v[0]-a.v[0]),striker:null,other:null,ball:0,used:{},last:null,bowler:null,log:[],fire:0});
+  needBatter(()=>needBatter(chooseBowler));
+}
+/* fills the empty end; a person picks the card, the computer takes its next best batter */
+function needBatter(then){
+  const end=M.striker?"other":"striker",k=M.bat;
+  if(M[end])return then();
+  const set=p=>{M[end]=p;M.yet=M.yet.filter(q=>q!==p);then()};
+  if(isCpu(k))return set(M.yet[0]);
+  const title=M.wk[k]?"Who bats next?":end==="striker"?"Pick your opener (on strike)":"Pick the second opener";
+  el(`${board()}<h2>${side(k)==="You"?"":side(k)+": "}${title}</h2><div class="hand">${M.yet.map(p=>`<button class="pickc" data-p="${p.id}" aria-label="${p.n}">${card(M.teams[k],p,0)}</button>`).join("")}</div>`);
+  top0();on("[data-p]",b=>set(M.yet.find(p=>p.id===+b.dataset.p)));
+}
+function chooseBowler(){
+  const k=M.bowl,max=Math.max(1,Math.ceil(overs/(M.fmt==="test"?4:5))),free=M.sq[k].filter(p=>p.id!==M.last&&(M.used[p.id]||0)<max);
+  free.sort((a,b)=>b.v[1]-a.v[1]);
+  const set=p=>{M.bowler=p;M.used[p.id]=(M.used[p.id]||0)+1;M.log=[];ballScreen()};
+  if(isCpu(k))return set(rnd(free.slice(0,3)));
+  el(`${board()}<h2>${side(k)}: pick the bowler for over ${M.ball/6+1}</h2><div class="hand">${free.map(p=>`<button class="pickc" data-p="${p.id}" aria-label="${p.n}">${card(M.teams[k],p,1)}</button>`).join("")}</div>`);
+  top0();on("[data-p]",b=>set(free.find(p=>p.id===+b.dataset.p)));
+}
+function board(){
+  const k=M.bat,t=M.teams[k],left=M.balls-M.ball,need=M.target-M.score[k];
+  return `<div class="board" style="${vars(t)}"><div><span class="mute">${t.code} · ${side(k)}</span><big>${M.score[k]}/${M.wk[k]}</big></div><div class="right"><big class="ov">${M.ball/6|0}.${M.ball%6}</big><span class="mute">of ${overs} overs · ${FMT[M.fmt]}</span></div></div>
+  <p class="need">${M.target?"Need "+Math.max(0,need)+" from "+left+" balls":status()}</p>`;
+}
+function status(){
+  if(M.fmt!=="test")return "First innings. Set a big total.";
+  const d=M.total[M.bat]+M.score[M.bat]-M.total[M.bowl];
+  return "Innings "+(M.inn+1)+" of 4"+(M.inn?". "+(d>0?"Lead by "+d:d<0?"Trail by "+-d:"Scores level"):"");
+}
+const rec=(k,id)=>M.stats[k][id]||(M.stats[k][id]={r:0,b:0,w:0,c:0,ob:0});
+function mini(p,k,label){
+  const s=rec(k,p.id);
+  return `<div class="mini" style="${vars(M.teams[k])}"><div class="face">${art(M.teams[k],p)}</div><div><span class="mute">${label}</span><strong>${p.n}</strong><span>${label==="BOWLER"?s.w+"/"+s.c+" · BOWL "+p.v[1]:s.r+" ("+s.b+") · BAT "+p.v[0]}</span></div></div>`;
+}
+
+/* ---------- the animated ground ---------- */
+const last=n=>n.split(" ").slice(-1)[0];
+function figure(id,t,p,{bat=false,flip=false,scale=1}={}){
+  const photo=photos[p.n]||INTL.map(q=>photos[q.name+p.n]).find(Boolean);
+  return `<g id="${id}"><g transform="scale(${flip?-scale:scale},${scale})">
+  <ellipse cy="1" rx="18" ry="4" fill="#0005"/>
+  <path class="legB" d="M0 -30L-7 0" stroke="#e8ecf2" stroke-width="7" stroke-linecap="round"/><path class="legF" d="M0 -30L8 0" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+  <path d="M-10 -30L-9 -56Q0 -62 10 -56L9 -30Z" fill="${t.c1}" stroke="${t.c2}" stroke-width="2"/>
+  <circle cy="-69" r="10" fill="#d9a87c"/>${photo?`<clipPath id="c${id}"><circle cy="-69" r="11"/></clipPath><image href="${photo}" x="-13" y="-80" width="26" height="23" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${id})"/>`:`<path d="M-11 -71Q-10 -83 0 -82T11 -73L17 -71Z" fill="${t.c2}"/>`}
+  ${bat?`<path d="M0 -52L11 -40" stroke="#d9a87c" stroke-width="5" stroke-linecap="round"/><g class="bat" transform="translate(11,-40) rotate(10)"><path d="M0 0V10" stroke="#222" stroke-width="3"/><path d="M0 10V36" stroke="#e8c27e" stroke-width="7" stroke-linecap="round"/></g>`
+  :`<path d="M-4 -52L-10 -34" stroke="#d9a87c" stroke-width="5" stroke-linecap="round"/><g class="arm" transform="translate(4,-53) rotate(-20)"><path d="M0 0V24" stroke="#d9a87c" stroke-width="5" stroke-linecap="round"/></g>`}
+  </g></g>`;
+}
+const tag=(id,text,c)=>`<g id="${id}"><rect x="-34" y="-9" width="68" height="14" rx="7" fill="#000b" stroke="${c}"/><text y="1.5" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${text}</text></g>`;
+function scene(){
+  const b=M.teams[M.bat],f=M.teams[M.bowl],field=M.sq[M.bowl].filter(p=>p!==M.bowler);
+  const crowdDots=Array.from({length:90},(_,i)=>`<circle cx="${(i*53)%360+3}" cy="${8+(i*29)%34}" r="2.6" fill="${["#ffcc4d","#e8ecf2","#ff6b6b","#6bb8ff"][i%4]}" opacity=".7"/>`).join("");
+  return `<svg id="scene" viewBox="0 0 360 215" role="img" aria-label="${M.bowler.n} bowling to ${M.striker.n}">
+  <rect width="360" height="50" fill="#1a2340"/>${crowdDots}<rect y="46" width="360" height="6" fill="#fff"/>
+  <rect y="52" width="360" height="163" fill="#1f7f3f"/><path d="M0 80H360M0 118H360" stroke="#ffffff0d" stroke-width="20"/>
+  <path d="M22 160H338L352 196H8Z" fill="#cfa96d"/><path d="M82 160L76 196M286 160L292 196" stroke="#fff" stroke-width="2"/>
+  <g id="f1" transform="translate(190,102)">${figure("g1",f,field[0],{flip:true,scale:.55})}</g><g id="f2" transform="translate(320,112)">${figure("g2",f,field[1],{flip:true,scale:.6})}</g>
+  <circle cx="96" cy="142" r="13" fill="none" stroke="#ffcc4d" stroke-width="2.5" stroke-dasharray="5 4" id="zone"/>
+  <g id="stumps" stroke="#ffe7b0" stroke-width="3"><path d="M32 178V146M39 178V146M46 178V146"/></g>
+  <g id="non" transform="translate(300,168)">${figure("n1",b,M.other,{bat:true,flip:true,scale:.75})}</g>
+  <g id="bowler" transform="translate(352,184)">${figure("b1",f,M.bowler,{flip:true})}</g>
+  <g id="striker" transform="translate(70,184)">${figure("s1",b,M.striker,{bat:true,scale:1.08})}</g>
+  <circle id="ball" r="5" fill="#d3162c" stroke="#fff" stroke-width="1.5" cx="-20" cy="-20"/>
+  <g transform="translate(64,88)">${tag("t1",last(M.striker.n),b.c2)}</g><g transform="translate(316,200)">${tag("t2",last(M.bowler.n),f.c2)}</g>
+  </svg>`;
+}
+const $=q=>document.querySelector(q);
+const at=(sel,a,v)=>{const e=$(sel);if(e)e.setAttribute(a,v)};
+const move=(sel,x,y)=>at(sel,"transform",`translate(${x},${y})`);
+const ballAt=(x,y)=>{at("#ball","cx",x);at("#ball","cy",y)};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const swingBat=a=>at("#s1 .bat","transform",`translate(11,-40) rotate(${a})`);
+function legs(id,a){at(id+" .legF","d",`M0 -30L${8+a} 0`);at(id+" .legB","d",`M0 -30L${-7-a} 0`)}
+function tween(ms,fn){
+  return new Promise(done=>{const t0=performance.now();
+    const step=now=>{const t=Math.min(1,(now-t0)/ms);fn(t);if(t<1&&$("#scene"))requestAnimationFrame(step);else done()};
+    requestAnimationFrame(step)});
+}
+async function runUp(){
+  await tween(900,t=>{move("#bowler",lerp(352,282,t),184);legs("#b1",Math.sin(t*26)*11);swingBat(lerp(10,110,Math.min(1,t*1.6)))});
+  tone(200,.08,"sine",.12);
+  await tween(220,t=>at("#b1 .arm","transform",`translate(4,-53) rotate(${-20+340*t})`));
+}
+/* ball path: release, bounce, up to the bat at t=1; t>1 carries on to the stumps */
+function path(t){
+  if(t<.66){const u=t/.66;ballAt(lerp(268,150,u),lerp(104,182,u*u))}
+  else if(t<=1){const u=(t-.66)/.34;ballAt(lerp(150,96,u),lerp(182,142,u))}
+  else{const u=t-1;ballAt(96-u*190,142+u*80)}
+}
+const swing=()=>tween(150,t=>swingBat(lerp(110,-130,t)));
+
+async function faceBall(shot){
+  if($("#auto"))$("#auto").remove();
+  const batter=M.striker,bw=M.bowler;
+  let good=.085+(batter.v[0]-bw.v[1])*.0015;if(M.fire>=3)good*=1.35;
+  good=Math.min(.15,Math.max(.05,good))*1400;
+  const flight=Math.max(750,Math.min(1200,1150-(bw.v[1]-60)*8));
+  const ctl=$("#ctl");
+  ctl.innerHTML=`<p class="mute">Tap HIT when the ball reaches the gold ring</p><button class="big" id="tap">HIT!</button>`;
+  $("#scene").scrollIntoView({block:"nearest"});
+  let tapped=null,contact=null;
+  const tap=e=>{if(e)e.preventDefault();if(tapped!==null)return;tapped=performance.now();swing()};
+  const btn=$("#tap");btn.onpointerdown=tap;btn.onclick=tap;$("#scene").onpointerdown=tap;btn.focus({preventScroll:true});
+  await runUp();
+  contact=performance.now()+flight;
+  await new Promise(done=>{const step=now=>{
+    const t=1-(contact-now)/flight;
+    if((tapped!==null&&now>=Math.min(contact,tapped+60))||now>contact+good*2.2||!$("#scene"))return done();
+    path(t);requestAnimationFrame(step)};requestAnimationFrame(step)});
+  if($("#scene"))$("#scene").onpointerdown=null;
+  const d=tapped===null?1e9:Math.abs(tapped-contact);
+  play(shot,d<good*.45?"perfect":d<good?"good":d<good*2.2?"ok":"miss");
+}
+async function cpuFace(delivery,q){
+  if($("#auto"))$("#auto").remove();
+  $("#ctl").innerHTML="";$("#scene").scrollIntoView({block:"nearest"});
+  await runUp();
+  await tween(delivery==="slow"?1000:delivery==="yorker"?650:750,t=>{path(t);if(t>.85)swingBat(lerp(110,-130,(t-.85)/.15))});
+  cpuBat(delivery,q);
+}
+async function animateShot(out,how){
+  const from=[96,142];
+  if(out==="Wd"){await tween(400,t=>ballAt(lerp(96,-20,t),lerp(95,80,t)));return}
+  if(out==="W"&&how==="bowled"){
+    await tween(250,t=>ballAt(lerp(from[0],40,t),lerp(from[1],162,t)));tone(120,.3,"square",.2);
+    await tween(450,t=>{at("#stumps","transform",`translate(${-22*t},${-30*Math.sin(t*3.14)}) rotate(${-70*t},39,178)`);ballAt(40-30*t,162+14*t)});
+  }else if(out==="W"){
+    await tween(800,t=>{ballAt(lerp(from[0],196,t),lerp(from[1],62,t)-60*Math.sin(t*3.14));move("#f1",lerp(190,196,t),102-14*Math.max(0,t-.7)*3)});
+  }else if(out===6){
+    await tween(1100,t=>{ballAt(lerp(from[0],330,t),lerp(from[1],-25,t)-80*Math.sin(t*3.14));at("#ball","r",5+6*Math.sin(t*3.14))});
+  }else if(out===4){
+    await tween(750,t=>{ballAt(lerp(from[0],372,t),lerp(from[1],74,t)+Math.abs(Math.sin(t*16))*16*(1-t));move("#f2",320+10*t,112-20*t);legs("#g2",Math.sin(t*30)*11)});
+  }else if(out){
+    await tween(450,t=>ballAt(lerp(from[0],188,t),lerp(from[1],96,t)-20*Math.sin(t*3.14)));
+    await tween(650*Math.min(out,2),t=>{const u=out>1?1-Math.abs(1-2*t):t;move("#striker",lerp(70,292,u),184);move("#non",lerp(300,78,u),168);
+      legs("#s1",Math.sin(t*40)*11);legs("#n1",Math.sin(t*40)*11)});
+  }else{
+    await tween(500,t=>ballAt(lerp(from[0],150,t),lerp(from[1],184,t)));
+  }
+}
+
+function ballScreen(){
+  const human=!isCpu(M.bat),bowling=vs==="cpu"&&M.bat===1;
+  el(`${board()}<div class="vsrow">${mini(M.striker,M.bat,"BATTER")}${mini(M.bowler,M.bowl,"BOWLER")}</div>
+  <div class="ground" id="ground">${scene()}<div class="shout" id="shout" role="status">${M.fire>=3?"<small>🔥 ON FIRE</small>":""}</div></div>
+  <div class="over">${M.log.map(x=>`<i class="r${x}">${x}</i>`).join("")}</div>
+  <div id="ctl"></div><button class="wide" id="auto">Auto play this over</button><button class="wide" id="snd" aria-pressed="${sound}">Sound ${sound?"on":"off"}</button>`);
+  on("#auto",simOver);
+  on("#snd",b=>{sound=!sound;b.textContent="Sound "+(sound?"on":"off");b.setAttribute("aria-pressed",sound)});
+  if(human)controls(SHOTS,M.striker.n+" is facing. Choose a shot",shot=>faceBall(shot));
+  else if(bowling)controls({yorker:"Yorker",stock:"Good length",slow:"Slower ball"},M.bowler.n+" is bowling. Choose a delivery",d=>meter(d,(c,q)=>cpuFace(c,q)));
+}
+function controls(options,title,done){
+  $("#ctl").innerHTML=`<p class="mute">${title}</p><div class="row">${Object.entries(options).map(([k,l])=>`<button class="shot" data-k="${k}">${l}</button>`).join("")}</div>`;
+  app.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>done(b.dataset.k));
+}
+/* bowling accuracy meter */
+function meter(choice,done){
+  let half=.085+(M.bowler.v[1]-M.striker.v[0])*.0015;
+  if(choice==="yorker")half*=.65;
+  half=Math.min(.15,Math.max(.045,half));
+  const mid=.3+Math.random()*.4;
+  $("#ctl").innerHTML=`<p class="mute">Tap when the line is in the gold zone</p><div class="meter"><span class="zone near" style="left:${(mid-half*2.2)*100}%;width:${half*440}%"></span><span class="zone" style="left:${(mid-half)*100}%;width:${half*200}%"></span><span class="needle" id="needle"></span></div><button class="big" id="tap">BOWL!</button>`;
+  $("#ctl").scrollIntoView({block:"nearest"});
+  const needle=$("#needle"),t0=performance.now();let pos=0,hit=false;
+  const step=now=>{const x=((now-t0)/1300)%2;pos=x>1?2-x:x;needle.style.left=pos*100+"%";if(!hit&&needle.isConnected)raf=requestAnimationFrame(step)};
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(step);
+  const tap=e=>{if(e)e.preventDefault();if(hit)return;hit=true;cancelAnimationFrame(raf);
+    const d=Math.abs(pos-mid);done(choice,d<half*.4?"perfect":d<half?"good":d<half*2.2?"ok":"miss")};
+  const btn=$("#tap");btn.onpointerdown=tap;btn.onclick=tap;btn.focus({preventScroll:true});
+}
+function cpuBat(delivery,q){
+  if(delivery!=="slow"&&q==="miss"&&Math.random()<.3){M.score[M.bat]++;rec(M.bowl,M.bowler.id).c++;M.log.push("Wd");return after("WIDE +1","Wd",M.bowler.n+" misses the line.")}
+  const batter=M.striker,left=M.balls-M.ball,rate=M.target?(M.target-M.score[M.bat])/left*6:9;
+  const shot=rate>12?"big":rate<5?rnd(["safe","drive"]):rnd(["safe","drive","drive","big"]);
+  let r=Math.random()+(batter.v[0]-M.bowler.v[1])*.004;
+  r+={perfect:delivery==="yorker"?-.42:-.25,good:-.1,ok:.04,miss:.25}[q];
+  if(delivery==="slow"&&shot==="big")r-=.15;
+  play(shot,r>.82?"perfect":r>.5?"good":r>.2?"ok":"miss",true);
+}
+function play(shot,q,auto){
+  const batter=M.striker,bowler=M.bowler,k=M.bat,bs=rec(k,batter.id),ws=rec(M.bowl,bowler.id);
+  let out=roll(TABLE[shot][q]);
+  if(out==="W"&&auto&&Math.random()<({odi:.45,test:.65}[M.fmt]||0))out=0;
+  if(out==="W"&&M.fmt==="test"&&shot==="safe"&&Math.random()<.6)out=0;
+  if(out==="W"&&M.fmt==="odi"&&shot==="safe"&&Math.random()<.3)out=0;
+  if(out===4&&(q==="perfect"||q==="good")&&Math.random()<(batter.v[3]-80)/60)out=6;
+  const field=M.sq[M.bowl].reduce((a,p)=>a+p.v[2],0)/11;
+  if(out===4&&q!=="perfect"&&Math.random()<(field-78)/80)out=2;
+  M.ball++;bs.b++;ws.ob++;
+  M.fire=!auto&&(q==="perfect"||q==="good")&&out!=="W"?M.fire+1:0;
+  let text,talk,how;
+  if(out==="W"){
+    how=q==="miss"?"bowled":"caught";M.wk[k]++;ws.w++;M.log.push("W");text="OUT!";
+    const catcher=M.sq[M.bowl].filter(p=>p!==bowler)[0];
+    talk=batter.n+(how==="bowled"?" is bowled by "+bowler.n:" is caught by "+catcher.n+", bowled "+bowler.n);
+  }else{
+    M.score[k]+=out;bs.r+=out;ws.c+=out;M.log.push(out);
+    text=out===6?"SIX!":out===4?"FOUR!":out===0?"DOT":"+"+out;
+    talk=batter.n+": "+rnd(TALK[out]);
+  }
+  if(!auto&&q==="perfect")talk="Perfect timing. "+talk;if(!auto&&q==="miss")talk="Mistimed. "+talk;
+  if(out!=="W"){if(out){tone(1400,.08,"square",.2,200);if(out>=4){crowd(out===6?1.6:1,.5);tone(520,.3,"triangle",.08,1040)}}else tone(180,.12,"sine",.15)}
+  after(text,out,talk,how);
+}
+async function after(text,out,talk,how){
+  const k=M.bat,c=$("#ctl");c.innerHTML="";if($("#auto"))$("#auto").remove();
+  await animateShot(out,how);
+  if(!$("#scene"))return;
+  if(out==="W"){tone(300,.6,"sawtooth",.18,60);$("#ground").classList.add("fell");M.striker=null}
+  if(out===1){[M.striker,M.other]=[M.other,M.striker]}
+  $("#shout").innerHTML=`<span class="${out===6||out===4?"gold":out==="W"?"red":""}">${text}</span><small>${talk}</small>`;
+  const won=M.target&&M.score[k]>=M.target,end=won||M.ball>=M.balls||M.wk[k]>=10;
+  const overDone=!end&&M.ball>0&&M.ball%6===0&&out!=="Wd";
+  c.innerHTML=`<button class="big" id="nx">${end?(M.inn===M.n-1?"SEE RESULT":"END OF INNINGS"):out==="W"?"PICK NEXT BATTER":overDone?"NEXT OVER":"NEXT BALL"}</button>`;
+  $("#nx").onclick=()=>{
+    if(end)return endInnings();
+    needBatter(()=>{
+      if(overDone){[M.striker,M.other]=[M.other,M.striker];M.last=M.bowler.id;M.fire=0;return chooseBowler()}
+      ballScreen();top0();
+    });
+  };
+  $(".board big").textContent=M.score[k]+"/"+M.wk[k];$(".board .ov").textContent=(M.ball/6|0)+"."+M.ball%6;
+  $(".over").innerHTML=M.log.map(x=>`<i class="r${x}">${x}</i>`).join("");
+  if(M.fmt==="test"&&!M.target)$(".need").textContent=status();
+  if(M.target)$(".need").textContent="Need "+Math.max(0,M.target-M.score[k])+" from "+(M.balls-M.ball)+" balls";
+}
+function simOver(){
+  cancelAnimationFrame(raf);
+  const k=M.bat;let runs=0,wkts=0;
+  const done=()=>(M.target&&M.score[k]>=M.target)||M.ball>=M.balls||M.wk[k]>=10;
+  do{
+    const batter=M.striker,bs=rec(k,batter.id),ws=rec(M.bowl,M.bowler.id);
+    /* realistic per-ball odds for each format, shifted by batter against bowler */
+    const[wp,runOdds]={t20:[.055,[[0,.34],[1,.37],[2,.09],[4,.13],[6,.07]]],odi:[.025,[[0,.45],[1,.37],[2,.08],[4,.08],[6,.02]]],test:[.018,[[0,.62],[1,.24],[2,.06],[4,.075],[6,.005]]]}[M.fmt];
+    const edge=Math.min(2.5,Math.max(.4,1+(M.bowler.v[1]-batter.v[0])*.015));
+    const out=Math.random()<wp*edge?"W":roll(runOdds);
+    M.ball++;bs.b++;ws.ob++;
+    if(out==="W"){M.wk[k]++;ws.w++;wkts++;M.log.push("W");M.striker=null;if(M.wk[k]<10){M.striker=M.yet.shift()}}
+    else{M.score[k]+=out;bs.r+=out;ws.c+=out;runs+=out;M.log.push(out);if(out===1)[M.striker,M.other]=[M.other,M.striker]}
+  }while(!done()&&M.ball%6);
+  const end=done(),log=M.log.slice();
+  el(`${board()}<p class="msg">${M.bowler.n}: ${runs} runs, ${wkts} wicket${wkts===1?"":"s"}</p><div class="over">${log.map(x=>`<i class="r${x}">${x}</i>`).join("")}</div><button class="big" id="nx">${end?(M.inn===M.n-1?"SEE RESULT":"END OF INNINGS"):"NEXT OVER"}</button>`);
+  top0();
+  on("#nx",()=>{if(end)return endInnings();[M.striker,M.other]=[M.other,M.striker];M.last=M.bowler.id;M.fire=0;chooseBowler()});
+}
+function endInnings(){
+  M.total[M.bat]+=M.score[M.bat];
+  const inningsWin=M.n===4&&M.inn===2&&M.total[M.bat]<M.total[M.bowl];
+  if(M.inn===M.n-1||inningsWin)finish(inningsWin);else breakScreen();
+}
+function breakScreen(){
+  const done=M.bat,score=M.score[done]+"/"+M.wk[done];
+  M.inn++;
+  const k=M.inn%2?1-M.first:M.first,last=M.inn===M.n-1,need=M.total[1-k]-M.total[k]+1;
+  el(`<h1 style="margin-top:50px">${last?"Target <b>"+need+"</b>":"Innings <b>Break</b>"}</h1><p class="msg">${M.teams[done].name} made ${score}<br>${last?M.teams[k].name+" need "+need+" from "+M.balls+" balls":M.teams[k].name+" to bat next"}</p>${vs==="two"?'<p class="mute">Pass the phone to '+side(k)+'.</p>':""}<button class="big" id="go3">${isCpu(k)?"BOWL NOW":"BAT NOW"}</button>`);
+  top0();on("#go3",innings);
+}
+function finish(inningsWin){
+  const[a,b]=M.total,bat=M.bat,chased=M.target&&M.score[bat]>=M.target;
+  const draw=M.n===4&&!inningsWin&&!chased&&M.wk[bat]<10;
+  const w=draw||a===b&&!chased?null:a>b?0:1;
+  let best=null;
+  for(const k of[0,1])for(const p of M.sq[k]){const s=M.stats[k][p.id];if(!s)continue;
+    const v=s.r+s.w*22+(w===k?8:0);if(!best||v>best.v)best={p,k,s,v}}
+  const margin=draw?"Time ran out":w===null?"Scores level":chased?"Won by "+(10-M.wk[bat])+" wickets":inningsWin?"Won by an innings and "+Math.abs(a-b)+" runs":"Won by "+Math.abs(a-b)+" runs";
+  const s=best.s,line=[s.b?s.r+" runs off "+s.b:"",s.w?s.w+" wickets":""].filter(Boolean).join(" · ");
+  el(`<h1 style="margin-top:30px">${draw?"Match <b>Drawn</b>":w===null?"Match <b>Tied</b>":M.teams[w].name+" <b>Win!</b>"}</h1><p class="msg">${margin}<br>${M.teams[0].code} ${a} · ${M.teams[1].code} ${b}</p><h2 style="text-align:center">Player of the match</h2><div class="motm">${card(M.teams[best.k],best.p,null,"slam")}</div><p class="mute">${line}</p><button class="big" id="re">PLAY AGAIN</button><button id="h" class="wide">Change teams</button>`);
+  top0();crowd(2,.5);[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,"triangle",.12),i*140));
+  on("#re",startMatch);on("#h",()=>{home();top0()});
+}
+home();
+server("getPhotos").then(d=>{Object.assign(photos,d);if(document.getElementById("bulk"))gallery()},()=>{});
+</script>
+</body></html>
