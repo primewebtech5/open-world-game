@@ -13,7 +13,7 @@ header{display:flex;align-items:center;gap:12px;margin-bottom:8px}
 .mark{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#8b5cf6);display:grid;place-items:center;font-size:22px}
 h1{font-size:clamp(24px,5vw,36px);font-weight:900;letter-spacing:2px}
 .sub{color:var(--muted);margin:0 0 26px 54px;font-size:15px}
-.games{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.games{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
 .game{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:300px;padding:20px;border-radius:18px;overflow:hidden;border:1px solid var(--line);color:#fff;text-decoration:none;transition:transform .2s,box-shadow .2s}
 .game:hover{transform:translateY(-4px);box-shadow:0 14px 34px rgba(0,0,0,.5)}
 .game:active{transform:translateY(0)}
@@ -52,6 +52,14 @@ h1{font-size:clamp(24px,5vw,36px);font-weight:900;letter-spacing:2px}
 .goods{position:absolute;bottom:24px;left:18px;right:18px;display:flex;justify-content:space-around;font-size:22px}
 .coin{position:absolute;font-size:20px}
 .ground{position:absolute;left:0;right:0;bottom:0;height:30%;background:#3b1d0a}
+
+/* Cricket art */
+.cricket{background:linear-gradient(180deg,#38bdf8,#bae6fd 45%,#16a34a 45%,#15803d)}
+.pitch{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:34%;height:46%;background:#d6b46a;clip-path:polygon(18% 0,82% 0,100% 100%,0 100%)}
+.stump{position:absolute;bottom:34%;width:5px;height:46px;background:#f5e6b8;border-radius:2px}
+.bat{position:absolute;bottom:16%;left:20%;width:16px;height:80px;background:linear-gradient(90deg,#e8c27a,#c99a4b);border-radius:6px 6px 3px 3px;transform:rotate(28deg);border:2px solid #8a5a1d}
+.ball{position:absolute;top:30%;right:22%;width:26px;height:26px;border-radius:50%;background:#dc2626;box-shadow:inset -4px -4px 0 rgba(0,0,0,.25),0 0 18px rgba(255,255,255,.5)}
+.ball::after{content:"";position:absolute;left:3px;right:3px;top:50%;border-top:2px dashed #fff;transform:translateY(-1px)}
 
 @media (max-width:860px){
   .games{grid-template-columns:1fr}
@@ -115,6 +123,21 @@ h1{font-size:clamp(24px,5vw,36px);font-weight:900;letter-spacing:2px}
       <h2>MARKET</h2>
       <p>Buy parts, upgrades and gear for your vehicles.</p>
       <span class="play">🛒 OPEN</span>
+    </a>
+    <a class="game" href="cricket.html">
+      <div class="art cricket">
+        <div class="ball"></div>
+        <div class="pitch"></div>
+        <div class="stump" style="left:46%"></div>
+        <div class="stump" style="left:50%"></div>
+        <div class="stump" style="left:54%"></div>
+        <div class="bat"></div>
+      </div>
+      <div class="shade"></div>
+      <span class="tag">🏏 CARDS</span>
+      <h2>CRICKET</h2>
+      <p>Pick your players and battle team vs team.</p>
+      <span class="play">▶ PLAY</span>
     </a>
   </main>
 </div>
