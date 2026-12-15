@@ -78,6 +78,8 @@
   .newsItem a:hover { text-decoration:underline; }
   .thr { display:flex; align-items:center; gap:10px; margin:10px 0 4px; font-weight:600; }
   .thr select { padding:8px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:1rem; }
+  .pat { border-top:1px solid var(--border); padding:12px 0; }
+  .pat .row { margin-bottom:8px; }
 </style>
 </head>
 <body>
@@ -126,6 +128,13 @@
     <label id="giftLabel">GIFT Nifty % (only if not received)<input id="giftInput" type="number" step="0.01" placeholder="0.35"></label>
     <button id="saveBtn" type="button">Save for today</button>
   </div>
+</div>
+
+<div class="box" id="patBox">
+  <div class="row"><h2>📐 Chart Patterns (Nifty)</h2>
+    <label class="thr">Chart time frame <select id="tfSelect"><option value="5">5 minute</option><option value="15">15 minute</option></select></label></div>
+  <div id="patList"><p class="muted">Loading...</p></div>
+  <p class="muted">Patterns are found by fixed rules on finished candles. Many fail, so keep the stop-loss. Not advice.</p>
 </div>
 
 <div class="box" id="newsBox">
@@ -270,6 +279,18 @@ function renderNews(n, cal) {
     }).join("") || '<p class="muted">No high-impact event in the next 48 hours.</p>';
 }
 
+function renderPatterns(pt) {
+  const sel = $("tfSelect");
+  if (!pt) { $("patList").innerHTML = '<p class="muted">Patterns not received. Update the Apps Script.</p>'; return; }
+  if (document.activeElement !== sel) sel.value = String(pt.tf);
+  $("patList").innerHTML = pt.items.map(x => {
+    const c = x.side > 0 ? ["up","▲ BUY"] : ["down","▼ SELL"];
+    return `<div class="pat"><div class="row"><b>${esc(x.name)}</b><span class="badge ${c[0]}">${c[1]} · ${esc(x.status)}</span></div>
+      <div class="grid">${item("Entry", num(x.entry))}${item("Target", num(x.target))}${item("Stop-loss", num(x.sl))}${item("Risk : Reward", "1 : " + x.rr)}</div>
+      <div class="muted">${esc(x.note)} · candle ${esc(x.time)} · ${pt.tf} min chart</div></div>`;
+  }).join("") || '<p class="muted">No clear pattern on the latest candles. This is normal in a sideways market.</p>';
+}
+
 const num = v => Math.round(Number(v)).toLocaleString("en-IN");
 const item = (label, value) => `<div class="card"><div class="muted">${label}</div><div class="price">${value}</div></div>`;
 
@@ -307,6 +328,7 @@ function renderTrade(data, hasData) {
       : "") + item("Resistance", num(sig.r1)) + item("Support", num(sig.s1)));
   const missing = p.factors.filter(f => f.score === null).map(f => f.name);
   $("tradeNote").textContent = `Score ${p.score > 0 ? "+" : ""}${p.score} (BUY +${thr}, SELL -${thr}). ` +
+    (!open && (side ? p.plan : tent) && (side ? p.plan : tent).source ? `Levels from: ${(side ? p.plan : tent).source}. ` : "") +
     (p.agree ? `Factors agreeing ${p.agree.pro}%, against ${p.agree.against}%. ` : "") +
     (open ? `Open trade since ${open[1]}. ` : side ? "Not yet in the record book. " : "") +
     (!open && p.blocked && p.blocked.length ? `${p.rawSide > 0 ? "BUY" : "SELL"} blocked by: ${p.blocked.join(", ")}. ` : "") +
@@ -352,6 +374,7 @@ function render(data) {
   renderTrade(data, hasData);
   renderRecord(data.RECORD);
   renderNews(data.NEWS, data.CALENDAR);
+  renderPatterns(data.PATTERNS);
   $("errorBox").style.display = "none";
   $("updated").textContent = "Updated: " + new Date().toLocaleTimeString("en-IN") + " (every 5s)";
 }
@@ -420,6 +443,7 @@ $("themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme ==
 $("refreshBtn").onclick = () => refresh();
 $("newsAdd").onclick = () => { if ($("newsInput").value) refresh("?news=" + $("newsInput").value); };
 $("newsClear").onclick = () => refresh("?news=clear");
+$("tfSelect").onchange = e => refresh("?tf=" + e.target.value);
 $("saveBtn").onclick = () => {
   const q = [["pcr", $("pcrInput").value], ["gift", $("giftInput").value]]
     .filter(x => x[1] !== "").map(x => x[0] + "=" + encodeURIComponent(x[1])).join("&");
