@@ -76,6 +76,8 @@
   .newsItem .text { flex:1; min-width:0; overflow-wrap:anywhere; }
   .newsItem a { color:var(--text); text-decoration:none; font-weight:600; }
   .newsItem a:hover { text-decoration:underline; }
+  .thr { display:flex; align-items:center; gap:10px; margin:10px 0 4px; font-weight:600; }
+  .thr select { padding:8px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:1rem; }
 </style>
 </head>
 <body>
@@ -104,6 +106,10 @@
 
 <div class="box" id="filterBox">
   <h2>🛡️ Safety Filters (ON / OFF)</h2>
+  <label class="thr">Minimum score for BUY / SELL
+    <select id="thrSelect"><option>10</option><option>15</option><option>20</option><option>25</option><option>30</option><option>35</option><option>40</option></select>
+  </label>
+  <p class="muted">Lower = more signals but weaker ones. Higher = fewer, stronger signals. Check the Record Book before trusting a low number.</p>
   <div id="filterList"></div>
   <div class="row" id="newsRow">
     <label>Big news date (RBI, Fed, Budget, results)<input id="newsInput" type="date"></label>
@@ -226,10 +232,12 @@ function renderFilters(p) {
       `<label><input type="checkbox" id="f_${f.key}"><span class="info">${esc(f.name)}<br><span class="muted" id="d_${f.key}"></span></span><b id="s_${f.key}"></b></label>`).join("");
     list.forEach(f => $("f_" + f.key).onchange = e => refresh(`?opt=${f.key}:${e.target.checked ? 1 : 0}`));
   }
+  $("thrSelect").onchange = e => refresh("?thr=" + e.target.value);
+  if (document.activeElement !== $("thrSelect") && p.threshold) $("thrSelect").value = String(p.threshold);
   list.forEach(f => {
     $("f_" + f.key).checked = f.on;
     $("d_" + f.key).textContent = f.detail;
-    const s = !f.on ? ["none","OFF"] : !p.rawSide && f.key !== "news" && f.key !== "vix" ? ["side","WAITING"] : f.pass ? ["up","✔ PASS"] : ["down","✖ BLOCK"];
+    const s = !f.on ? ["none","OFF"] : !(p.rawSide || p.lean) && f.key !== "news" && f.key !== "vix" ? ["side","WAITING"] : f.pass ? ["up","✔ PASS"] : ["down","✖ BLOCK"];
     $("s_" + f.key).className = s[0];
     $("s_" + f.key).textContent = s[1];
   });
@@ -288,15 +296,22 @@ function renderTrade(data, hasData) {
 
   box.className = "box " + (side > 0 ? "up" : side < 0 ? "down" : "side");
   $("tradeText").textContent = side > 0 ? "BUY" : side < 0 ? "SELL" : "WAIT";
-  $("tradeDir").textContent = side > 0 ? "▲ Prediction: UP" : side < 0 ? "▼ Prediction: DOWN" : "◆ Prediction: NOT CLEAR";
+  const thr = p.threshold || 25, lean = p.lean || 0, tent = p.tentative;
+  const sgn = v => (v > 0 ? "+" : "") + v;
+  $("tradeDir").textContent = side > 0 ? "▲ Prediction: UP" : side < 0 ? "▼ Prediction: DOWN"
+    : lean ? `◆ NOT CONFIRMED: leaning ${lean > 0 ? "UP" : "DOWN"} (score ${sgn(p.score)}, needs ${lean > 0 ? "+" : "-"}${thr})` : "◆ Prediction: BALANCED";
   $("levels").innerHTML = item("Nifty now", num(price)) + (side && plan
     ? item("Entry", num(plan.entry)) + item("Target", num(plan.target)) + item("Stop-loss", num(plan.sl))
-    : item("Resistance", num(sig.r1)) + item("Support", num(sig.s1)));
+    : (lean && tent
+      ? item(`Tentative ${lean > 0 ? "BUY" : "SELL"} entry`, num(tent.entry)) + item("Tentative target", num(tent.target)) + item("Tentative stop-loss", num(tent.sl))
+      : "") + item("Resistance", num(sig.r1)) + item("Support", num(sig.s1)));
   const missing = p.factors.filter(f => f.score === null).map(f => f.name);
-  $("tradeNote").textContent = `Score ${p.score > 0 ? "+" : ""}${p.score} (BUY +25, SELL -25). ` +
+  $("tradeNote").textContent = `Score ${p.score > 0 ? "+" : ""}${p.score} (BUY +${thr}, SELL -${thr}). ` +
     (p.agree ? `Factors agreeing ${p.agree.pro}%, against ${p.agree.against}%. ` : "") +
     (open ? `Open trade since ${open[1]}. ` : side ? "Not yet in the record book. " : "") +
     (!open && p.blocked && p.blocked.length ? `${p.rawSide > 0 ? "BUY" : "SELL"} blocked by: ${p.blocked.join(", ")}. ` : "") +
+    (!open && !side && lean && p.leanBlocked && p.leanBlocked.length ? `Tentative plan would also be blocked by: ${p.leanBlocked.join(", ")}. ` : "") +
+    (!open && !side && lean ? "Tentative levels are NOT a signal and are not saved in the Record Book. " : "") +
     (missing.length ? "Not counted: " + missing.join(", ") + "." : "");
 }
 
