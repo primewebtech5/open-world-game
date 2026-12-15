@@ -65,6 +65,11 @@
   #scoreBox table { min-width:0; }
   #manual { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-top:12px; font-size:.85rem; }
   #manual input { display:block; margin-top:4px; padding:9px; width:200px; max-width:100%; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:1rem; }
+  #filterList label { display:flex; align-items:center; gap:10px; min-height:48px; border-bottom:1px solid var(--border); }
+  #filterList input { width:20px; height:20px; flex:none; }
+  #filterList .info { flex:1; min-width:0; }
+  #newsRow { justify-content:flex-start; margin-top:12px; font-size:.85rem; align-items:flex-end; }
+  #newsInput { display:block; margin-top:4px; padding:8px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); }
 </style>
 </head>
 <body>
@@ -90,6 +95,16 @@
 </div>
 
 <div class="box" id="errorBox"><div id="errorText"></div><a id="testLink" target="_blank" rel="noopener">Open the Apps Script link to check it</a></div>
+
+<div class="box" id="filterBox">
+  <h2>🛡️ Safety Filters (ON / OFF)</h2>
+  <div id="filterList"></div>
+  <div class="row" id="newsRow">
+    <label>Big news date (RBI, Fed, Budget, results)<input id="newsInput" type="date"></label>
+    <button id="newsAdd" type="button">Add date</button>
+    <button id="newsClear" type="button">Clear dates</button>
+  </div>
+</div>
 
 <div class="box" id="scoreBox">
   <h2>🧮 What is moving the signal</h2>
@@ -137,7 +152,7 @@ const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz-l6sERlsN_Ab9
 // weight = share in the overall signal. inverse = price up is bad for stocks.
 const SECTIONS = [
   { id:"india", title:"🇮🇳 Indian Market", weight:0.4, signal:["NIFTY","SENSEX","HDFCBANK","ICICIBANK","RELIANCE","INFY","TCS","BHARTIARTL","LT","ITC"],
-    keys:["GIFT","NIFTY","SENSEX","HDFCBANK","ICICIBANK","RELIANCE","INFY","TCS","BHARTIARTL","LT","ITC","USDINR"] },
+    keys:["GIFT","VIX","NIFTY","SENSEX","HDFCBANK","ICICIBANK","RELIANCE","INFY","TCS","BHARTIARTL","LT","ITC","USDINR"] },
   { id:"us", title:"🇺🇸 US Market", weight:0.25, keys:["DOWJONES","NASDAQ","SP500"] },
   { id:"asia", title:"🌏 Asian Market", weight:0.25, keys:["NIKKEI","HANGSENG","SHANGHAI","KOSPI"] },
   { id:"comm", title:"🛢️ Commodities (Crude, Gas, Gold, Silver)", weight:0.1, inverse:true, keys:["CRUDE","NATGAS","GOLD","SILVER"] }
@@ -146,7 +161,7 @@ const SECTIONS = [
 const NAMES = { GIFT:"GIFT Nifty", NIFTY:"Nifty 50", SENSEX:"Sensex", HDFCBANK:"HDFC Bank", ICICIBANK:"ICICI Bank", RELIANCE:"Reliance", INFY:"Infosys",
   TCS:"TCS", BHARTIARTL:"Bharti Airtel", LT:"L&amp;T", ITC:"ITC", USDINR:"USD / INR", DOWJONES:"Dow Jones", NASDAQ:"Nasdaq", SP500:"S&P 500",
   NIKKEI:"Nikkei (Japan)", HANGSENG:"Hang Seng (HK)", SHANGHAI:"Shanghai (China)", KOSPI:"Kospi (Korea)",
-  CRUDE:"Crude Oil ($)", NATGAS:"Natural Gas ($)", GOLD:"Gold ($/oz)", SILVER:"Silver ($/oz)" };
+  CRUDE:"Crude Oil ($)", NATGAS:"Natural Gas ($)", GOLD:"Gold ($/oz)", SILVER:"Silver ($/oz)", VIX:"India VIX" };
 
 const $ = id => document.getElementById(id);
 
@@ -188,12 +203,31 @@ function renderScores(list) {
   }).join("");
 }
 
+// rows are built once, then only updated, so a tap is never lost during refresh
+function renderFilters(p) {
+  const list = (p && p.filters) || [];
+  if (!list.length) { $("filterList").innerHTML = '<p class="muted">Update the Apps Script to get filters.</p>'; return; }
+  if (!$("f_" + list[0].key)) {
+    $("filterList").innerHTML = list.map(f =>
+      `<label><input type="checkbox" id="f_${f.key}"><span class="info">${esc(f.name)}<br><span class="muted" id="d_${f.key}"></span></span><b id="s_${f.key}"></b></label>`).join("");
+    list.forEach(f => $("f_" + f.key).onchange = e => refresh(`?opt=${f.key}:${e.target.checked ? 1 : 0}`));
+  }
+  list.forEach(f => {
+    $("f_" + f.key).checked = f.on;
+    $("d_" + f.key).textContent = f.detail;
+    const s = !f.on ? ["none","OFF"] : !p.rawSide && f.key !== "news" && f.key !== "vix" ? ["side","WAITING"] : f.pass ? ["up","✔ PASS"] : ["down","✖ BLOCK"];
+    $("s_" + f.key).className = s[0];
+    $("s_" + f.key).textContent = s[1];
+  });
+}
+
 const num = v => Math.round(Number(v)).toLocaleString("en-IN");
 const item = (label, value) => `<div class="card"><div class="muted">${label}</div><div class="price">${value}</div></div>`;
 
 function renderTrade(data, hasData) {
   const box = $("trade"), sig = data.SIGNAL, p = data.PREDICTION;
   renderScores(p ? p.factors : []);
+  renderFilters(p);
   $("indRows").innerHTML = !sig ? "" : sig.indicators.map(i => {
     const c = i.vote > 0 ? ["up","▲ BUY"] : i.vote < 0 ? ["down","▼ SELL"] : ["side","◆ NEUTRAL"];
     return `<tr><td>${esc(i.name)}</td><td>${esc(i.value)}</td><td class="${c[0]}"><b>${c[1]}</b></td></tr>`;
@@ -220,6 +254,7 @@ function renderTrade(data, hasData) {
   const missing = p.factors.filter(f => f.score === null).map(f => f.name);
   $("tradeNote").textContent = `Score ${p.score > 0 ? "+" : ""}${p.score} (BUY +25, SELL -25). ` +
     (open ? `Open trade since ${open[1]}. ` : side ? "Not yet in the record book. " : "") +
+    (!open && p.blocked && p.blocked.length ? `${p.rawSide > 0 ? "BUY" : "SELL"} blocked by: ${p.blocked.join(", ")}. ` : "") +
     (missing.length ? "Not counted: " + missing.join(", ") + "." : "");
 }
 
@@ -325,6 +360,8 @@ try { saved = localStorage.getItem("theme") || "dark"; } catch (e) {}
 setTheme(saved);
 $("themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 $("refreshBtn").onclick = () => refresh();
+$("newsAdd").onclick = () => { if ($("newsInput").value) refresh("?news=" + $("newsInput").value); };
+$("newsClear").onclick = () => refresh("?news=clear");
 $("saveBtn").onclick = () => {
   const q = [["pcr", $("pcrInput").value], ["gift", $("giftInput").value]]
     .filter(x => x[1] !== "").map(x => x[0] + "=" + encodeURIComponent(x[1])).join("&");
