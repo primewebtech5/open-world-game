@@ -70,6 +70,12 @@
   #filterList .info { flex:1; min-width:0; }
   #newsRow { justify-content:flex-start; margin-top:12px; font-size:.85rem; align-items:flex-end; }
   #newsInput { display:block; margin-top:4px; padding:8px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); }
+  #newsBox h2.sub { margin-top:16px; }
+  .newsItem { display:flex; gap:10px; padding:9px 0; border-bottom:1px solid var(--border); align-items:flex-start; }
+  .newsItem .tone { flex:none; width:1.4em; font-weight:800; text-align:center; }
+  .newsItem .text { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .newsItem a { color:var(--text); text-decoration:none; font-weight:600; }
+  .newsItem a:hover { text-decoration:underline; }
 </style>
 </head>
 <body>
@@ -114,6 +120,14 @@
     <label id="giftLabel">GIFT Nifty % (only if not received)<input id="giftInput" type="number" step="0.01" placeholder="0.35"></label>
     <button id="saveBtn" type="button">Save for today</button>
   </div>
+</div>
+
+<div class="box" id="newsBox">
+  <div class="row"><h2>🌐 Global News</h2><span class="badge none" id="newsBadge">NO DATA</span></div>
+  <div id="newsList"><p class="muted">Loading...</p></div>
+  <h2 class="sub">📅 High-impact events (next 48 hours, IST)</h2>
+  <div id="calList"><p class="muted">Loading...</p></div>
+  <p class="muted">Headlines are scored by simple word counting, so a score can be wrong. Open the headline to read it.</p>
 </div>
 
 <div class="box">
@@ -221,6 +235,33 @@ function renderFilters(p) {
   });
 }
 
+function timeAgo(t) {
+  const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+  return m < 60 ? m + " min ago" : Math.round(m / 60) + " h ago";
+}
+const toneOf = v => v > 0 ? ["up","▲"] : v < 0 ? ["down","▼"] : ["side","◆"];
+
+function renderNews(n, cal) {
+  const badge = $("newsBadge");
+  if (!n) {
+    badge.className = "badge none"; badge.textContent = "NO DATA";
+    $("newsList").innerHTML = '<p class="muted">News not received (feed busy or Apps Script not updated). It retries by itself.</p>';
+  } else {
+    const t = n.score === null ? ["none","NOT ENOUGH DATA"] : n.score > 0.2 ? ["up","▲ POSITIVE"] : n.score < -0.2 ? ["down","▼ NEGATIVE"] : ["side","◆ MIXED"];
+    badge.className = "badge " + t[0]; badge.textContent = t[1] + " (" + n.bull + " up / " + n.bear + " down of " + n.count + ")";
+    $("newsList").innerHTML = n.headlines.map(h => {
+      const c = toneOf(h.tone);
+      const title = /^https:\/\//.test(h.link) ? `<a href="${esc(h.link)}" target="_blank" rel="noopener noreferrer">${esc(h.title)}</a>` : esc(h.title);
+      return `<div class="newsItem"><span class="tone ${c[0]}">${c[1]}</span><div class="text">${title}<br><span class="muted">${esc(h.source)} · ${timeAgo(h.t)}</span></div></div>`;
+    }).join("") || '<p class="muted">No headlines</p>';
+  }
+  $("calList").innerHTML = !cal ? '<p class="muted">Event calendar not received. Your own news dates still work.</p>'
+    : cal.events.map(e => {
+      const when = new Date(e.t).toLocaleString("en-IN", { timeZone:"Asia/Kolkata", weekday:"short", day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit", hour12:false });
+      return `<div class="newsItem"><span class="tone down">!</span><div class="text"><b>${esc(e.ccy)}</b> ${esc(e.title)}<br><span class="muted">${when}</span></div></div>`;
+    }).join("") || '<p class="muted">No high-impact event in the next 48 hours.</p>';
+}
+
 const num = v => Math.round(Number(v)).toLocaleString("en-IN");
 const item = (label, value) => `<div class="card"><div class="muted">${label}</div><div class="price">${value}</div></div>`;
 
@@ -253,6 +294,7 @@ function renderTrade(data, hasData) {
     : item("Resistance", num(sig.r1)) + item("Support", num(sig.s1)));
   const missing = p.factors.filter(f => f.score === null).map(f => f.name);
   $("tradeNote").textContent = `Score ${p.score > 0 ? "+" : ""}${p.score} (BUY +25, SELL -25). ` +
+    (p.agree ? `Factors agreeing ${p.agree.pro}%, against ${p.agree.against}%. ` : "") +
     (open ? `Open trade since ${open[1]}. ` : side ? "Not yet in the record book. " : "") +
     (!open && p.blocked && p.blocked.length ? `${p.rawSide > 0 ? "BUY" : "SELL"} blocked by: ${p.blocked.join(", ")}. ` : "") +
     (missing.length ? "Not counted: " + missing.join(", ") + "." : "");
@@ -294,6 +336,7 @@ function render(data) {
 
   renderTrade(data, hasData);
   renderRecord(data.RECORD);
+  renderNews(data.NEWS, data.CALENDAR);
   $("errorBox").style.display = "none";
   $("updated").textContent = "Updated: " + new Date().toLocaleTimeString("en-IN") + " (every 5s)";
 }
