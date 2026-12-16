@@ -355,7 +355,7 @@ function showError(err) {
   $("errorText").textContent = "❌ Live data not loaded. " + why;
   $("testLink").href = APPS_SCRIPT_URL;
   $("errorBox").style.display = "block";
-  $("updated").textContent = "Not connected (retrying every 5s)";
+  $("updated").textContent = "Not connected (retrying every 2s)";
 }
 
 function render(data) {
@@ -376,7 +376,7 @@ function render(data) {
   renderNews(data.NEWS, data.CALENDAR);
   renderPatterns(data.PATTERNS);
   $("errorBox").style.display = "none";
-  $("updated").textContent = "Updated: " + new Date().toLocaleTimeString("en-IN") + " (every 5s)";
+  $("updated").textContent = "Updated: " + new Date().toLocaleTimeString("en-IN") + " (every 2s)";
 }
 
 let lastLive = null, busy = false;
@@ -450,7 +450,7 @@ $("saveBtn").onclick = () => {
   if (q) refresh("?" + q);
 };
 refresh();
-setInterval(() => refresh(), 5000);
+setInterval(() => refresh(), 2000);
 </script>
 </body>
 </html>
