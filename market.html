@@ -124,10 +124,15 @@
   <h2>🧮 What is moving the signal</h2>
   <div class="table-wrap"><table><thead><tr><th>Factor</th><th>Weight</th><th>Effect on Nifty</th></tr></thead><tbody id="scoreRows"></tbody></table></div>
   <div id="manual">
-    <label>PCR (Open Interest, from your broker)<input id="pcrInput" type="number" step="0.01" placeholder="1.05"></label>
+    <label>PCR (type only if Open Interest is not received)<input id="pcrInput" type="number" step="0.01" placeholder="1.05"></label>
     <label id="giftLabel">GIFT Nifty % (only if not received)<input id="giftInput" type="number" step="0.01" placeholder="0.35"></label>
     <button id="saveBtn" type="button">Save for today</button>
   </div>
+</div>
+
+<div class="box" id="oiBox">
+  <h2>📊 Open Interest (Nifty options)</h2>
+  <div id="oiBody"><p class="muted">Loading...</p></div>
 </div>
 
 <div class="box" id="patBox">
@@ -279,6 +284,18 @@ function renderNews(n, cal) {
     }).join("") || '<p class="muted">No high-impact event in the next 48 hours.</p>';
 }
 
+function renderOI(oi, p) {
+  if (!oi) {
+    $("oiBody").innerHTML = '<p class="muted">Open Interest not received (NSE often blocks Google servers; it retries every 10 minutes).' +
+      (p && p.pcr ? ` Using the PCR you typed: <b>${esc(p.pcr)}</b>.` : " Type the PCR from your broker app below to include it.") + "</p>";
+    return;
+  }
+  const bias = oi.pcr > 1.15 ? ["up","▲ Put writers dominate (supportive)"] : oi.pcr < 0.85 ? ["down","▼ Call writers dominate (heavy)"] : ["side","◆ Balanced"];
+  $("oiBody").innerHTML = `<div class="grid">${item("PCR", esc(oi.pcr))}${item("Resistance (max Call OI)", num(oi.resistance))}${item("Support (max Put OI)", num(oi.support))}${item("Max pain", num(oi.maxPain))}</div>
+    <p class="${bias[0]}"><b>${bias[1]}</b></p>
+    <p class="muted">Expiry ${esc(oi.expiry)}${p && p.pcrSource === "typed by you" ? ". The score is using the PCR you typed." : ""}</p>`;
+}
+
 function renderPatterns(pt) {
   const sel = $("tfSelect");
   if (!pt) { $("patList").innerHTML = '<p class="muted">Patterns not received. Update the Apps Script.</p>'; return; }
@@ -375,6 +392,7 @@ function render(data) {
   renderRecord(data.RECORD);
   renderNews(data.NEWS, data.CALENDAR);
   renderPatterns(data.PATTERNS);
+  renderOI(data.OI, data.PREDICTION);
   $("errorBox").style.display = "none";
   $("updated").textContent = "Updated: " + new Date().toLocaleTimeString("en-IN") + " (every 2s)";
 }
