@@ -97,7 +97,7 @@
 <div id="ticker"></div>
 
 <div class="box none" id="trade">
-  <div class="muted">NIFTY PREDICTION (GIFT + 8 stocks + indicators + OI + global + commodities + USD/INR)</div>
+  <div class="muted">NIFTY RULE-BASED BIAS (GIFT + 8 stocks + indicators + OI + global + commodities + USD/INR)</div>
   <div id="tradeText">CHECKING...</div>
   <div id="tradeDir"></div>
   <div class="grid" id="levels"></div>
@@ -151,13 +151,14 @@
 </div>
 
 <div class="box">
-  <h2>📒 Record Book</h2>
+  <h2>📒 Record Book (paper signals)</h2>
   <div class="grid" id="stats"></div>
   <div class="table-wrap"><table><thead><tr><th>Date / Time</th><th>Signal</th><th>Entry</th><th>Target</th><th>SL</th><th>Remarks</th><th>Points</th></tr></thead><tbody id="recordRows"></tbody></table></div>
 </div>
 
 <div class="box" id="indBox">
-  <h2>📈 10 Indicators (Nifty, daily chart)</h2>
+  <h2>📈 10 Indicators (Nifty, finished daily candles)</h2>
+  <p class="muted" id="indDate"></p>
   <div class="table-wrap"><table><thead><tr><th>Indicator</th><th>Value</th><th>Signal</th></tr></thead><tbody id="indRows"></tbody></table></div>
 </div>
 
@@ -178,7 +179,7 @@
   </div>
 </div>
 
-<p class="muted">Signals and levels are calculated by fixed rules from past prices. They can be wrong. This is not a prediction or investment advice. Always use a stop-loss.</p>
+<p class="muted">No system can be 100% accurate. Signals and levels are fixed-rule calculations from delayed or unofficial data, not guaranteed predictions or investment advice. Record Book results are paper signals before charges and slippage; past results do not guarantee future returns. Always use a stop-loss.</p>
 
 <script>
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz-l6sERlsN_Ab9wrFtI-JYJfD4WbxybwVMX7MI3BPTTTwRFAdcME_UVJ-Ox1vep76M/exec";
@@ -231,23 +232,26 @@ function card(data, key) {
 }
 
 function renderScores(list) {
-  $("scoreRows").innerHTML = list.map(f => {
+  $("scoreRows").innerHTML = (list || []).map(f => {
     const c = f.score === null ? ["none","No data"] : f.score > 0.2 ? ["up","▲ UP"] : f.score < -0.2 ? ["down","▼ DOWN"] : ["side","◆ FLAT"];
-    return `<tr><td>${esc(f.name)}</td><td>${f.weight}%</td><td class="${c[0]}"><b>${c[1]}</b></td></tr>`;
+    const availability = f.availability === undefined ? "" : ` <span class="muted">(${Math.round(f.availability * 100)}% data)</span>`;
+    return `<tr><td>${esc(f.name)}</td><td>${f.weight}%${availability}</td><td class="${c[0]}"><b>${c[1]}</b></td></tr>`;
   }).join("");
 }
 
-// rows are built once, then only updated, so a tap is never lost during refresh
+// Rows are rebuilt when the server schema changes, then only updated, so a tap is never lost during refresh.
 function renderFilters(p) {
+  $("thrSelect").onchange = e => refresh("?thr=" + e.target.value);
+  if (document.activeElement !== $("thrSelect") && p && p.threshold) $("thrSelect").value = String(p.threshold);
   const list = (p && p.filters) || [];
-  if (!list.length) { $("filterList").innerHTML = '<p class="muted">Update the Apps Script to get filters.</p>'; return; }
-  if (!$("f_" + list[0].key)) {
+  if (!list.length) { $("filterList").innerHTML = '<p class="muted">Update the Apps Script to get filters.</p>'; $("filterList").dataset.keys = ""; return; }
+  const signature = list.map(f => f.key).join("|");
+  if ($("filterList").dataset.keys !== signature) {
     $("filterList").innerHTML = list.map(f =>
       `<label><input type="checkbox" id="f_${f.key}"><span class="info">${esc(f.name)}<br><span class="muted" id="d_${f.key}"></span></span><b id="s_${f.key}"></b></label>`).join("");
+    $("filterList").dataset.keys = signature;
     list.forEach(f => $("f_" + f.key).onchange = e => refresh(`?opt=${f.key}:${e.target.checked ? 1 : 0}`));
   }
-  $("thrSelect").onchange = e => refresh("?thr=" + e.target.value);
-  if (document.activeElement !== $("thrSelect") && p.threshold) $("thrSelect").value = String(p.threshold);
   list.forEach(f => {
     $("f_" + f.key).checked = f.on;
     $("d_" + f.key).textContent = f.detail;
@@ -271,14 +275,14 @@ function renderNews(n, cal) {
   } else {
     const t = n.score === null ? ["none","NOT ENOUGH DATA"] : n.score > 0.2 ? ["up","▲ POSITIVE"] : n.score < -0.2 ? ["down","▼ NEGATIVE"] : ["side","◆ MIXED"];
     badge.className = "badge " + t[0]; badge.textContent = t[1] + " (" + n.bull + " up / " + n.bear + " down of " + n.count + ")";
-    $("newsList").innerHTML = n.headlines.map(h => {
+    $("newsList").innerHTML = (n.headlines || []).map(h => {
       const c = toneOf(h.tone);
       const title = /^https:\/\//.test(h.link) ? `<a href="${esc(h.link)}" target="_blank" rel="noopener noreferrer">${esc(h.title)}</a>` : esc(h.title);
       return `<div class="newsItem"><span class="tone ${c[0]}">${c[1]}</span><div class="text">${title}<br><span class="muted">${esc(h.source)} · ${timeAgo(h.t)}</span></div></div>`;
     }).join("") || '<p class="muted">No headlines</p>';
   }
   $("calList").innerHTML = !cal ? '<p class="muted">Event calendar not received. Your own news dates still work.</p>'
-    : cal.events.map(e => {
+    : (cal.events || []).map(e => {
       const when = new Date(e.t).toLocaleString("en-IN", { timeZone:"Asia/Kolkata", weekday:"short", day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit", hour12:false });
       return `<div class="newsItem"><span class="tone down">!</span><div class="text"><b>${esc(e.ccy)}</b> ${esc(e.title)}<br><span class="muted">${when}</span></div></div>`;
     }).join("") || '<p class="muted">No high-impact event in the next 48 hours.</p>';
@@ -300,7 +304,7 @@ function renderPatterns(pt) {
   const sel = $("tfSelect");
   if (!pt) { $("patList").innerHTML = '<p class="muted">Patterns not received. Update the Apps Script.</p>'; return; }
   if (document.activeElement !== sel) sel.value = String(pt.tf);
-  $("patList").innerHTML = pt.items.map(x => {
+  $("patList").innerHTML = (pt.items || []).map(x => {
     const c = x.side > 0 ? ["up","▲ BUY"] : ["down","▼ SELL"];
     return `<div class="pat"><div class="row"><b>${esc(x.name)}</b><span class="badge ${c[0]}">${c[1]} · ${esc(x.status)}</span></div>
       <div class="grid">${item("Entry", num(x.entry))}${item("Target", num(x.target))}${item("Stop-loss", num(x.sl))}${item("Risk : Reward", "1 : " + x.rr)}</div>
@@ -308,7 +312,11 @@ function renderPatterns(pt) {
   }).join("") || '<p class="muted">No clear pattern on the latest candles. This is normal in a sideways market.</p>';
 }
 
-const num = v => Math.round(Number(v)).toLocaleString("en-IN");
+const num = v => {
+  if (v === null || v === undefined || v === "") return "--";
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.round(n).toLocaleString("en-IN") : "--";
+};
 const item = (label, value) => `<div class="card"><div class="muted">${label}</div><div class="price">${value}</div></div>`;
 
 function renderTrade(data, hasData) {
@@ -319,39 +327,60 @@ function renderTrade(data, hasData) {
     const c = i.vote > 0 ? ["up","▲ BUY"] : i.vote < 0 ? ["down","▼ SELL"] : ["side","◆ NEUTRAL"];
     return `<tr><td>${esc(i.name)}</td><td>${esc(i.value)}</td><td class="${c[0]}"><b>${c[1]}</b></td></tr>`;
   }).join("");
+  $("indDate").textContent = sig && sig.dataDate ? "Indicators, ATR and pivot levels use finished sessions through " + sig.dataDate + "." : "";
+
+  const rows = data.RECORD && data.RECORD.rows ? data.RECORD.rows : [];
+  const open = rows.find(r => r[6] === "OPEN");
+  const price = data.NIFTY && data.NIFTY.price !== undefined ? data.NIFTY.price : sig ? sig.price : null;
+
+  // An open paper trade keeps its fixed levels even if a fresh prediction cannot be built.
+  if (open) {
+    const side = open[2] === "BUY" ? 1 : -1;
+    box.className = "box " + (side > 0 ? "up" : "down");
+    $("tradeText").textContent = side > 0 ? "BUY" : "SELL";
+    $("tradeDir").textContent = "Open paper trade since " + open[0] + " " + open[1];
+    $("levels").innerHTML = item("Nifty now", num(price)) + item("Entry", num(open[3])) + item("Target", num(open[4])) + item("Stop-loss", num(open[5])) +
+      (sig ? item("Resistance", num(sig.r1)) + item("Support", num(sig.s1)) : "");
+    $("tradeNote").textContent = "These entry, target and stop-loss levels are fixed for the open record. " +
+      (p && p.score !== null ? `Current new-signal score ${p.score}; it does not change this open trade. ` : "A fresh score is unavailable; the open record remains unchanged. ") +
+      "Exits are checked on finished one-minute candles; if both target and SL occur in one candle, SL is recorded.";
+    return;
+  }
+
   if (!sig || !p || p.score === null) {
     box.className = "box none";
     $("tradeText").textContent = "NO SIGNAL";
-    $("tradeDir").textContent = hasData ? "Prediction not received. Update the Apps Script." : "Live data is not available";
+    $("tradeDir").textContent = p && p.coverage !== undefined ? `Not enough core data for a score (coverage ${p.coverage}%).` : hasData ? "Prediction not received. Update the Apps Script." : "Live data is not available";
     $("levels").innerHTML = ""; $("tradeNote").textContent = "";
     return;
   }
-  // an open trade in the record book keeps its own fixed levels
-  const open = data.RECORD && data.RECORD.rows.find(r => r[6] === "OPEN");
-  const side = open ? (open[2] === "BUY" ? 1 : -1) : p.side;
-  const plan = open ? { entry:open[3], target:open[4], sl:open[5] } : p.plan;
-  const price = data.NIFTY ? data.NIFTY.price : sig.price;
 
+  const side = p.side, plan = p.plan;
   box.className = "box " + (side > 0 ? "up" : side < 0 ? "down" : "side");
   $("tradeText").textContent = side > 0 ? "BUY" : side < 0 ? "SELL" : "WAIT";
   const thr = p.threshold || 25, lean = p.lean || 0, tent = p.tentative;
   const sgn = v => (v > 0 ? "+" : "") + v;
-  $("tradeDir").textContent = side > 0 ? "▲ Prediction: UP" : side < 0 ? "▼ Prediction: DOWN"
-    : lean ? `◆ NOT CONFIRMED: leaning ${lean > 0 ? "UP" : "DOWN"} (score ${sgn(p.score)}, needs ${lean > 0 ? "+" : "-"}${thr})` : "◆ Prediction: BALANCED";
-  $("levels").innerHTML = item("Nifty now", num(price)) + (side && plan
-    ? item("Entry", num(plan.entry)) + item("Target", num(plan.target)) + item("Stop-loss", num(plan.sl))
-    : (lean && tent
-      ? item(`Tentative ${lean > 0 ? "BUY" : "SELL"} entry`, num(tent.entry)) + item("Tentative target", num(tent.target)) + item("Tentative stop-loss", num(tent.sl))
-      : "") + item("Resistance", num(sig.r1)) + item("Support", num(sig.s1)));
-  const missing = p.factors.filter(f => f.score === null).map(f => f.name);
+  $("tradeDir").textContent = side > 0 ? "▲ Rule-based bias: UP" : side < 0 ? "▼ Rule-based bias: DOWN"
+    : p.eligible === false ? `◆ WAIT: data coverage ${p.coverage}% is below the ${p.minCoverage}% minimum`
+    : p.rawSide ? `◆ ${p.rawSide > 0 ? "BUY" : "SELL"} BLOCKED by safety filters`
+    : lean ? `◆ NOT CONFIRMED: leaning ${lean > 0 ? "UP" : "DOWN"} (score ${sgn(p.score)}, needs ${lean > 0 ? "+" : "-"}${thr})` : "◆ Rule-based bias: BALANCED";
+
+  let html = item("Nifty now", num(price));
+  if (side && plan) html += item("Entry", num(plan.entry)) + item("Target", num(plan.target)) + item("Stop-loss", num(plan.sl));
+  else if (!p.rawSide && lean && tent) html += item(`Tentative ${lean > 0 ? "BUY" : "SELL"} entry`, num(tent.entry)) + item("Tentative target", num(tent.target)) + item("Tentative stop-loss", num(tent.sl));
+  html += item("Resistance", num(sig.r1)) + item("Support", num(sig.s1));
+  $("levels").innerHTML = html;
+
+  const missing = p.factors.filter(f => f.score === null && (f.availability === undefined || f.availability < 1)).map(f => f.name);
   $("tradeNote").textContent = `Score ${p.score > 0 ? "+" : ""}${p.score} (BUY +${thr}, SELL -${thr}). ` +
-    (!open && (side ? p.plan : tent) && (side ? p.plan : tent).source ? `Levels from: ${(side ? p.plan : tent).source}. ` : "") +
+    (p.coverage !== undefined ? `Data coverage ${p.coverage}% (minimum ${p.minCoverage}%). ` : "") +
+    ((side ? plan : !p.rawSide ? tent : null) && (side ? plan : tent).source ? `Levels from: ${(side ? plan : tent).source}. ` : "") +
     (p.agree ? `Factors agreeing ${p.agree.pro}%, against ${p.agree.against}%. ` : "") +
-    (open ? `Open trade since ${open[1]}. ` : side ? "Not yet in the record book. " : "") +
-    (!open && p.blocked && p.blocked.length ? `${p.rawSide > 0 ? "BUY" : "SELL"} blocked by: ${p.blocked.join(", ")}. ` : "") +
-    (!open && !side && lean && p.leanBlocked && p.leanBlocked.length ? `Tentative plan would also be blocked by: ${p.leanBlocked.join(", ")}. ` : "") +
-    (!open && !side && lean ? "Tentative levels are NOT a signal and are not saved in the Record Book. " : "") +
-    (missing.length ? "Not counted: " + missing.join(", ") + "." : "");
+    (side ? "Not yet in the record book. " : "") +
+    (p.blocked && p.blocked.length ? `${p.rawSide > 0 ? "BUY" : "SELL"} blocked by: ${p.blocked.join(", ")}. ` : "") +
+    (!side && !p.rawSide && lean && p.leanBlocked && p.leanBlocked.length ? `Tentative plan would also be blocked by: ${p.leanBlocked.join(", ")}. ` : "") +
+    (!side && !p.rawSide && lean ? "Tentative levels are NOT a signal and are not saved in the Record Book. " : "") +
+    (missing.length ? "Missing or partial: " + missing.join(", ") + "." : "");
 }
 
 function renderRecord(rec) {
@@ -359,20 +388,21 @@ function renderRecord(rec) {
   const s = rec.stats;
   $("stats").innerHTML = item("Target hit rate", s.rate === null ? "-" : s.rate + "%") + item("Target hit", s.hit) +
     item("SL hit", s.sl) + item("Not achieved", s.missed) + item("Net points", num(s.points));
-  $("recordRows").innerHTML = rec.rows.map(r => {
+  $("recordRows").innerHTML = (rec.rows || []).map(r => {
     const c = r[6] === "TARGET HIT" ? "up" : r[6] === "SL HIT" ? "down" : "side";
     return `<tr><td>${esc(r[0])} ${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td><td class="${c}"><b>${esc(r[6])}</b></td><td>${esc(r[9])}</td></tr>`;
   }).join("") || '<tr><td colspan="7">No trades yet</td></tr>';
 }
 
 function showError(err) {
-  const why = err.name === "TypeError" ? "The browser could not reach the Apps Script. Check that deployment access is set to Anyone."
+  const why = err.name === "AbortError" ? "The Apps Script request timed out. It will retry automatically."
+    : err.name === "TypeError" ? "The browser could not reach the Apps Script. Check that deployment access is set to Anyone."
     : err.name === "SyntaxError" ? "The Apps Script sent an error or login page instead of data. Check permission and deployment."
     : err.message;
   $("errorText").textContent = "❌ Live data not loaded. " + why;
   $("testLink").href = APPS_SCRIPT_URL;
   $("errorBox").style.display = "block";
-  $("updated").textContent = "Not connected (retrying every 2s)";
+  $("updated").textContent = "Not connected (retrying every 5s)";
 }
 
 function render(data) {
@@ -393,33 +423,49 @@ function render(data) {
   renderNews(data.NEWS, data.CALENDAR);
   renderPatterns(data.PATTERNS);
   renderOI(data.OI, data.PREDICTION);
-  $("errorBox").style.display = "none";
-  $("updated").textContent = "Updated: " + new Date().toLocaleTimeString("en-IN") + " (every 2s)";
+
+  const built = data.builtAt ? new Date(data.builtAt) : null;
+  if (data.STALE) {
+    $("errorText").textContent = "⚠️ Fresh data build failed. Showing the last good data" + (built ? " from " + built.toLocaleString("en-IN") : "") + ". New paper trades are blocked.";
+    $("testLink").href = APPS_SCRIPT_URL;
+    $("errorBox").style.display = "block";
+    $("tradeNote").textContent += " ⚠️ STALE DATA: do not treat this as a fresh signal.";
+  } else {
+    $("errorBox").style.display = "none";
+  }
+  $("updated").textContent = (data.STALE ? "STALE · " : "") + "Data built: " + (built ? built.toLocaleTimeString("en-IN") : "unknown") +
+    " · Screen: " + new Date().toLocaleTimeString("en-IN") + " (every 5s)";
 }
 
-let lastLive = null, busy = false;
+let lastLive = null, busy = false, requestId = 0;
 async function refresh(query) {
-  if (busy && !query) return; // the previous request is still running
+  if (busy && typeof query !== "string") return; // the previous automatic request is still running
+  const id = ++requestId;
   busy = true;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30000);
   try {
-    const res = await fetch(APPS_SCRIPT_URL + (typeof query === "string" ? query : ""));
+    const res = await fetch(APPS_SCRIPT_URL + (typeof query === "string" ? query : ""), { signal:controller.signal, cache:"no-store" });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
     if (!Object.keys(NAMES).some(k => pctOf(data, k) !== null)) throw new Error("No usable data");
+    if (id !== requestId) return; // a newer setting/request already finished
     lastLive = new Date();
     render(data);
   } catch (err) {
+    if (id !== requestId) return;
     console.error(err);
     if (lastLive) {
       // keep the last real prices on screen
-      $("updated").textContent = "⚠️ Update failed. Last live: " + lastLive.toLocaleTimeString("en-IN");
+      $("updated").textContent = "⚠️ Update failed. Last response: " + lastLive.toLocaleTimeString("en-IN");
       $("tradeNote").textContent = "⚠️ OLD SIGNAL: the last update failed. Do not trade on it.";
       return;
     }
     render({});
     showError(err);
   } finally {
-    busy = false;
+    clearTimeout(timeout);
+    if (id === requestId) busy = false;
   }
 }
 
@@ -468,7 +514,8 @@ $("saveBtn").onclick = () => {
   if (q) refresh("?" + q);
 };
 refresh();
-setInterval(() => refresh(), 2000);
+setInterval(() => refresh(), 5000);
 </script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b40bdb097c97f2',t:'MTc5NzQ5MDc3OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b40bdb097c97f2',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
