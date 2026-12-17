@@ -3,73 +3,96 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pro Market Command Center</title>
+<title>Market Terminal</title>
 <style>
-  :root { --bg:#0b0e14; --card:#151a24; --border:#252d3d; --text:#e2e8f0; --muted:#94a3b8; --green:#10b981; --red:#ef4444; --amber:#f59e0b; --accent:#3b82f6; }
-  :root[data-theme="light"] { --bg:#f4f6fa; --card:#ffffff; --border:#d9dee8; --text:#111827; --muted:#5b6475; --green:#047857; --red:#c81e1e; --amber:#a16207; --accent:#2563eb; }
+  :root { --bg:#05080e; --card:#0b111b; --card2:#101826; --border:#1a2535; --text:#d5dde9; --muted:#7d8ba1; --up:#3d9bff; --down:#ff4d5a; --amber:#f5a623; --accent:#3d9bff; --up-bg:rgba(61,155,255,.13); --down-bg:rgba(255,77,90,.13); }
+  :root[data-theme="light"] { --bg:#eef1f6; --card:#ffffff; --card2:#f6f8fb; --border:#d5dce8; --text:#0f1724; --muted:#586377; --up:#1565d8; --down:#cf2434; --amber:#a15c00; --accent:#1565d8; --up-bg:rgba(21,101,216,.10); --down-bg:rgba(207,36,52,.10); }
   * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',system-ui,sans-serif; }
-  body { background:var(--bg); color:var(--text); padding:16px; max-width:1100px; margin:0 auto; }
-  .box { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:14px; }
+  body { background:var(--bg); color:var(--text); padding:10px 12px 28px; max-width:1500px; margin:0 auto; }
+  .mono, .tprice, .price, #clock, .tk .tp, .tk .tc, .tchg, td, th { font-variant-numeric:tabular-nums; }
+  .tprice, .price, #clock, .tk .tp, .tk .tc, .tchg { font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace; }
+  .box { background:var(--card); border:1px solid var(--border); border-radius:6px; padding:12px 14px; margin-bottom:12px; }
   .row { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
-  h1 { font-size:1.25rem; }
-  h2 { font-size:1.05rem; }
-  .muted { color:var(--muted); font-size:.85rem; }
-  button { background:var(--accent); color:#fff; border:0; padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:600; }
-  .badge { padding:5px 12px; border-radius:20px; border:1px solid currentColor; font-weight:700; font-size:.85rem; white-space:nowrap; }
-  .up { color:var(--green); } .down { color:var(--red); } .side { color:var(--amber); } .none { color:var(--muted); }
-  #overall, #trade { border-width:2px; text-align:center; padding:20px; }
-  #tradeText { font-size:2.6rem; font-weight:800; margin:6px 0; }
-  #tradeDir { font-size:1.15rem; font-weight:700; }
-  #trade .card, #trade .muted { color:var(--text); }
-  #indBox table { min-width:0; }
-  #overallText { font-size:1.8rem; font-weight:800; margin:6px 0; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-top:12px; }
-  .card { border:1px solid var(--border); border-radius:10px; padding:12px; }
-  .price { font-size:1.25rem; font-weight:700; margin:6px 0 2px; }
-  .table-wrap { overflow-x:auto; }
-  table { width:100%; min-width:560px; border-collapse:collapse; margin-top:10px; font-size:.88rem; }
-  th,td { text-align:left; padding:9px; border-bottom:1px solid var(--border); }
-  th { color:var(--muted); }
-  #ticker { margin-bottom:14px; }
-  #errorBox { display:none; border-color:var(--red); color:var(--red); font-weight:600; }
-  #testLink { color:var(--accent); }
-  #tradeText, .price, #testLink { overflow-wrap:anywhere; }
-  #tradeNote { margin-top:10px; }
-  #indRows td:last-child { white-space:nowrap; }
-  @media (max-width:600px) {
-    body { padding:8px; }
-    .box { padding:12px; margin-bottom:10px; }
-    h1 { font-size:1.1rem; }
-    body > .box.row > .row { width:100%; }
-    #updated { width:100%; }
-    button { flex:1; min-height:44px; }
-    #overall, #trade { padding:14px 10px; }
-    #tradeText { font-size:2.2rem; }
-    .grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-    .card { padding:10px; }
-    .price { font-size:1.1rem; }
-    th, td { padding:8px 4px; }
-    /* checklist: each row becomes a card, no sideways scrolling */
-    #checklist table { min-width:0; }
-    #checklist thead { display:none; }
-    #checklist tr, #checklist td { display:block; }
-    #checklist tr { border:1px solid var(--border); border-radius:10px; padding:8px; margin-bottom:8px; }
-    #checklist td { border:0; padding:3px 4px; }
-    #checklist td:nth-child(3)::before { content:"Bullish 🟢: "; font-weight:700; color:var(--green); }
-    #checklist td:nth-child(4)::before { content:"Bearish 🔴: "; font-weight:700; color:var(--red); }
-  }
+  h2 { font-size:.8rem; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); }
+  .muted { color:var(--muted); font-size:.82rem; }
+  button { background:var(--accent); color:#fff; border:0; padding:8px 14px; border-radius:5px; cursor:pointer; font-weight:700; }
+  button:hover { opacity:.9; }
+  .badge { padding:4px 11px; border-radius:4px; border:1px solid currentColor; font-weight:700; font-size:.8rem; white-space:nowrap; }
+  .up { color:var(--up); } .down { color:var(--down); } .side { color:var(--amber); } .none { color:var(--muted); }
+
+  /* top bar */
+  .topbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:var(--card); border:1px solid var(--border); border-radius:6px; padding:9px 14px; margin-bottom:8px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.16em; font-size:.95rem; }
+  .brand .sub { font-weight:600; letter-spacing:.08em; font-size:.68rem; color:var(--muted); }
+  .live-dot { height:9px; width:9px; background:var(--up); border-radius:50%; display:inline-block; animation:pulse 1.4s infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; box-shadow:0 0 0 0 rgba(61,155,255,.6); } 50% { opacity:.45; box-shadow:0 0 0 6px rgba(61,155,255,0); } }
+  .tools { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
   #clockBox { text-align:right; }
-  #clock { font-size:1rem; font-weight:700; font-variant-numeric:tabular-nums; }
-  #clockDate { font-size:.72rem; }
-  @media (max-width:600px) { #clockBox { margin-left:auto; } #updated { order:-1; } }
-  #scoreBox table { min-width:0; }
+  #clock { font-size:1.05rem; font-weight:700; }
+  #clockDate { font-size:.7rem; }
+
+  /* moving ticker */
+  #tickerBar { overflow:hidden; white-space:nowrap; background:var(--card); border:1px solid var(--border); border-radius:6px; margin-bottom:12px; }
+  .track { display:flex; width:max-content; animation:tickerMove 60s linear infinite; will-change:transform; }
+  #tickerBar:hover .track { animation-play-state:paused; }
+  @keyframes tickerMove { to { transform:translateX(-50%); } }
+  .tk { display:inline-flex; align-items:baseline; gap:8px; padding:9px 18px; border-right:1px solid var(--border); font-size:.9rem; }
+  .tk b { font-size:.74rem; letter-spacing:.05em; color:var(--muted); }
+  .tk .tp { font-weight:700; color:var(--text); }
+  .tk.up .tc { color:var(--up); } .tk.down .tc { color:var(--down); } .tk.none .tc { color:var(--muted); }
+  @media (prefers-reduced-motion:reduce) { .track { animation:none; } #tickerBar { overflow-x:auto; } }
+
+  /* flash when a price changes */
+  @keyframes flashUp { from { background-color:rgba(61,155,255,.6); } }
+  @keyframes flashDown { from { background-color:rgba(255,77,90,.6); } }
+  .flash-up { animation:flashUp 1.1s ease-out; }
+  .flash-down { animation:flashDown 1.1s ease-out; }
+
+  /* market tiles */
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(168px,1fr)); gap:8px; margin-top:10px; }
+  .tile { position:relative; background:var(--card2); border:1px solid var(--border); border-left:3px solid var(--muted); border-radius:5px; padding:9px 10px 8px; overflow:hidden; }
+  .tile.up { border-left-color:var(--up); background-image:linear-gradient(180deg,var(--up-bg),transparent); }
+  .tile.down { border-left-color:var(--down); background-image:linear-gradient(180deg,var(--down-bg),transparent); }
+  .tname { display:flex; justify-content:space-between; gap:6px; font-size:.74rem; color:var(--muted); font-weight:600; }
+  .tsym { opacity:.65; letter-spacing:.04em; font-size:.66rem; }
+  .tprice { font-size:1.3rem; font-weight:700; margin:5px 0 2px; color:var(--text); overflow-wrap:anywhere; }
+  .tchg { font-size:.8rem; font-weight:700; }
+  .spark { position:absolute; right:8px; top:30px; width:54px; height:22px; opacity:.9; }
+  .tile.up .spark { color:var(--up); } .tile.down .spark { color:var(--down); }
+
+  /* signal box */
+  #trade { border-width:1px; border-top:3px solid var(--muted); text-align:center; padding:18px 14px; }
+  #trade.up { border-top-color:var(--up); } #trade.down { border-top-color:var(--down); } #trade.side { border-top-color:var(--amber); }
+  #tradeText { font-size:2.8rem; font-weight:800; margin:4px 0; letter-spacing:.06em; }
+  #tradeDir { font-size:1.05rem; font-weight:700; }
+  #trade .card, #trade .muted { color:var(--text); }
+  #tradeNote { margin-top:10px; }
+  #tradeText, .price, #testLink { overflow-wrap:anywhere; }
+
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-top:12px; }
+  .card { border:1px solid var(--border); border-radius:6px; padding:10px 12px; background:var(--card2); text-align:left; }
+  .price { font-size:1.2rem; font-weight:700; margin:5px 0 2px; }
+
+  .panels { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr)); gap:12px; align-items:start; }
+  .panels .box { margin-bottom:0; }
+  .panels .wide { grid-column:1 / -1; }
+
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; min-width:520px; border-collapse:collapse; margin-top:10px; font-size:.86rem; }
+  th, td { text-align:left; padding:8px 9px; border-bottom:1px solid var(--border); }
+  th { color:var(--muted); font-size:.74rem; text-transform:uppercase; letter-spacing:.06em; }
+  #indBox table, #scoreBox table { min-width:0; }
+  #indRows td:last-child { white-space:nowrap; }
+  #errorBox { display:none; border-color:var(--down); color:var(--down); font-weight:600; }
+  #testLink { color:var(--accent); }
+
   #manual { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-top:12px; font-size:.85rem; }
-  #manual input { display:block; margin-top:4px; padding:9px; width:200px; max-width:100%; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:1rem; }
+  #manual input { display:block; margin-top:4px; padding:9px; width:200px; max-width:100%; border-radius:5px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:1rem; }
   #filterList label { display:flex; align-items:center; gap:10px; min-height:48px; border-bottom:1px solid var(--border); }
   #filterList input { width:20px; height:20px; flex:none; }
   #filterList .info { flex:1; min-width:0; }
   #newsRow { justify-content:flex-start; margin-top:12px; font-size:.85rem; align-items:flex-end; }
-  #newsInput { display:block; margin-top:4px; padding:8px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); }
+  #newsInput { display:block; margin-top:4px; padding:8px; border-radius:5px; border:1px solid var(--border); background:var(--bg); color:var(--text); }
   #newsBox h2.sub { margin-top:16px; }
   .newsItem { display:flex; gap:10px; padding:9px 0; border-bottom:1px solid var(--border); align-items:flex-start; }
   .newsItem .tone { flex:none; width:1.4em; font-weight:800; text-align:center; }
@@ -77,24 +100,48 @@
   .newsItem a { color:var(--text); text-decoration:none; font-weight:600; }
   .newsItem a:hover { text-decoration:underline; }
   .thr { display:flex; align-items:center; gap:10px; margin:10px 0 4px; font-weight:600; }
-  .thr select { padding:8px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:1rem; }
+  .thr select { padding:8px; border-radius:5px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:1rem; }
   .pat { border-top:1px solid var(--border); padding:12px 0; }
   .pat .row { margin-bottom:8px; }
+
+  @media (max-width:600px) {
+    body { padding:6px; }
+    .box { padding:11px; margin-bottom:10px; }
+    .brand .sub { display:none; }
+    .tools { width:100%; justify-content:space-between; }
+    #updated { width:100%; order:-1; }
+    button { flex:1; min-height:42px; }
+    #trade { padding:14px 10px; }
+    #tradeText { font-size:2.2rem; }
+    .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .tprice { font-size:1.08rem; }
+    .spark { width:40px; top:28px; }
+    .grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .price { font-size:1.08rem; }
+    th, td { padding:8px 4px; }
+    #checklist table { min-width:0; }
+    #checklist thead { display:none; }
+    #checklist tr, #checklist td { display:block; }
+    #checklist tr { border:1px solid var(--border); border-radius:6px; padding:8px; margin-bottom:8px; }
+    #checklist td { border:0; padding:3px 4px; }
+    #checklist td:nth-child(3)::before { content:"Bullish 🔵: "; font-weight:700; color:var(--up); }
+    #checklist td:nth-child(4)::before { content:"Bearish 🔴: "; font-weight:700; color:var(--down); }
+  }
 </style>
 </head>
 <body>
 
-<div class="box row">
-  <h1>📊 Live Market Command Center</h1>
-  <div class="row">
+<header class="topbar">
+  <div class="brand"><span class="live-dot"></span> MARKET TERMINAL <span class="sub">NIFTY · GLOBAL · COMMODITIES</span></div>
+  <div class="tools">
     <div id="clockBox"><div id="clock">--:--:--</div><div class="muted" id="clockDate"></div></div>
     <span class="muted" id="updated">Loading...</span>
     <button id="themeBtn" type="button">☀️ White</button>
     <button id="refreshBtn" type="button">🔄 Refresh</button>
   </div>
-</div>
+</header>
 
-<div id="ticker"></div>
+<div id="tickerBar" aria-label="Live prices"><div class="track" id="tickerTrack"></div></div>
 
 <div class="box none" id="trade">
   <div class="muted">NIFTY RULE-BASED BIAS (GIFT + 8 stocks + indicators + OI + global + commodities + USD/INR)</div>
@@ -106,6 +153,9 @@
 
 <div class="box" id="errorBox"><div id="errorText"></div><a id="testLink" target="_blank" rel="noopener">Open the Apps Script link to check it</a></div>
 
+<div id="sections"></div>
+
+<div class="panels">
 <div class="box" id="filterBox">
   <h2>🛡️ Safety Filters (ON / OFF)</h2>
   <label class="thr">Minimum score for BUY / SELL
@@ -150,7 +200,7 @@
   <p class="muted">Headlines are scored by simple word counting, so a score can be wrong. Open the headline to read it.</p>
 </div>
 
-<div class="box">
+<div class="box wide">
   <h2>📒 Record Book (paper signals)</h2>
   <div class="grid" id="stats"></div>
   <div class="table-wrap"><table><thead><tr><th>Date / Time</th><th>Signal</th><th>Entry</th><th>Target</th><th>SL</th><th>Remarks</th><th>Points</th></tr></thead><tbody id="recordRows"></tbody></table></div>
@@ -162,13 +212,13 @@
   <div class="table-wrap"><table><thead><tr><th>Indicator</th><th>Value</th><th>Signal</th></tr></thead><tbody id="indRows"></tbody></table></div>
 </div>
 
-<div id="sections"></div>
+</div>
 
 <div class="box" id="checklist">
   <h2>📋 Trading Checklist (8:30 AM to 9:30 AM)</h2>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Time</th><th>What to check</th><th>Bullish 🟢 rule</th><th>Bearish 🔴 rule</th></tr></thead>
+      <thead><tr><th>Time</th><th>What to check</th><th>Bullish 🔵 rule</th><th>Bearish 🔴 rule</th></tr></thead>
       <tbody>
         <tr><td><b>8:30 AM</b></td><td>US (Dow / Nasdaq) and Asian markets</td><td>Closed or trading positive (+)</td><td>Closed or trading negative (-)</td></tr>
         <tr><td><b>8:35 AM</b></td><td>Crude Oil, Natural Gas, Gold, Silver</td><td>Negative (-) / cheaper</td><td>Up sharply (+2% to 3%)</td></tr>
@@ -221,14 +271,72 @@ function average(list) {
   return list.length ? list.reduce((a, b) => a + b, 0) / list.length : null;
 }
 
+// ---------- Terminal look: tiles, flash, tiny charts, moving ticker ----------
+const fmt = v => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n.toLocaleString("en-IN", { minimumFractionDigits:2, maximumFractionDigits:2 }) : "--";
+};
+const prevPrice = {}, history = {}, flash = {};
+// remembers the last price, so a tile or ticker item flashes when the price changed since the last update
+function trackPrices(data) {
+  Object.keys(NAMES).forEach(k => {
+    const n = parseFloat(data[k] && data[k].price);
+    flash[k] = 0;
+    if (!Number.isFinite(n)) return;
+    if (prevPrice[k] !== undefined && n !== prevPrice[k]) flash[k] = n > prevPrice[k] ? 1 : -1;
+    prevPrice[k] = n;
+    const h = history[k] || (history[k] = []);
+    if (!h.length || h[h.length - 1] !== n) { h.push(n); if (h.length > 40) h.shift(); }
+  });
+}
+function spark(key) {
+  const h = history[key];
+  if (!h || h.length < 2) return "";
+  const lo = Math.min(...h), hi = Math.max(...h), span = hi - lo || 1;
+  const pts = h.map((v, i) => (i / (h.length - 1) * 60 + 1).toFixed(1) + "," + (20 - (v - lo) / span * 18).toFixed(1)).join(" ");
+  return `<svg class="spark" viewBox="0 0 62 22" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
 function card(data, key) {
-  const pct = pctOf(data, key);
-  const price = data[key] && data[key].price;
+  const pct = pctOf(data, key), raw = data[key] && data[key].price, n = parseFloat(raw);
   const cls = pct === null ? "none" : pct >= 0 ? "up" : "down";
-  const change = pct === null ? "No data" : (pct >= 0 ? "▲ +" : "▼ ") + pct.toFixed(2) + "%";
-  return `<div class="card"><div class="muted">${NAMES[key]}</div>
-    <div class="price">${price === undefined || price === "" ? "--" : esc(price)}</div>
-    <div class="${cls}"><b>${change}</b></div></div>`;
+  let chg = "No data";
+  if (pct !== null) {
+    const diff = Number.isFinite(n) ? n - n / (1 + pct / 100) : null;
+    chg = `${pct >= 0 ? "▲" : "▼"} ${diff === null ? "" : (diff >= 0 ? "+" : "-") + fmt(Math.abs(diff)) + " "}(${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)`;
+  }
+  const fl = flash[key] ? (flash[key] > 0 ? " flash-up" : " flash-down") : "";
+  return `<div class="tile ${cls}${fl}"><div class="tname"><span>${NAMES[key]}</span><span class="tsym">${key}</span></div>
+    <div class="tprice">${Number.isFinite(n) ? fmt(n) : (raw ? esc(raw) : "--")}</div><div class="tchg ${cls}">${chg}</div>${spark(key)}</div>`;
+}
+
+// the top line of moving prices; edit TICKER_SPEED (pixels per second) to make it slower or faster
+const TICKER_SPEED = 120;
+const TICKER = [["NIFTY","NIFTY 50"],["SENSEX","SENSEX"],["GIFT","GIFT NIFTY"],["VIX","INDIA VIX"],["HDFCBANK","HDFC BANK"],["ICICIBANK","ICICI BANK"],
+  ["RELIANCE","RELIANCE"],["INFY","INFOSYS"],["TCS","TCS"],["BHARTIARTL","AIRTEL"],["LT","L&T"],["ITC","ITC"],["USDINR","USD/INR"],
+  ["DOWJONES","DOW JONES"],["NASDAQ","NASDAQ"],["SP500","S&P 500"],["NIKKEI","NIKKEI"],["HANGSENG","HANG SENG"],["SHANGHAI","SHANGHAI"],["KOSPI","KOSPI"],
+  ["CRUDE","CRUDE OIL"],["NATGAS","NAT GAS"],["GOLD","GOLD"],["SILVER","SILVER"]];
+let tickerTimed = false;
+function setTickerSpeed() {
+  const track = $("tickerTrack");
+  track.style.animationDuration = Math.max(10, track.scrollWidth / 2 / TICKER_SPEED) + "s";
+}
+function buildTicker() {
+  const one = TICKER.map(([k, label]) => `<span class="tk none" data-k="${k}"><b>${esc(label)}</b><span class="tp">--</span><span class="tc"></span></span>`).join("");
+  $("tickerTrack").innerHTML = one + one; // two copies make the loop seamless
+  setTickerSpeed();
+}
+// only the text and colours change, so the movement never restarts
+function updateTicker(data) {
+  TICKER.forEach(([k]) => {
+    const pct = pctOf(data, k), n = parseFloat(data[k] && data[k].price);
+    document.querySelectorAll(`#tickerTrack [data-k="${k}"]`).forEach(el => {
+      el.className = "tk " + (pct === null ? "none" : pct >= 0 ? "up" : "down");
+      el.querySelector(".tp").textContent = Number.isFinite(n) ? fmt(n) : "--";
+      el.querySelector(".tc").textContent = pct === null ? "" : (pct >= 0 ? "▲ +" : "▼ ") + pct.toFixed(2) + "%";
+      if (flash[k]) { void el.offsetWidth; el.classList.add(flash[k] > 0 ? "flash-up" : "flash-down"); }
+    });
+  });
+  if (!tickerTimed && Object.keys(NAMES).some(k => pctOf(data, k) !== null)) { tickerTimed = true; setTickerSpeed(); }
 }
 
 function renderScores(list) {
@@ -407,6 +515,8 @@ function showError(err) {
 
 function render(data) {
   let hasData = false;
+  trackPrices(data);
+  updateTicker(data);
 
   $("sections").innerHTML = SECTIONS.map(s => {
     const values = (s.signal || s.keys).map(k => pctOf(data, k)).filter(v => v !== null);
@@ -415,7 +525,7 @@ function render(data) {
     const sig = classify(score);
     if (score !== null) hasData = true;
     return `<div class="box"><div class="row"><h2>${s.title}</h2><span class="badge ${sig.cls}">${sig.text}</span></div>
-      <div class="grid">${s.keys.map(k => card(data, k)).join("")}</div></div>`;
+      <div class="tiles">${s.keys.map(k => card(data, k)).join("")}</div></div>`;
   }).join("");
 
   renderTrade(data, hasData);
@@ -469,27 +579,10 @@ async function refresh(query) {
   }
 }
 
-function loadTicker(theme) {
-  const symbols = [
-    ["BSE:SENSEX","Sensex"], ["FOREXCOM:DJI","Dow Jones"], ["FOREXCOM:NSXUSD","Nasdaq 100"], ["INDEX:NKY","Nikkei"],
-    ["TVC:USOIL","Crude Oil"], ["CAPITALCOM:NATURALGAS","Natural Gas"], ["TVC:GOLD","Gold"], ["TVC:SILVER","Silver"], ["FX_IDC:USDINR","USD/INR"]
-  ].map(([proName, title]) => ({ proName, title }));
-  const wrap = document.createElement("div");
-  wrap.className = "tradingview-widget-container";
-  wrap.innerHTML = '<div class="tradingview-widget-container__widget"></div>';
-  const script = document.createElement("script");
-  script.src = "https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js";
-  script.async = true;
-  script.textContent = JSON.stringify({ symbols, showSymbolLogo:true, isTransparent:false, displayMode:"adaptive", colorTheme:theme, locale:"en" });
-  wrap.appendChild(script);
-  $("ticker").replaceChildren(wrap);
-}
-
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   $("themeBtn").textContent = theme === "dark" ? "☀️ White" : "🌙 Black";
   try { localStorage.setItem("theme", theme); } catch (e) {}
-  loadTicker(theme);
 }
 
 function tick() {
@@ -499,6 +592,7 @@ function tick() {
 }
 tick();
 setInterval(tick, 1000);
+buildTicker();
 
 let saved = "dark";
 try { saved = localStorage.getItem("theme") || "dark"; } catch (e) {}
@@ -516,6 +610,5 @@ $("saveBtn").onclick = () => {
 refresh();
 setInterval(() => refresh(), 5000);
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b40bdb097c97f2',t:'MTc5NzQ5MDc3OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b40bdb097c97f2',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
