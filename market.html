@@ -544,7 +544,8 @@ function render(data) {
     $("errorBox").style.display = "none";
   }
   $("updated").textContent = (data.STALE ? "STALE · " : "") + "Data built: " + (built ? built.toLocaleTimeString("en-IN") : "unknown") +
-    " · Screen: " + new Date().toLocaleTimeString("en-IN") + " (every 5s)";
+    " · Screen: " + new Date().toLocaleTimeString("en-IN") + " (every 5s)" +
+    (data.LIVE === true ? " · ALL PRICES LIVE" : data.LIVE === false ? " · only Nifty is live, other prices refresh every minute" : "");
 }
 
 let lastLive = null, busy = false, requestId = 0;
