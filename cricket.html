@@ -86,6 +86,13 @@ button[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px 
 .motm{width:180px;margin:0 auto}
 @media(prefers-reduced-motion:reduce){.coin,.shout span,.ground.fell{animation:none!important}}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;background:#fff;color:#111;border:3px solid var(--gold);border-radius:12px;padding:12px;text-align:center;font:700 17px var(--body)}
+#bar{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;max-width:680px;margin:0 auto;padding:10px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+#bar button{font-size:13px;padding:6px 10px}
+.tie{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}.tie.me{border-color:var(--gold);box-shadow:0 0 14px #ffcc4d44}
+.tt{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;font:700 22px/1.1 var(--head);text-transform:uppercase}
+.tt span{display:flex;align-items:center;gap:6px;min-width:0}.tt span:last-child{justify-content:flex-end;text-align:right}.tt b{color:var(--gold)}
+.tie .mute{font-size:14px;margin:4px 0 0}
+.trophy{font-size:96px;text-align:center;animation:slam .5s ease-out}
 .pin{width:100%;font:700 16px var(--body);padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);margin-bottom:10px}
 .gallery input,.bulk input{position:absolute;opacity:0;width:1px;height:1px}
 .bulk{display:block;text-align:center;margin-top:12px;padding:12px;border:1px solid var(--gold);border-radius:10px;cursor:pointer}
@@ -93,6 +100,7 @@ button[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px 
 </style>
 </head><body>
 
+<div id="bar"></div>
 <main id="app"></main>
 <script>
 const INTL=[
@@ -139,7 +147,7 @@ let league="intl",T=INTL;
 const STATS=["BAT","BOWL","FIELD","POWER"],FULL=["Batting","Bowling","Fielding","Power"];
 const app=document.getElementById("app");
 let photos={},adminPin="";try{adminPin=localStorage.getItem("takkar-pin")||""}catch(e){}
-let kind="match",fmt="t20",overs=2,xi=[[],[]],filter="ALL",pick=[null,null],vs="cpu",G=null,galleryTeam=0;
+let tsize=4,kind="match",fmt="t20",overs=2,xi=[[],[]],filter="ALL",pick=[null,null],vs="cpu",G=null,galleryTeam=0;
 function el(html){app.innerHTML=html}
 const top0=()=>scrollTo(0,0);
 const on=(sel,fn)=>app.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
@@ -160,19 +168,21 @@ function card(t,p,stat=null,cls=""){
   return `<div class="cw" style="${vars(t)}"><div class="card ${tier(p.o)} ${cls}"><div class="in"><div class="pic">${art(t,p)}<span class="ovr">${p.o}<small>${p.r}</small></span><span class="code">${t.code}</span></div><div class="name">${p.n}</div><div class="stats">${STATS.map((s,i)=>`<div class="stat ${stat===i?"on":""}"><span>${s}</span><strong>${p.v[i]}</strong></div>`).join("")}</div><div class="era">${league==="ipl"?"IPL 2015":"2001–2025"}</div></div></div></div>`;
 }
 function home(){
-  const y=scrollY;
+  TN=null;const y=scrollY;
   const grid=n=>`<div class="teams">${T.map((t,i)=>`<button data-side="${n}" data-t="${i}" aria-pressed="${pick[n]===i}" ${pick[1-n]===i?'disabled style="opacity:.3"':""}><span class="dot" style="${vars(t)}"></span>${t.name}</button>`).join("")}</div>`;
   el(`<h1>Cricket Card <b>Takkar</b></h1><p class="mute">${league==="ipl"?"The eight IPL teams of 2015":"International players of 2001–2025"}. 11 vs 11.</p>
   <div class="row" style="margin-top:12px"><button data-l="intl" aria-pressed="${league==="intl"}">International</button><button data-l="ipl" aria-pressed="${league==="ipl"}">National (IPL 2015)</button></div>
-  <h2>Game</h2><div class="row"><button data-kind="match" aria-pressed="${kind==="match"}">🏏 Live Match</button><button data-kind="clash" aria-pressed="${kind==="clash"}">Card Clash</button></div>
-  ${kind!=="match"?"":`${league==="intl"?`<div class="row" style="margin-top:8px">${Object.keys(FMT).map(f=>`<button data-f="${f}" aria-pressed="${fmt===f}">${FMT[f]}</button>`).join("")}</div>`:""}<div class="row" style="margin-top:8px">${OVERS[fmt].map(o=>`<button data-o="${o}" aria-pressed="${overs===o}">${o} overs</button>`).join("")}</div>${fmt==="test"?'<p class="mute">Two innings each. Overs are per innings. Unfinished chase is a draw.</p>':""}`}
-  <h2>Players</h2><div class="row"><button data-vs="cpu" aria-pressed="${vs==="cpu"}">Vs Computer</button><button data-vs="two" aria-pressed="${vs==="two"}">2 Players, 1 phone</button></div>
-  <h2>${vs==="cpu"?"Your team":"Player 1 team"}</h2>${grid(0)}<h2>${vs==="cpu"?"Opponent team":"Player 2 team"}</h2>${grid(1)}
-  <button class="big" id="go" ${pick.includes(null)?"disabled":""}>PICK MY XI</button>
-  <button id="gal" class="wide">All players and photos</button>`);
+  <h2>Game</h2><div class="row"><button data-kind="match" aria-pressed="${kind==="match"}">🏏 Live Match</button><button data-kind="tournament" aria-pressed="${kind==="tournament"}">🏆 Tournament</button><button data-kind="clash" aria-pressed="${kind==="clash"}">Card Clash</button></div>
+  ${kind==="tournament"?`<div class="row" style="margin-top:8px">${[4,8].map(n=>`<button data-n="${n}" aria-pressed="${tsize===n}">${n} teams</button>`).join("")}</div><p class="mute">Knockout. Win every match to lift the trophy.</p>`:""}${kind==="clash"?"":`${league==="intl"?`<div class="row" style="margin-top:8px">${Object.keys(FMT).filter(f=>kind==="match"||f!=="test").map(f=>`<button data-f="${f}" aria-pressed="${fmt===f}">${FMT[f]}</button>`).join("")}</div>`:""}<div class="row" style="margin-top:8px">${OVERS[fmt].map(o=>`<button data-o="${o}" aria-pressed="${overs===o}">${o} overs</button>`).join("")}</div>${fmt==="test"?'<p class="mute">Two innings each. Overs are per innings. Unfinished chase is a draw.</p>':""}`}
+  ${kind==="tournament"?"":`<h2>Players</h2><div class="row"><button data-vs="cpu" aria-pressed="${vs==="cpu"}">Vs Computer</button><button data-vs="two" aria-pressed="${vs==="two"}">2 Players, 1 phone</button></div>`}
+  <h2>${kind==="tournament"||vs==="cpu"?"Your team":"Player 1 team"}</h2>${grid(0)}${kind==="tournament"?"":`<h2>${vs==="cpu"?"Opponent team":"Player 2 team"}</h2>${grid(1)}`}
+  <button class="big" id="go" ${(kind==="tournament"?pick[0]===null:pick.includes(null))?"disabled":""}>PICK MY XI</button>
+  <button id="gal" class="wide">All players and photos</button>
+  <label class="bulk">Use my own song as background music<input type="file" accept="audio/*" id="song"></label>`);
+  const sg=document.getElementById("song");if(sg)sg.onchange=()=>useSong(sg.files[0]);
   scrollTo(0,y);
   on("[data-l]",b=>{if(b.dataset.l===league)return;league=b.dataset.l;T=league==="ipl"?IPL:INTL;pick=[null,null];galleryTeam=0;fmt="t20";overs=2;home()});
-  on("[data-kind]",b=>{kind=b.dataset.kind;home()});on("[data-o]",b=>{overs=+b.dataset.o;home()});on("[data-f]",b=>{fmt=b.dataset.f;overs=OVERS[fmt][0];home()});
+  on("[data-kind]",b=>{kind=b.dataset.kind;if(kind==="tournament"){vs="cpu";if(fmt==="test"){fmt="t20";overs=OVERS.t20[0]}}home()});on("[data-n]",b=>{tsize=+b.dataset.n;home()});on("[data-o]",b=>{overs=+b.dataset.o;home()});on("[data-f]",b=>{fmt=b.dataset.f;overs=OVERS[fmt][0];home()});
   on("[data-vs]",b=>{vs=b.dataset.vs;home()});
   on("[data-t]",b=>{pick[+b.dataset.side]=+b.dataset.t;home()});
   on("#go",()=>{xi=[[],[]];filter="ALL";chooseXI(0);top0()});on("#gal",()=>{gallery();top0()});
@@ -206,6 +216,7 @@ function chooseXI(k){
 }
 function start(){
   if(kind==="match")return startMatch();
+  if(kind==="tournament")return startTournament();
   const hands=[0,1].map(k=>{const t=T[pick[k]];return vs==="cpu"&&k===1?bestXI(t,8):xi[k].map(id=>t.players[id])});
   G={teams:pick.map(i=>T[i]),left:hands,round:0,score:[0,0],lead:0,move:null,sel:null};
   newRound();top0();
@@ -374,7 +385,7 @@ function startMatch(){
 }
 function toss(won,done){
   el(`<h1 style="margin-top:40px">The <b>Toss</b></h1><div class="coin" aria-hidden="true">🪙</div><p class="msg">${done||side(won)+" won the toss"}</p>${done?'<button class="big" id="go2">PLAY BALL</button>':'<div class="row"><button class="big" data-c="0">BAT FIRST</button><button class="big" data-c="1">BOWL FIRST</button></div>'}`);
-  top0();tone(900,.5,"sine",.1,300);
+  top0();tone(900,.5,"sine",.1,300);commentate(TN?"Welcome to the "+RN(TN.size,TN.round)+"! "+(done||side(won)+" won the toss."):"Welcome to the ground! "+(done||side(won)+" won the toss."));
   on("#go2",innings);on("[data-c]",b=>{M.first=+b.dataset.c?1-won:won;innings()});
 }
 function innings(){
@@ -524,6 +535,7 @@ async function animateShot(out,how){
 }
 
 function ballScreen(){
+  if(M.ball%6===0&&!M.log.length&&M.ball<M.balls)commentate("Over "+(M.ball/6+1)+". "+M.bowler.n+" to bowl to "+M.striker.n+".");
   const human=!isCpu(M.bat),bowling=vs==="cpu"&&M.bat===1;
   el(`${board()}<div class="vsrow">${mini(M.striker,M.bat,"BATTER")}${mini(M.bowler,M.bowl,"BOWLER")}</div>
   <div class="ground" id="ground">${scene()}<div class="shout" id="shout" role="status">${M.fire>=3?"<small>🔥 ON FIRE</small>":""}</div></div>
@@ -585,10 +597,13 @@ function play(shot,q,auto){
   }
   if(!auto&&q==="perfect")talk="Perfect timing. "+talk;if(!auto&&q==="miss")talk="Mistimed. "+talk;
   if(out!=="W"){if(out){tone(1400,.08,"square",.2,200);if(out>=4){crowd(out===6?1.6:1,.5);tone(520,.3,"triangle",.08,1040)}}else tone(180,.12,"sine",.15)}
-  after(text,out,talk,how);
+  const catcher2=M.sq[M.bowl].filter(p=>p!==bowler)[0];
+  let cm=lineFor(out,how,batter,bowler,catcher2);
+  if(out!=="W"){const pr=bs.r-out;if(pr<100&&bs.r>=100)cm+=" And that is a hundred for "+last(batter.n)+"! What an innings!";else if(pr<50&&bs.r>=50)cm+=" Fifty for "+last(batter.n)+"! He raises the bat.";}
+  after(text,out,talk,how,cm);
 }
-async function after(text,out,talk,how){
-  const k=M.bat,c=$("#ctl");c.innerHTML="";if($("#auto"))$("#auto").remove();
+async function after(text,out,talk,how,cm){
+  const k=M.bat,c=$("#ctl");c.innerHTML="";commentate(cm||talk,out);if($("#auto"))$("#auto").remove();
   await animateShot(out,how);
   if(!$("#scene"))return;
   if(out==="W"){tone(300,.6,"sawtooth",.18,60);$("#ground").classList.add("fell");M.striker=null}
@@ -638,20 +653,152 @@ function breakScreen(){
   M.inn++;
   const k=M.inn%2?1-M.first:M.first,last=M.inn===M.n-1,need=M.total[1-k]-M.total[k]+1;
   el(`<h1 style="margin-top:50px">${last?"Target <b>"+need+"</b>":"Innings <b>Break</b>"}</h1><p class="msg">${M.teams[done].name} made ${score}<br>${last?M.teams[k].name+" need "+need+" from "+M.balls+" balls":M.teams[k].name+" to bat next"}</p>${vs==="two"?'<p class="mute">Pass the phone to '+side(k)+'.</p>':""}<button class="big" id="go3">${isCpu(k)?"BOWL NOW":"BAT NOW"}</button>`);
-  top0();on("#go3",innings);
+  top0();commentate(last?"The target is "+need+". "+M.teams[k].name+" need "+need+" runs to win.":"That is the end of the innings.");on("#go3",innings);
 }
 function finish(inningsWin){
   const[a,b]=M.total,bat=M.bat,chased=M.target&&M.score[bat]>=M.target;
   const draw=M.n===4&&!inningsWin&&!chased&&M.wk[bat]<10;
-  const w=draw||a===b&&!chased?null:a>b?0:1;
+  let w=draw||a===b&&!chased?null:a>b?0:1,tb="";
+  if(TN&&w===null){w=Math.random()<.5?0:1;tb="Tie decided in a super over"}
   let best=null;
   for(const k of[0,1])for(const p of M.sq[k]){const s=M.stats[k][p.id];if(!s)continue;
     const v=s.r+s.w*22+(w===k?8:0);if(!best||v>best.v)best={p,k,s,v}}
-  const margin=draw?"Time ran out":w===null?"Scores level":chased?"Won by "+(10-M.wk[bat])+" wickets":inningsWin?"Won by an innings and "+Math.abs(a-b)+" runs":"Won by "+Math.abs(a-b)+" runs";
+  const margin=tb?tb:draw?"Time ran out":w===null?"Scores level":chased?"Won by "+(10-M.wk[bat])+" wickets":inningsWin?"Won by an innings and "+Math.abs(a-b)+" runs":"Won by "+Math.abs(a-b)+" runs";
   const s=best.s,line=[s.b?s.r+" runs off "+s.b:"",s.w?s.w+" wickets":""].filter(Boolean).join(" · ");
-  el(`<h1 style="margin-top:30px">${draw?"Match <b>Drawn</b>":w===null?"Match <b>Tied</b>":M.teams[w].name+" <b>Win!</b>"}</h1><p class="msg">${margin}<br>${M.teams[0].code} ${a} · ${M.teams[1].code} ${b}</p><h2 style="text-align:center">Player of the match</h2><div class="motm">${card(M.teams[best.k],best.p,null,"slam")}</div><p class="mute">${line}</p><button class="big" id="re">PLAY AGAIN</button><button id="h" class="wide">Change teams</button>`);
-  top0();crowd(2,.5);[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,"triangle",.12),i*140));
-  on("#re",startMatch);on("#h",()=>{home();top0()});
+  el(`<h1 style="margin-top:30px">${draw?"Match <b>Drawn</b>":w===null?"Match <b>Tied</b>":M.teams[w].name+" <b>Win!</b>"}</h1><p class="msg">${margin}<br>${M.teams[0].code} ${a} · ${M.teams[1].code} ${b}</p><h2 style="text-align:center">Player of the match</h2><div class="motm">${card(M.teams[best.k],best.p,null,"slam")}</div><p class="mute">${line}</p>${TN?'<button class="big" id="re">CONTINUE</button>':'<button class="big" id="re">PLAY AGAIN</button><button id="h" class="wide">Change teams</button>'}`);
+  top0();crowd(2,.5);commentate(w===null?"The match is tied.":M.teams[w].name+" win! "+margin);[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,"triangle",.12),i*140));
+  on("#re",TN?()=>tnAfter(w):startMatch);on("#h",()=>{home();top0()});
+}
+
+/* ---------- commentary ---------- */
+let voiceOn=true,musicOn=true,voice=null,TN=null;
+try{voiceOn=localStorage.getItem("takkar-voice")!=="0";musicOn=localStorage.getItem("takkar-music")!=="0"}catch(e){}
+function commentate(text,out){
+  if(!voiceOn||!window.speechSynthesis||!text)return;
+  try{
+    if(!voice){const v=speechSynthesis.getVoices();voice=v.find(x=>/en[-_](IN|AU|GB)/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text),big=out===6||out===4||out==="W";
+    if(voice)u.voice=voice;u.lang=voice?voice.lang:"en-IN";
+    u.rate=big?1.12:1.02;u.pitch=out===6?1.25:big?1.12:1;u.volume=1;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function lineFor(out,how,batter,bowler,catcher){
+  const b=last(batter.n),w=last(bowler.n),L={
+    6:[`${b} goes big! That is a massive six!`,`Oh, that is out of the park! Massive six from ${b}!`,`Into the stands! ${b} has smashed ${w} for a huge six!`,`That is gone! Absolutely massive!`,`What a hit! The crowd is on its feet!`],
+    4:[`Cracked away! That is four!`,`Beautiful timing from ${b}, four runs!`,`It races to the boundary. Four!`,`${b} finds the gap, and that is four!`],
+    0:[`Dot ball.`,`${w} keeps it tight. No run.`,`Beaten! ${b} swings and misses.`,`Defended back to the bowler.`],
+    1:[`Pushed for a single.`,`Quick single taken.`,`Worked away for one.`],
+    2:[`Two runs. Good running between the wickets!`,`Placed into the gap, and they come back for two.`],
+    Wd:[`Wide ball. ${w} has strayed down the leg side.`]};
+  if(out==="W")return how==="bowled"?rnd([`Bowled him! ${w} has cleaned up ${b}!`,`Timber! The stumps are shattered! ${b} has to go.`]):rnd([`Caught! ${b} has to go, and ${last(catcher.n)} takes it!`,`Up in the air, and taken! ${w} gets his man!`]);
+  return rnd(L[out]);
+}
+
+/* ---------- music: an original stadium anthem made with the Web Audio API ---------- */
+let own=null,mtimer=0,mstep=0,mnext=0,mbus=null,noiseBuf=null;
+const BPM=126,STEP=60/BPM/4,CH=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],mf=n=>440*Math.pow(2,(n-69)/12);
+function mnote(f,t,d,type,vol){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g).connect(mbus);o.start(t);o.stop(t+d+.02)}
+function mnoise(t,d,freq,type,vol){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type=type;f.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(f).connect(g).connect(mbus);s.start(t);s.stop(t+d)}
+function msched(){
+  while(mnext<ac.currentTime+.3){
+    const t=mnext,p=mstep%64,ch=CH[(p/16)|0],st=p%16;
+    if(st%4===0){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(42,t+.16);g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(mbus);o.start(t);o.stop(t+.22)}
+    if(st===4||st===12)mnoise(t,.14,1900,"bandpass",.5);
+    if(st%2===0)mnoise(t,.04,7000,"highpass",.14);
+    if(st%2===0)mnote(mf(ch[0]-24),t,STEP*1.8,"sawtooth",.16);
+    if(st%2===0)mnote(mf(ch[(st>>1)%3]+12),t,STEP*1.4,"square",.07);
+    if(st===0)ch.forEach(n=>mnote(mf(n),t,STEP*15,"triangle",.1));
+    if(st===0&&p>=48)mnote(mf(ch[2]+24),t,STEP*6,"sine",.07);
+    mstep++;mnext+=STEP;
+  }
+}
+function playMusic(){
+  if(!musicOn)return;
+  if(own){own.play().catch(()=>{});return}
+  try{
+    ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+    if(mtimer)return;
+    if(!mbus){mbus=ac.createGain();mbus.gain.value=.22;mbus.connect(ac.destination);
+      noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+    mnext=ac.currentTime+.05;mtimer=setInterval(msched,60);
+  }catch(e){}
+}
+function stopMusic(){clearInterval(mtimer);mtimer=0;if(own)own.pause()}
+function useSong(f){
+  if(!f)return;
+  if(own){own.pause();URL.revokeObjectURL(own.src)}
+  own=new Audio(URL.createObjectURL(f));own.loop=true;own.volume=.6;
+  stopMusic();own.play().catch(()=>{});musicOn=true;bar();
+  say(f.name+" is now the background music for this session.");
+}
+function bar(){
+  const b=document.getElementById("bar");
+  b.innerHTML=`<button id="bm" aria-pressed="${musicOn}">♪ Music ${musicOn?"on":"off"}</button><button id="bv" aria-pressed="${voiceOn}">🎙 Commentary ${voiceOn?"on":"off"}</button>`;
+  document.getElementById("bm").onclick=()=>{musicOn=!musicOn;try{localStorage.setItem("takkar-music",musicOn?"1":"0")}catch(e){}musicOn?playMusic():stopMusic();bar()};
+  document.getElementById("bv").onclick=()=>{voiceOn=!voiceOn;try{localStorage.setItem("takkar-voice",voiceOn?"1":"0")}catch(e){}if(!voiceOn&&window.speechSynthesis)speechSynthesis.cancel();else commentate("Commentary is on.");bar()};
+}
+bar();
+document.addEventListener("pointerdown",playMusic,{once:true});
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{voice=null};
+
+/* ---------- tournament ---------- */
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+const RN=(size,r)=>{const left=size/Math.pow(2,r);return left===2?"Final":left===4?"Semi-final":"Quarter-final"};
+const strength=i=>bestXI(T[i],0).reduce((a,p)=>a+p.o,0)/11;
+function simMatch(a,b){
+  const pa=1/(1+Math.exp(-(strength(a)-strength(b))/5)),w=Math.random()<pa?a:b,l=w===a?b:a;
+  const base=overs*(fmt==="odi"?5.6:8.2),f=Math.max(10,Math.round(base*(.78+Math.random()*.5)));
+  const d=Math.max(2,Math.round(base*(.03+Math.random()*.12))),wk=()=>2+(Math.random()*8|0),C=i=>T[i].code;
+  if(Math.random()<.5)return{w,text:`${C(w)} ${f}/${wk()} · ${C(l)} ${f-d}/${wk()}. ${T[w].name} won by ${d} runs`};
+  const lost=1+(Math.random()*9|0);
+  return{w,text:`${C(l)} ${f}/${wk()} · ${C(w)} ${f+1+(Math.random()*6|0)}/${lost}. ${T[w].name} won by ${10-lost} wicket${10-lost===1?"":"s"}`};
+}
+function startTournament(){
+  const others=shuffle(T.map((_,i)=>i).filter(i=>i!==pick[0])).slice(0,tsize-1);
+  const field=shuffle([pick[0],...others]);
+  TN={size:tsize,user:pick[0],xi:xi[0].slice(),round:0,alive:field,log:[],cur:[]};
+  tnRound();
+}
+const tnDot=i=>`<span class="dot" style="${vars(T[i])}"></span>`;
+function tnRound(){
+  const a=TN.alive,name=RN(TN.size,TN.round);TN.cur=[];
+  for(let i=0;i<a.length;i+=2){
+    const x=a[i],y=a[i+1];
+    if(x===TN.user||y===TN.user)TN.cur.push({user:true,a:TN.user,b:x===TN.user?y:x});
+    else TN.cur.push({a:x,b:y,res:simMatch(x,y)});
+  }
+  const mine=TN.cur.find(m=>m.user);
+  el(`<h1>${name.replace("-","‑")}</h1><p class="mute">${TN.size}-team knockout · ${FMT[fmt]} · ${overs} overs</p>
+  ${TN.cur.map(m=>`<div class="tie ${m.user?"me":""}"><div class="tt"><span>${tnDot(m.a)}${T[m.a].name}</span><b>VS</b><span>${tnDot(m.b)}${T[m.b].name}</span></div><p class="mute">${m.res?m.res.text:"Your match"}</p></div>`).join("")}
+  ${TN.log.map(r=>`<h2>${r.name}</h2>${r.lines.map(l=>`<p class="mute">${l}</p>`).join("")}`).join("")}
+  <button class="big" id="tp">PLAY MY MATCH VS ${T[mine.b].code}</button><button id="h" class="wide">Quit tournament</button>`);
+  top0();commentate("Welcome to the "+name+". "+T[TN.user].name+" take on "+T[mine.b].name+".");
+  on("#tp",()=>{pick=[TN.user,mine.b];vs="cpu";xi=[TN.xi.slice(),[]];startMatch()});
+  on("#h",()=>{home();top0()});
+}
+function tnAfter(w){
+  const m=TN.cur.find(x=>x.user),won=w===0,winner=won?TN.user:m.b,rn=RN(TN.size,TN.round);
+  TN.log.push({name:rn,lines:TN.cur.map(x=>x.user?`${T[TN.user].code} v ${T[m.b].code}. ${T[winner].name} won`:x.res.text)});
+  let alive=TN.cur.map(x=>x.user?winner:x.res.w),r=TN.round+1;
+  if(won&&alive.length>1){TN.round=r;TN.alive=alive;return tnRound()}
+  while(alive.length>1){
+    const nw=[],lines=[];
+    for(let i=0;i<alive.length;i+=2){const q=simMatch(alive[i],alive[i+1]);nw.push(q.w);lines.push(q.text)}
+    TN.log.push({name:RN(TN.size,r),lines});alive=nw;r++;
+  }
+  tnEnd(alive[0],rn);
+}
+function tnEnd(champ,rn){
+  const me=champ===TN.user;
+  el(`<h1 style="margin-top:30px">${me?"Champions!":"Knocked <b>out</b>"}</h1><div class="trophy" aria-hidden="true">${me?"🏆":"💔"}</div>
+  <p class="msg">${me?T[TN.user].name+" win the tournament!":"Out in the "+rn+".<br>"+T[champ].name+" are the champions."}</p>
+  ${TN.log.map(r=>`<h2>${r.name}</h2>${r.lines.map(l=>`<p class="mute">${l}</p>`).join("")}`).join("")}
+  <button class="big" id="again">${me?"DEFEND THE TITLE":"TRY AGAIN"}</button><button id="h" class="wide">Change teams</button>`);
+  top0();commentate(me?T[TN.user].name+" are the champions! What a performance!":"It ends here for "+T[TN.user].name+". "+T[champ].name+" lift the trophy.");
+  if(me){crowd(3,.6);[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,.3,"triangle",.14),i*160))}
+  on("#again",startTournament);on("#h",()=>{home();top0()});
 }
 home();
 server("getPhotos").then(d=>{Object.assign(photos,d);if(document.getElementById("bulk"))gallery()},()=>{});
