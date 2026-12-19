@@ -567,6 +567,40 @@ const CROWDMS=ms=>{const c=$("#crowd");if(!c)return;c.classList.add("cheer");set
 const fielderAt=(x,y,skip)=>FIELD.filter(f=>!skip||!skip.includes(f.id)).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
 const ROPE=a=>[200+190*Math.sin(a*Math.PI/180),190-83*Math.cos(a*Math.PI/180)];
 
+const pickDl=()=>M.bowler.v[1]>=92&&Math.random()<.3?"yorker":rnd(["stock","stock","stock","slow","bouncer","yorker"]);
+const DIR6={off:[30,50,70],straight:[-12,0,12],leg:[-70,-50,-30]},DIR4={off:[30,55,80,100],straight:[-15,0,15],leg:[-30,-55,-80,-100]};
+function chooseDir(shot){
+  if(shot==="safe"){M.dir="straight";return batMeter(shot)}
+  $("#ctl").innerHTML=`<p class="mute">Where do you want to hit it?</p><div class="row"><button class="shot" data-d="leg">◀ Leg side</button><button class="shot" data-d="straight">▲ Straight</button><button class="shot" data-d="off">Off side ▶</button></div>`;
+  app.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{M.dir=b.dataset.d;batMeter(shot)});
+}
+/* batting timing meter: same idea as the bowling meter, tuned by batter, bowler and the delivery */
+function batMeter(shot){
+  const batter=M.striker,bw=M.bowler,dl=M.dl||"stock";
+  let half=.085+(batter.v[0]-bw.v[1])*.0015;
+  half*=({yorker:{safe:1.25,drive:.8,big:.65},bouncer:{safe:.9,drive:.8,big:1.05},slow:{safe:1.1,drive:1.05,big:.8},stock:{safe:1,drive:1,big:.95}})[dl][shot];
+  if(M.fire>=3)half*=1.35;
+  half=Math.min(.15,Math.max(.04,half));
+  const mid=.3+Math.random()*.4,period=Math.max(800,1500-bw.v[1]*4)*(dl==="yorker"?.8:dl==="slow"?1.15:1);
+  const ctl=$("#ctl");
+  ctl.innerHTML=`<p class="mute">Tap when the line is in the gold zone</p><div class="meter"><span class="zone near" style="left:${(mid-half*2.2)*100}%;width:${half*440}%"></span><span class="zone" style="left:${(mid-half)*100}%;width:${half*200}%"></span><span class="needle" id="needle"></span></div><button class="big" id="tap">HIT!</button>`;
+  ctl.scrollIntoView({block:"nearest"});
+  const needle=$("#needle"),t0=performance.now();let pos=0,hit=false;
+  const step=now=>{const x=((now-t0)/period)%2;pos=x>1?2-x:x;needle.style.left=pos*100+"%";if(!hit&&needle.isConnected)raf=requestAnimationFrame(step)};
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(step);
+  const tap=e=>{if(e)e.preventDefault();if(hit)return;hit=true;cancelAnimationFrame(raf);
+    const d=Math.abs(pos-mid),q=d<half*.4?"perfect":d<half?"good":d<half*2.2?"ok":"miss";batAnim(shot,q)};
+  const btn=$("#tap");btn.onpointerdown=tap;btn.onclick=tap;btn.focus({preventScroll:true});
+}
+async function batAnim(shot,q){
+  const sh=$("#shout");if(sh)sh.innerHTML=`<small>${{perfect:"PERFECT TIMING!",good:"Good timing",ok:"Scratchy",miss:"Mistimed!"}[q]}</small>`;
+  $("#ctl").innerHTML="";$("#scene").scrollIntoView({block:"nearest"});
+  swing("s1",150);
+  await runUp();unpip();
+  const dl=M.dl||"stock";
+  await tween(dl==="slow"?1050:dl==="yorker"?680:800,t=>{deliv(t,dl,rnd([-8,-3,0,3,8]));if(t>.8)swing("s1",lerp(150,-120,(t-.8)/.2))});
+  play(shot,q);
+}
 async function faceBall(shot){
   if($("#auto"))$("#auto").remove();
   const batter=M.striker,bw=M.bowler;
@@ -617,7 +651,7 @@ async function animateShot(out,how){
     FIELD.forEach(f=>{arm(f.id,"a1",-150);arm(f.id,"a2",-150)});arm("b1","a1",-150);arm("b1","a2",-150);return;
   }
   if(out==="W"){
-    const deep=shot==="big",pool=FIELD.filter(f=>deep?f.y<200||f.x>280||f.x<110:f.y>130&&f.x>230||f.y>220),f=rnd(pool.length?pool:FIELD),ex=f.x+(f.x<200?10:-10),ey=f.y-6;
+    const dir=M.dir||"straight",pool=FIELD.filter(f=>dir==="off"?f.x>230:dir==="leg"?f.x<170:f.y<160),f=rnd(pool.length?pool:FIELD),ex=f.x+(f.x<200?10:-10),ey=f.y-6;
     await tween(1000,t=>{setBall(lerp(C[0],ex,t),lerp(C[1],ey,t),Math.sin(t*Math.PI)*(70+Math.hypot(f.x-192,f.y-226)*.12)+lerp(14,sc(ey)*34,t));
       place(f.id,lerp(f.x,ex,Math.min(1,t*1.4)),lerp(f.y,f.y-6,t));legs(f.id,Math.sin(t*22)*7)});
     arm(f.id,"a1",-160);arm(f.id,"a2",-160);CROWDMS(700);
@@ -626,20 +660,20 @@ async function animateShot(out,how){
   }
   bats();
   if(out===6){
-    const a=rnd(shot==="big"?[-65,-40,-18,0,18,40,65]:[-30,0,30]),T=[200+215*Math.sin(a*Math.PI/180),190-83*Math.cos(a*Math.PI/180)-42];
+    const a=rnd(DIR6[M.dir||"straight"]),T=[200+215*Math.sin(a*Math.PI/180),190-83*Math.cos(a*Math.PI/180)-42];
     CROWDMS(1700);const g=$("#ground");g&&g.classList.add("six");setTimeout(()=>g&&g.classList.remove("six"),700);
     await tween(1250,t=>setBall(lerp(C[0],T[0],t),lerp(C[1],T[1],t),Math.sin(t*Math.PI)*105+lerp(14,0,t)));
     hideBall();return;
   }
   if(out===4){
-    const a=rnd([-75,-50,-25,-8,10,30,55,80,100,-100]),R=ROPE(a),f=fielderAt(R[0],R[1]);
+    const a=rnd(DIR4[M.dir||"straight"]),R=ROPE(a),f=fielderAt(R[0],R[1]);
     CROWDMS(1200);at("#rope","stroke","#ffcc4d");setTimeout(()=>at("#rope","stroke","#fff"),900);
     await tween(780,t=>{setBall(lerp(C[0],R[0],t),lerp(C[1],R[1],t),bounceZ(t,9)*sc(lerp(226,R[1],t)));
       place(f.id,lerp(f.x,R[0],t*.9),lerp(f.y,R[1]+4,t*.9));legs(f.id,Math.sin(t*34)*9)});
     return;
   }
   if(out>0){
-    const spots=shot==="safe"?[[175,200],[226,196],[160,216]]:[[262,170],[140,172],[298,204],[112,206],[206,152],[240,196]],P=rnd(spots),f=fielderAt(P[0],P[1]);
+    const dd=M.dir||"straight",spots=shot==="safe"?[[175,200],[226,196],[160,216]]:dd==="off"?[[262,170],[298,204],[240,196]]:dd==="leg"?[[140,172],[112,206],[160,216]]:[[206,152],[205,170],[226,190]],P=rnd(spots),f=fielderAt(P[0],P[1]);
     await tween(560,t=>{setBall(lerp(C[0],P[0],t),lerp(C[1],P[1],t),bounceZ(t,8));place(f.id,lerp(f.x,P[0],t),lerp(f.y,P[1],t));legs(f.id,Math.sin(t*26)*8)});
     const runs=out;
     for(let r=0;r<runs;r++){
@@ -655,7 +689,7 @@ async function animateShot(out,how){
   /* dot ball */
   if(q==="miss"||shot==="big"){await keeperTake();return}
   if(shot==="safe"){await tween(380,t=>setBall(lerp(C[0],198,t),lerp(C[1],196,t),bounceZ(t,6)));return}
-  const f=fielderAt(262,146);
+  const dd2=M.dir||"straight",f=fielderAt(dd2==="off"?262:dd2==="leg"?138:206,dd2==="straight"?130:146);
   await tween(620,t=>{setBall(lerp(C[0],f.x,t),lerp(C[1],f.y,t),bounceZ(t,6));place(f.id,lerp(f.x,f.x-8,t),f.y)});
 }
 
@@ -668,7 +702,7 @@ function ballScreen(){
   <div id="ctl"></div><button class="wide" id="auto">Auto play this over</button><button class="wide" id="snd" aria-pressed="${sound}">Sound ${sound?"on":"off"}</button>`);
   on("#auto",simOver);
   on("#snd",b=>{sound=!sound;b.textContent="Sound "+(sound?"on":"off");b.setAttribute("aria-pressed",sound)});
-  if(human)controls(SHOTS,M.striker.n+" is facing. Choose a shot",shot=>faceBall(shot));
+  if(human){M.dl=pickDl();const DN={yorker:"YORKER",bouncer:"BOUNCER",slow:"SLOWER BALL",stock:"GOOD LENGTH"};controls(SHOTS,M.bowler.n+" is bowling a "+DN[M.dl]+". Pick your shot",chooseDir)}
   else if(bowling)controls({yorker:"Yorker",stock:"Good length",slow:"Slower ball"},M.bowler.n+" is bowling. Choose a delivery",d=>meter(d,(c,q)=>cpuFace(c,q,c!=="slow"&&q==="miss"&&Math.random()<.3)));
 }
 function controls(options,title,done){
@@ -694,6 +728,7 @@ function cpuBat(delivery,q,wide){
   if(wide===undefined?(delivery!=="slow"&&q==="miss"&&Math.random()<.3):wide){M.score[M.bat]++;rec(M.bowl,M.bowler.id).c++;M.log.push("Wd");return after("WIDE +1","Wd",M.bowler.n+" misses the line.")}
   const batter=M.striker,left=M.balls-M.ball,rate=M.target?(M.target-M.score[M.bat])/left*6:9;
   const shot=rate>12?"big":rate<5?rnd(["safe","drive"]):rnd(["safe","drive","drive","big"]);
+  M.dir=rnd(["off","straight","leg"]);
   let r=Math.random()+(batter.v[0]-M.bowler.v[1])*.004;
   r+={perfect:delivery==="yorker"?-.42:-.25,good:-.1,ok:.04,miss:.25}[q];
   if(delivery==="slow"&&shot==="big")r-=.15;
