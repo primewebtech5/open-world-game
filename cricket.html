@@ -117,6 +117,37 @@ button[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px 
 .wheel{display:block;width:min(100%,300px);margin:8px auto}
 .pt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin:10px 0}.pt th,.pt td{padding:5px 4px;text-align:right;border-bottom:1px solid var(--line)}.pt th:first-child,.pt td:first-child{text-align:left}.pt th{color:var(--mute);font-size:11px;text-transform:uppercase}.pt .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:linear-gradient(90deg,var(--c1) 50%,var(--c2) 50%)}
 .career{display:grid;grid-template-columns:1fr 1fr;gap:8px}.career div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}.career b{display:block;font:700 30px var(--head);color:var(--gold)}
+/* mobile readability */
+@media(max-width:560px){
+body{font-size:18px;line-height:1.4;-webkit-text-size-adjust:100%}
+h1{font-size:54px}h2{font-size:30px}
+p{font-size:18px}.mute{font-size:16px}
+button{font-size:18px;min-height:48px;padding:10px 12px}
+.shot{font-size:24px;min-height:56px}
+.big{font-size:32px;min-height:60px}
+.teams{grid-template-columns:repeat(2,minmax(0,1fr))}
+.teams button{font-size:16px;padding:10px 8px;min-height:52px;overflow-wrap:normal}
+.hand,.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mini{font-size:15px;padding:7px}.mini strong{font-size:22px}.face{width:56px}
+.msg{font-size:28px}.need{font-size:26px}
+.board big{font-size:54px}
+.over i{width:36px;height:36px;font-size:19px}
+.scov table,.pt{font-size:16px}.scov th,.pt th{font-size:13px}
+.scov th,.scov td,.pt th,.pt td{padding:8px 4px}
+#bar button{font-size:15px;min-height:42px;padding:8px 12px}
+#bar select{font-size:15px;min-height:42px;max-width:170px}
+.count{font-size:17px}.count strong{font-size:32px}
+.tt{font-size:25px}.tie .mute{font-size:16px}
+#fs .shot{font-size:20px}
+.motm{width:210px}
+.row:has([data-kind]){display:grid;grid-template-columns:1fr 1fr}
+.row:has([data-tod]) button{font-size:16px;padding:10px 4px}
+.pt td,.pt th{white-space:nowrap}.pt td:last-child{white-space:normal;font-size:12px}
+.pt td:first-child{white-space:normal}
+#bar{justify-content:center}
+#toast{font-size:19px}
+.career b{font-size:36px}
+}
 </style>
 </head><body>
 
