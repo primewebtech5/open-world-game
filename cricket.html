@@ -939,7 +939,7 @@ const crs=v=>v<1?"₹"+Math.round(v*100)+" L":"₹"+(+v.toFixed(2))+" Cr";
 const r2=v=>Math.round(v*100)/100;
 const incr=v=>v<1?.1:v<2?.2:v<5?.25:v<10?.5:1;
 const SLOTS=20,OVMAX=9;
-const ICONS={RCB:["Virat Kohli","AB de Villiers"],MI:["Rohit Sharma","Sachin Tendulkar"],CSK:["MS Dhoni"]};
+const ICONS={RCB:["Virat Kohli","AB de Villiers"],MI:["Rohit Sharma","Sachin Tendulkar","Jasprit Bumrah","Hardik Pandya"],CSK:["MS Dhoni"],DD:["Zaheer Khan","Rishabh Pant"],KXIP:["Virender Sehwag"]};
 const nOv=t=>t.squad.filter(x=>x.f).length;
 const pv=p=>.2+Math.pow(Math.max(0,p.o-60)/38,2.2)*15;
 const baseOf=p=>p.o>=99?2:p.o>=96?1.75:p.o>=95?1.5:p.o>=90?1:.5;
@@ -961,7 +961,7 @@ function auctionPool(size){
 }
 function auctionSetup(){
   const n=auctionPool(9999).length;
-  el(`<h1>IPL <b>Auction</b></h1><p class="mute">Every team starts with ₹100 Cr and needs 20 players. Players from IPL 2015 to 2023 come up one by one. Franchise icons stay with their team: Kohli and de Villiers (RCB), Rohit Sharma and Tendulkar (MI), Dhoni (CSK). They are not auctioned. Base prices run from ₹50 L (most players) to ₹2 Cr (the very best). Bid against the seven computer teams, then play with the squads you built.</p>
+  el(`<h1>IPL <b>Auction</b></h1><p class="mute">Every team starts with ₹100 Cr and needs 20 players. Players from IPL 2015 to 2023 come up one by one. Franchise icons stay with their team: Kohli and de Villiers (RCB), Rohit, Tendulkar, Bumrah and Hardik Pandya (MI), Dhoni (CSK), Zaheer Khan and Pant (DD), Sehwag (KXIP). They are not auctioned. Base prices run from ₹50 L (most players) to ₹2 Cr (the very best). Bid against the seven computer teams, then play with the squads you built.</p>
   <h2>Your franchise</h2><div class="teams">${IPL.map((t,i)=>`<button data-at="${i}" aria-pressed="${auctionSetup.t===i}"><span class="dot" style="${vars(t)}"></span>${t.name}</button>`).join("")}</div>
   <h2>Auction size</h2><div class="row">${[[200,"Quick · 200 players"],[9999,"Full · "+n+" players"]].map(([k,l])=>`<button data-as="${k}" aria-pressed="${(auctionSetup.s||200)===k}">${l}</button>`).join("")}</div>
   <p class="mute">Each squad is exactly 20 players: at most 9 overseas, so at least 11 Indian. Only 4 overseas players can play in an XI. Unsold players fill short squads at the end. If you run out of money you can play one mini game for ₹10 Cr. Computer teams get ₹5 Cr of emergency money once when they run dry.</p>
