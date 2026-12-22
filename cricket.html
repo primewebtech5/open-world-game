@@ -995,6 +995,7 @@ const needShort=t=>Object.keys(TARGET).map(r=>[r,deficit(t,r)]).filter(x=>x[1]>0
 const needLong=t=>Object.keys(TARGET).map(r=>[r,deficit(t,r)]).filter(x=>x[1]>0).map(([r,d])=>d+" "+r).join(" · ")||"nothing";
 function maxBid(t,p){
   const c=AU.cur;if(c.mb[t.i]!==undefined)return c.mb[t.i];
+  if(p.o<70&&Math.random()<.45)return c.mb[t.i]=0;
   let need=roleNeed(t,p.r)*rateInterest(p.o);
   if(p.f)need*=nOv(t)>=8?.3:nOv(t)>=6?.65:1;else need*=1.3;
   const left=SLOTS-t.squad.length,share=t.purse/left;
@@ -1026,29 +1027,31 @@ function lotScreen(msg){
   <p class="need">${lead?crs(c.price)+" · "+lead.code:"Base "+crs(c.price)}</p>
   <p class="msg" style="min-height:1.4em">${msg||(mine?"You are leading.":why)}</p>
   ${canBid?`<button class="big" id="bid">BID ${crs(next)}</button><button class="wide" id="pass">PASS</button>`:AU.busy?'<p class="mute" style="text-align:center">Bidding…</p>':mine?'<p class="mute" style="text-align:center">Waiting for other teams…</p>':""}
+  ${AU.fast?"":'<button class="wide" id="skp">⏭ Skip this player</button>'}
   <div class="over" style="flex-wrap:wrap">${AU.log.slice(-5).map(x=>`<i style="width:auto;padding:2px 8px;border-radius:8px">${x}</i>`).join("")}</div>
   <table class="pt"><tr><th>Team</th><th>Purse</th><th>Squad</th><th>Ovs</th><th style="text-align:left;padding-left:8px">Needs</th></tr>${AU.teams.map(t=>`<tr style="${t===lead?"color:var(--gold)":""}${t.i===AU.me?";font-weight:800":""}"><td><span class="dot" style="${vars(t)}"></span>${t.code}</td><td>${crs(t.purse)}</td><td>${t.squad.length}/${SLOTS}</td><td>${nOv(t)}</td><td style="text-align:left;padding-left:8px;font-size:11px;color:var(--mute)">${needShort(t)}</td></tr>`).join("")}</table>
   ${!AU.life&&!AU.fast&&spare(me)<2&&me.squad.length<SLOTS-1?'<button class="big" id="mg">💸 Out of money? Play a mini game for ₹10 Cr</button>':""}
   <button class="wide" id="asq">📋 All squads and prices</button>
   <button class="wide" id="afin">Auto-finish the auction</button>`);
   if($("#mg"))$("#mg").onclick=miniGame;
+  if($("#skp"))$("#skp").onclick=()=>{AU.skip=true;AU.cur.out.add(AU.me);if(!AU.busy){AU.log.push("You skipped");cpuRun()}};
   $("#asq").onclick=auctionSquads;
   if($("#bid"))$("#bid").onclick=()=>{const c2=AU.cur,n=nextBid();c2.price=n;c2.lead=me;AU.log.push("You bid "+crs(n));tone(700,.08,"square",.14);buzz(30);cpuRun()};
   if($("#pass"))$("#pass").onclick=()=>{AU.cur.out.add(AU.me);AU.log.push("You passed");cpuRun()};
   const af=$("#afin");if(af)af.onclick=()=>{if(af.dataset.s!=="1"){af.dataset.s="1";af.textContent="Tap again to confirm";return}AU.fast=true;AU.cur.out.add(AU.me);cpuRun()};
 }
 async function cpuRun(){
-  const c=AU.cur,p=c.p;AU.busy=true;
+  const c=AU.cur,p=c.p;AU.busy=true;const quick=()=>AU.fast||AU.skip;
   for(let g=0;g<80;g++){
     const order=shuffle(AU.teams.filter(t=>t.i!==AU.me&&t!==c.lead&&!c.out.has(t.i)));
     let eligible=0,bid=false;
     for(const t of order){
       const next=nextBid();
-      if(!canBuy(t,next,p)||next>maxBid(t,p)){c.out.add(t.i);if(c.lead&&!AU.fast)AU.log.push(t.code+" is out (budget)");continue}
+      if(!canBuy(t,next,p)||next>maxBid(t,p)){c.out.add(t.i);if(c.lead&&!quick())AU.log.push(t.code+" is out (budget)");continue}
       eligible++;
       if(Math.random()<(p.o<75?.55:p.o>=88?.95:.8)){
         c.price=next;c.lead=t;AU.log.push(t.code+" "+crs(next));bid=true;
-        if(!AU.fast){lotScreen();tone(520+Math.min(400,next*20),.06,"square",.1);await wait(520)}
+        if(!quick()){lotScreen();tone(520+Math.min(400,next*20),.06,"square",.1);await wait(520)}
         if(!AU.cur||AU.cur!==c)return;
         if(!c.out.has(AU.me)&&canBuy(AU.teams[AU.me],nextBid(),p)){AU.busy=false;lotScreen();return}
       }
@@ -1060,9 +1063,9 @@ async function cpuRun(){
 async function finishLot(){
   const c=AU.cur,p=c.p;let msg;
   if(c.lead){c.lead.purse=r2(c.lead.purse-c.price);c.lead.squad.push({...p,paid:c.price});msg="SOLD to "+c.lead.name+" for "+crs(c.price);AU.log.push("SOLD "+p.n+" · "+c.lead.code)}
-  else{msg="UNSOLD";(AU.unsold=AU.unsold||[]).push(p)}
+  else{msg="UNSOLD · no team wanted "+p.n;AU.log.push("UNSOLD "+p.n);(AU.unsold=AU.unsold||[]).push(p)}
   AU.i++;
-  if(AU.fast){return nextLot()}
+  if(AU.fast||AU.skip){AU.skip=false;if(!AU.fast&&c.lead)AU.log.push((c.lead===AU.teams[AU.me]?"You got ":"")+p.n+" → "+c.lead.code+" "+crs(c.price));return nextLot()}
   lotScreen(msg);tone(c.lead?880:200,.25,"triangle",.14);
   if(c.lead===AU.teams[AU.me]){buzz([60,40,120]);crowd(1.4,.4)}
   if(c.lead&&(c.price>=5||c.lead===AU.teams[AU.me]))commentate("Sold! "+p.n+" to "+c.lead.name+" for "+(c.price<1?Math.round(c.price*100)+" lakh":(+c.price.toFixed(2))+" crore")+".");
@@ -1078,7 +1081,7 @@ function auctionSquads(){
     <p class="mute">${t.squad.length}/${SLOTS} players · ${nOv(t)} overseas · spent ${crs(sp)} · left ${crs(t.purse)}</p>
     ${rows.length?`<table><tr><th>Player</th><th>Role</th><th>Rating</th><th>Price</th></tr>${rows.map(p=>`<tr><td>${p.f?"✈ ":""}${p.n}</td><td>${p.r}</td><td>${p.o}</td><td>${p.icon?"Icon (retained)":p.fill?"₹50 L (reserve)":crs(p.paid)}</td></tr>`).join("")}</table>`:'<p class="mute">No players yet.</p>'}`};
   const d=document.createElement("div");d.className="scov";
-  d.innerHTML=`<div><h1 style="margin-top:8px">All <b>Squads</b></h1><p class="mute">Who bought whom, and for how much. ✈ means overseas.</p>${order.map(sec).join("")}<button class="big" id="sqx">CLOSE</button></div>`;
+  d.innerHTML=`<div><h1 style="margin-top:8px">All <b>Squads</b></h1><p class="mute">Who bought whom, and for how much. ✈ means overseas.</p>${order.map(sec).join("")}${AU.unsold&&AU.unsold.length?`<h2>Unsold players</h2><p class="mute">No team wanted these. They may still fill short squads at the end.</p><table><tr><th>Player</th><th>Role</th><th>Rating</th></tr>${AU.unsold.map(p=>`<tr><td>${p.f?"✈ ":""}${p.n}</td><td>${p.r}</td><td>${p.o}</td></tr>`).join("")}</table>`:""}<button class="big" id="sqx">CLOSE</button></div>`;
   document.body.appendChild(d);d.scrollTop=0;d.querySelector("#sqx").onclick=()=>d.remove();
 }
 function miniGame(){
